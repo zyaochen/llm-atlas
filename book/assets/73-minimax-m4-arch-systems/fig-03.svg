@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 455" width="1200" height="455">
+<rect x="0" y="0" width="1200" height="455" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">MFlashKV 让加速器直接驱动 NVMe 队列，切掉 CPU 路径与读放大</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">同样把 1M 长上下文 KV 放到 SSD，传统主机介导路径与 MFlashKV 的核心差异</text>
+<rect x="40" y="128" width="548" height="263" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="444.2" y="148" width="123.8" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="506.1" y="164.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">延迟抖动且读放大</text>
+<circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="71" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">①</text>
+<text x="90" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">× 传统 CPU 介导卸载</text>
+<text x="90" y="191.6" font-size="13" fill="#646A73">引擎 → Host CPU → 文件系统 → NVMe</text>
+<line x1="60" y1="213" x2="568" y2="213" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="247" font-size="14" fill="#646A73">I/O 控制面</text>
+<rect x="417.1" y="232" width="150.9" height="24" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="value-chip"/>
+<text x="560" y="247" font-size="14" fill="#D83931" font-weight="bold" text-anchor="end">逐请求 CPU 参与</text>
+<line x1="60" y1="261" x2="568" y2="261" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="285" font-size="14" fill="#646A73">块与 SSD 对齐</text>
+<text x="568" y="285" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">常与 4 KiB 页失配</text>
+<line x1="60" y1="299" x2="568" y2="299" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="323" font-size="14" fill="#646A73">隐藏手段</text>
+<text x="568" y="323" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">依赖大块预取或主机缓存</text>
+<line x1="60" y1="337" x2="568" y2="337" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="361" font-size="14" fill="#646A73">跨卡延迟</text>
+<text x="568" y="361" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">额外经过 PCIe/主机内存拷贝</text>
+<rect x="612" y="128" width="548" height="263" rx="12" fill="#F0FBEF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="624" y="127" width="524" height="3" rx="1.5" fill="#34C724" data-role="colorline"/>
+<rect x="1022.6" y="148" width="117.4" height="24" rx="12" fill="#E4FAE1" stroke="#8EE085" stroke-width="1" data-role="pill"/>
+<text x="1081.3" y="164.2" font-size="12" fill="#2EA121" text-anchor="middle" data-role="pill">延迟贴近全 HBM</text>
+<circle cx="643" cy="157" r="11" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="card-id"/>
+<text x="643" y="162" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">②</text>
+<text x="662" y="168.5" font-size="20" fill="#2EA121" font-weight="bold" data-role="card-title">✓ MFlashKV + MSA2</text>
+<text x="662" y="191.6" font-size="13" fill="#646A73">CUDA Warp / Ascend AIV 直驱 NVMe 队列</text>
+<line x1="632" y1="213" x2="1140" y2="213" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="247" font-size="14" fill="#646A73">I/O 控制面</text>
+<rect x="900.2" y="232" width="239.8" height="24" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="value-chip"/>
+<text x="1132" y="247" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="end">零 CPU 参与 · 无常驻轮询核</text>
+<line x1="632" y1="261" x2="1140" y2="261" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="285" font-size="14" fill="#646A73">块与 SSD 对齐</text>
+<rect x="853.5" y="270" width="286.5" height="24" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="value-chip"/>
+<text x="1132" y="285" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="end">16 tok × 256 B = 4 KiB 1:1 对齐</text>
+<line x1="632" y1="299" x2="1140" y2="299" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="323" font-size="14" fill="#646A73">隐藏手段</text>
+<text x="1140" y="323" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">submit/finish 两阶段贴合 2 层前瞻</text>
+<line x1="632" y1="337" x2="1140" y2="337" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="361" font-size="14" fill="#646A73">单位存储成本</text>
+<rect x="922.9" y="346" width="217.1" height="24" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="value-chip"/>
+<text x="1132" y="361" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="end">较全 HBM 降低约 99.4%</text>
+<text x="40" y="431" font-size="12" fill="#646A73" data-role="source">来源：MiniMax-M4 技术报告 §3.3.2 与 MiniMax-AI/MFlashKV（MIT）</text>
+</svg>

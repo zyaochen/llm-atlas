@@ -13,7 +13,7 @@
 - **推理的关键是把每个专家的批做大**。SGLang 用大规模专家并行，解码吞吐是 16 卡张量并行的 5.2 倍，主要来自 4 倍的批大小[[9]](https://lmsys.org/blog/2025-05-05-large-scale-ep/)。
 - **MoE 省的是带宽，不是显存**。低并发时每个 token 只读激活参数，并发一高几乎所有专家都会被读到；自建前先和截至 2026-10 的官网 API 价格对比[[10]](https://api-docs.deepseek.com/quick_start/pricing)。
 
-📎 与系列其他文档的分工：MoE 入门和 DeepSeek-V3 层结构见「LLM 基础」第 3.7 节；专家并行通信量公式、DeepEP 两种模式和 DeepSeek-V3 部署见「大模型推理系统学习手册」第 4.5 节；vLLM 的 MoE 服务见「vLLM 学习路径」第 3.3 节；专家权重读取量的推导见「《深入理解 AI Infra》精读」第 2.4、9.4 节；DeepSeek-V4 的训练稳定性见「训练工程」第 10 章。
+📎 与系列其他文档的分工：MoE 入门和 DeepSeek-V3 层结构见「LLM 基础」第 3.7 节；专家并行通信量公式、DeepEP 两种模式和 DeepSeek-V3 部署见「大模型推理系统学习手册」第 4.5 节；vLLM 的 MoE 服务见「vLLM 学习路径」第 3.3 节；专家权重读取量的推导见「《深入理解 AI Infra》精读」第 2.4、9.4 节；DeepSeek-V4 的训练稳定性见「训练工程」第 10 章；MiniMax-M4 的多模态分离 MoE 均衡（视觉块级 Expert-Choice）与 AFD EP16 屋顶线见 [LLM-73｜系统｜MiniMax-M4 架构与系统全解剖：从 MSA2 与功耗墙到多教师蒸馏](./73-minimax-m4-arch-systems.md)。
 
 ## 第 1 章 · 为什么是 MoE：从 2017 年到“稀疏即默认”
 

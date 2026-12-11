@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">先扩后收后训练：28 个领域专家经 MOPD 阶段式扩张收束为单模型</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">RL 总算力占预训练 21%；先跨集群并行扩出专长，再用 40% 预算在线蒸馏收束</text>
+<rect x="40" y="136" width="214.3" height="208" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="230.3" cy="162" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="230.3" y="166.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="176.3" font-size="18" fill="#1F2329" font-weight="bold">MSynth +</text>
+<text x="60" y="204.3" font-size="18" fill="#1F2329" font-weight="bold">Mill 造环境</text>
+<text x="60" y="241.1" font-size="26" fill="#646A73" font-weight="bold">降 FP/FN</text>
+<text x="60" y="273.9" font-size="14" fill="#646A73">Harbor 三元组</text>
+<text x="60" y="295.9" font-size="14" fill="#646A73">作者→求解→评审三角色</text>
+<text x="60" y="317.9" font-size="14" fill="#646A73">隔离</text>
+<rect x="341.9" y="136" width="214.3" height="208" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="step"/>
+<circle cx="532.2" cy="162" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
+<text x="532.2" y="166.5" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">2</text>
+<text x="361.9" y="176.3" font-size="18" fill="#1F2329" font-weight="bold">28 专家并</text>
+<text x="361.9" y="204.3" font-size="18" fill="#1F2329" font-weight="bold">行 RL</text>
+<text x="361.9" y="241.1" font-size="26" fill="#245BDB" font-weight="bold">-20% tok</text>
+<text x="361.9" y="273.9" font-size="14" fill="#646A73">CISPO + FP4 RL</text>
+<text x="361.9" y="295.9" font-size="14" fill="#646A73">分位数 token+轮次惩罚</text>
+<rect x="643.8" y="136" width="214.3" height="208" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="step"/>
+<circle cx="834.1" cy="162" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="834.1" y="166.5" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">3</text>
+<text x="663.8" y="176.3" font-size="18" fill="#1F2329" font-weight="bold">MOPD 批处</text>
+<text x="663.8" y="204.3" font-size="18" fill="#1F2329" font-weight="bold">理蒸馏</text>
+<text x="663.8" y="241.1" font-size="26" fill="#2EA121" font-weight="bold">0.464× 漂移</text>
+<text x="663.8" y="273.9" font-size="14" fill="#646A73">采样 token 对数概率差</text>
+<text x="663.8" y="295.9" font-size="14" fill="#646A73">Muon β: 0.95→0.80</text>
+<rect x="945.7" y="136" width="214.3" height="208" rx="12" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="step"/>
+<circle cx="1136" cy="162" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="1136" y="166.5" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">4</text>
+<text x="965.7" y="176.3" font-size="18" fill="#1F2329" font-weight="bold">阶段式视野</text>
+<text x="965.7" y="204.3" font-size="18" fill="#1F2329" font-weight="bold">扩张</text>
+<text x="965.7" y="241.1" font-size="26" fill="#2EA121" font-weight="bold">40% 预算</text>
+<text x="965.7" y="273.9" font-size="14" fill="#646A73">前缀先收窄 ≥80% 差距</text>
+<text x="965.7" y="295.9" font-size="14" fill="#646A73">相对全长省超 6 倍算力</text>
+<polyline points="260.3,240 325.9,240" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="325.9,234 335.9,240 325.9,246" fill="#8F959E"/>
+<text x="298.1" y="231" font-size="12" fill="#646A73" text-anchor="middle">7+ 领域</text>
+<polyline points="562.2,240 627.8,240" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="627.8,234 637.8,240 627.8,246" fill="#8F959E"/>
+<text x="600" y="231" font-size="12" fill="#646A73" text-anchor="middle">多集群汇聚</text>
+<polyline points="864.1,240 929.7,240" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="929.7,234 939.7,240 929.7,246" fill="#8F959E"/>
+<text x="901.9" y="231" font-size="12" fill="#646A73" text-anchor="middle">分阶段拉长</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：MiniMax-M4 技术报告 §6.1–§6.3</text>
+</svg>
