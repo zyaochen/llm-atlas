@@ -17,9 +17,7 @@
 
 > 🔑 **一句话版本**：RL 训练系统要同时管好两件事。一件是让生成和训练都别闲着，靠分离、异步和长尾调度；另一件是让训练用的概率和生成用的概率对得上，靠权重同步、数值对齐和重要性修正。前一件省钱，后一件决定训练会不会悄悄崩。
 
-📎 与系列其他文档的分工：本篇放在系统层，是 [LLM-22｜地基｜后训练实战：SFT、LoRA 与 RLVR](./22-post-training.md) 的系统侧。那篇讲 SFT、LoRA 和 RLVR 怎么做，本篇讲 RLVR 跑起来以后怎么跑得快、跑得稳。推理模型为什么需要长思维链 RL 见 [LLM-37｜地基｜推理模型与测试时计算：长思维链何时值得](./37-reasoning-models.md)，模型用 RL 改进自己的研究线见 [LLM-48｜系统｜递归自我改进（RSI）：模型怎样改进自己](./48-rsi.md)。预训练侧的并行和容错见 [LLM-23｜系统｜大模型训练工程：数据配比与万卡稳定性](./23-training-engineering.md)，BF16 训练的数值问题见 [LLM-54｜系统｜低精度训练的数值稳定性：从 FlashAttention 一次舍入偏差说起](./54-low-precision-training.md)，Agent 沙箱的隔离与规模化见 [LLM-41｜工程｜Agent 运行时与沙箱：隔离、持久执行与规模化](./41-agent-runtime-sandbox.md)。
-
-📎 与系列其他文档的分工：本篇放在系统层，是 [LLM-22｜地基｜后训练实战：SFT、LoRA 与 RLVR](./22-post-training.md) 的系统侧。那篇讲 SFT、LoRA 和 RLVR 怎么做，本篇讲 RLVR 跑起来以后怎么跑得快、跑得稳。推理模型为什么需要长思维链 RL 见 [LLM-37｜地基｜推理模型与测试时计算：长思维链何时值得](./37-reasoning-models.md)，模型用 RL 改进自己的研究线见 [LLM-48｜系统｜递归自我改进（RSI）：模型怎样改进自己](./48-rsi.md)。预训练侧的并行和容错见 [LLM-23｜系统｜大模型训练工程：数据配比与万卡稳定性](./23-training-engineering.md)，BF16 训练的数值问题见 [LLM-54｜系统｜低精度训练的数值稳定性：从 FlashAttention 一次舍入偏差说起](./54-low-precision-training.md)，Agent 沙箱的隔离与规模化见 [LLM-41｜工程｜Agent 运行时与沙箱：隔离、持久执行与规模化](./41-agent-runtime-sandbox.md)。
+📎 与系列其他文档的分工：本篇放在系统层，是 [LLM-22｜地基｜后训练实战：SFT、LoRA 与 RLVR](./22-post-training.md) 的系统侧。那篇讲 SFT、LoRA 和 RLVR 怎么做，本篇讲 RLVR 跑起来以后怎么跑得快、跑得稳。推理模型为什么需要长思维链 RL 见 [LLM-37｜地基｜推理模型与测试时计算：长思维链何时值得](./37-reasoning-models.md)，模型用 RL 改进自己的研究线见 [LLM-48｜系统｜递归自我改进（RSI）：模型怎样改进自己](./48-rsi.md)。预训练侧的并行和容错见 [LLM-23｜系统｜大模型训练工程：数据配比与万卡稳定性](./23-training-engineering.md)，BF16 训练的数值问题见 [LLM-54｜系统｜低精度训练的数值稳定性：从 FlashAttention 一次舍入偏差说起](./54-low-precision-training.md)，Agent 沙箱的隔离与规模化见 [LLM-41｜工程｜Agent 运行时与沙箱：隔离、持久执行与规模化](./41-agent-runtime-sandbox.md)，MiniMax-M4 的 28 专家先扩后收 RL、MOPD（Muon β=0.80 + 阶段式视野扩张）与 Forge V2.0/AFlow 见 [LLM-73｜系统｜MiniMax-M4 架构与系统全解剖：从 MSA2 与功耗墙到多教师蒸馏](./73-minimax-m4-arch-systems.md)。
 
 ## 第 1 章 · 为什么 RL 训练是一个系统问题
 

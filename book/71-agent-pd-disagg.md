@@ -14,7 +14,7 @@
 - **上游离论文还有结构性距离**。SGLang 2026-09-18 合入的 runtime role switch（PR #28403）做到了不重启，但切换前要排空整个实例，切换后清空全部前缀缓存，也不感知 agent 信号。它改的是节点角色怎么换，论文改的是角色与 KV 的耦合关系[[5]](https://github.com/sgl-project/sglang/pull/28403)。
 - **论文数字是作者自报，引用时用区间并带上不利面**。摘要的「up to 4.1×」E2E 与「14×」P95 TTFT 是最好设置；九组设置的吞吐提升是 1.10-2.73×，decode-heavy 的 Putnam 在两档并发下 P95 TTFT 劣于 Dynamo[[3]](https://arxiv.org/abs/2611.12304)。
 
-📎 与系列其他文档的分工：PD 分离、KV Cache 与推理引擎的基础见 [LLM-08｜系统｜大模型推理系统：全栈学习手册](./08-inference-systems.md)；KV Cache 外置、复用与压缩的论文路线见 [LLM-70｜系统｜KV Cache 装不进显存：分层、复用、压缩与外置系统的工程账](./70-kv-cache-offload.md)；KV Cache 被共享后的泄露面与防御见 [LLM-68｜系统｜KV Cache 的信任边界：共享、分层与三种泄露面](./68-kv-cache-trust.md)；K8s 上的多机编排与 LWS、llm-d 服务栈见 [LLM-69｜系统｜K8s 上的 GPU 与推理负载：从设备插件到队列调度](./69-k8s-gpu-inference.md)。本文只讲 Agent 负载下基础设施怎样读懂 harness。
+📎 与系列其他文档的分工：PD 分离、KV Cache 与推理引擎的基础见 [LLM-08｜系统｜大模型推理系统：全栈学习手册](./08-inference-systems.md)；KV Cache 外置、复用与压缩的论文路线见 [LLM-70｜系统｜KV Cache 装不进显存：分层、复用、压缩与外置系统的工程账](./70-kv-cache-offload.md)；KV Cache 被共享后的泄露面与防御见 [LLM-68｜系统｜KV Cache 的信任边界：共享、分层与三种泄露面](./68-kv-cache-trust.md)；K8s 上的多机编排与 LWS、llm-d 服务栈见 [LLM-69｜系统｜K8s 上的 GPU 与推理负载：从设备插件到队列调度](./69-k8s-gpu-inference.md)；MiniMax-M4 的 EPD/AFD 分离与 Forge V2.0 原地 5–10 秒 P/D 热切换见 [LLM-73｜系统｜MiniMax-M4 架构与系统全解剖：从 MSA2 与功耗墙到多教师蒸馏](./73-minimax-m4-arch-systems.md)。本文只讲 Agent 负载下基础设施怎样读懂 harness。
 
 ## 第 1 章 · Agent 负载让 Chat 时代的四个隐含假设一起失效
 
@@ -325,4 +325,4 @@ sub-agent 冷启动这一条揭示了设计动机里的一个隐藏变量：spaw
 
 ---
 
-上一篇：[LLM-70｜系统｜KV Cache 装不进显存：分层、复用、压缩与外置系统的工程账](./70-kv-cache-offload.md) · [目录](./README.md)
+上一篇：[LLM-70｜系统｜KV Cache 装不进显存：分层、复用、压缩与外置系统的工程账](./70-kv-cache-offload.md) · [目录](./README.md) · 下一篇：[LLM-73｜系统｜MiniMax-M4 架构与系统全解剖：从 MSA2 与功耗墙到多教师蒸馏](./73-minimax-m4-arch-systems.md)

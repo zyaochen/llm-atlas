@@ -1,6 +1,6 @@
 # LLM-15｜索引｜LLM 必读论文清单与速查卡
 
-> 🎯 **这篇文档解决什么问题**：LLM 方向的论文每周上百篇，新人不知道从哪读起，老手也常常只记得名字、说不清每篇到底贡献了什么。本文从工程师的角度挑出 47 篇真正塑造了今天技术栈的论文，按主题分成六组，每篇用一句话说清核心贡献、关键数字和“读它为了什么”；第七组另收 150 篇 2022–2026 年提出新思路的前沿论文，并标注目前是已落地、值得跟进还是有争议；第八组收录 DeepSeek、Kimi、通义千问、智谱、MiniMax、字节 Seed、NVIDIA 在 2025–2026 年的 18 篇技术报告，看工业界怎么把方法组合落地；最后附一页速查卡，把日常估算最常用的公式和数字放在一起。
+> 🎯 **这篇文档解决什么问题**：LLM 方向的论文每周上百篇，新人不知道从哪读起，老手也常常只记得名字、说不清每篇到底贡献了什么。本文从工程师的角度挑出 47 篇真正塑造了今天技术栈的论文，按主题分成六组，每篇用一句话说清核心贡献、关键数字和“读它为了什么”；第七组另收 150 篇 2022–2026 年提出新思路的前沿论文，并标注目前是已落地、值得跟进还是有争议；第八组收录 DeepSeek、Kimi、通义千问、智谱、MiniMax、字节 Seed、NVIDIA 在 2025–2026 年的 19 篇技术报告，看工业界怎么把方法组合落地；最后附一页速查卡，把日常估算最常用的公式和数字放在一起。
 >
 > 这是 LLM 系列的“索引卷”：每一组论文后面都标注了系列中展开讲解的文档，可以先读论文清单建立地图，再按需跳到对应专题。
 
@@ -485,7 +485,7 @@ ReAct[[21]](https://arxiv.org/abs/2210.03629) 给出了推理和动作交替的�
 
 ## 第 8 章 · 工业界实践：2025–2026 技术报告
 
-前面各章以论文为单位；这一章换成公司视角，收录 2025–2026 年主要模型团队公开的 18 篇技术报告，含 DeepSeek、Kimi、通义千问、智谱、MiniMax、字节 Seed 与 NVIDIA。论文告诉你一个方法在什么条件下有效，技术报告告诉你一家公司在真实算力、真实预算和上线压力下，把哪些方法组合在了一起、哪些没用上。读法建议：先看“架构与训练配置”一节了解取舍，再看后训练和基础设施部分，评测分数随版本更替很快，扫一眼即可。
+前面各章以论文为单位；这一章换成公司视角，收录 2025–2026 年主要模型团队公开的 19 篇技术报告，含 DeepSeek、Kimi、通义千问、智谱、MiniMax、字节 Seed 与 NVIDIA。论文告诉你一个方法在什么条件下有效，技术报告告诉你一家公司在真实算力、真实预算和上线压力下，把哪些方法组合在了一起、哪些没用上。读法建议：先看“架构与训练配置”一节了解取舍，再看后训练和基础设施部分，评测分数随版本更替很快，扫一眼即可。
 
 ![2025–2026 工业界技术报告时间线：6 家 · 17 篇](assets/15-papers/fig-07.jpg)
 
@@ -517,6 +517,7 @@ ReAct[[21]](https://arxiv.org/abs/2210.03629) 给出了推理和动作交替的�
 | GLM-4.5（2025-08）[[81]](https://arxiv.org/abs/2508.06471) | 355B（激活 32B） | 同时支持思考和直接回答的混合推理；23 万亿 token 多阶段训练，后训练用“专家模型迭代”加强化学习，围绕 Agent、推理、编码三类能力设计。SWE-bench Verified 64.2% | 按目标能力（Agent、推理、编码）倒推训练流程的做法 |
 | GLM-5（2026-02）[[82]](https://arxiv.org/abs/2602.15763) | 744B，28.5 万亿 token | 采用 DeepSeek 的 DSA 稀疏注意力降低训练和推理成本；新的异步强化学习基础设施，把生成和训练解耦；面向长程交互的异步 Agent RL 算法，目标从“氛围编程”转向“Agent 工程” | 开源方法在公司之间的快速传播（DSA 发布几个月后就被采用）；异步 RL 的必要性 |
 | MiniMax-M2 系列（2026-05）[[83]](https://arxiv.org/abs/2605.26494) | 229.9B（激活仅 9.8B） | 围绕 Agent 部署设计：在可执行工作空间里生成可验证的 Agent 轨迹，并按最终产物给奖励；Forge 强化学习系统把训练、推理和 Agent 解耦，同时支持白盒与黑盒 Agent；M2.7 开始尝试自主调试训练任务和修改自己的脚手架 | “小激活参数也能做好 Agent”的路线；Agent RL 系统怎么搭 |
+| MiniMax-M4（2026-12）[[233]](https://arxiv.org/abs/2612.11484) | 2.74T（激活 66B），1M 上下文，原生多模态 | MSA2 128:1 共享 KV（无旋转 Value，17.0 KiB/tok，16-token = 4 KiB 块 + 2 层前瞻）配 MFlashKV 加速器直驱 NVMe SSD；推理侧做 AFD（EP16）、TDP 功耗墙能耗调优与 Fast MegaEngine；训练侧做模态分离 MoE、10 步 Newton-Schulz Muon 与 1M 全链路 FP4 QAT；后训练先在多集群练 28 个领域 RL 专家，再经 MOPD（Muon β=0.80 + 阶段式视野扩张）与 Forge V2.0 收束成单模型 | 看“算力受限下的全栈模型-系统协同”样本；完整拆解见 [LLM-73｜系统｜MiniMax-M4 架构与系统全解剖：从 MSA2 与功耗墙到多教师蒸馏](./73-minimax-m4-arch-systems.md)（截至 2026-12-12 仅开源报告与 MSA2/MFlashKV 代码，权重待发布） |
 
 ### 8.4 字节跳动 Seed
 
@@ -534,7 +535,7 @@ ReAct[[21]](https://arxiv.org/abs/2210.03629) 给出了推理和动作交替的�
 
 ### 这一组的主线
 
-把 18 篇报告放在一起，能看到五个共同方向。**长上下文靠混合或稀疏注意力**：DeepSeek 的 DSA 和 CSA/HCA、Kimi 的 KDA、MiniMax 的闪电注意力，目标都是让百万 token 成为常态，而且 DSA 很快被智谱采用。**Muon 进入主力模型**：从 Moonlight 到 K2 的 MuonClip，再到 DeepSeek-V4。**残差连接被重新设计**：DeepSeek 的 mHC 和 Kimi 的 AttnRes 几乎同时出现。**后训练的重心转向 Agent 强化学习**：合成 Agent 任务、异步训练、可执行环境里的可验证奖励，基础设施的投入不亚于算法。**激活参数越来越省**：MiniMax-M2 只激活 9.8B，Kimi K3 用 896 个专家里的 16 个。
+把 19 篇报告放在一起，能看到五个共同方向。**长上下文靠混合或稀疏注意力**：DeepSeek 的 DSA 和 CSA/HCA、Kimi 的 KDA、MiniMax 的闪电注意力与 MSA2（进一步按 4 KiB SSD 页对齐并配 MFlashKV），目标都是让百万 token 成为常态，而且 DSA 很快被智谱采用。**Muon 进入主力模型**：从 Moonlight 到 K2 的 MuonClip，再到 DeepSeek-V4 与 MiniMax-M4 的 10 步 Newton-Schulz。**残差连接被重新设计**：DeepSeek 的 mHC 和 Kimi 的 AttnRes 几乎同时出现。**后训练的重心转向 Agent 强化学习与多专家蒸馏收束**：合成 Agent 任务、异步训练、可执行环境里的可验证奖励，以及 DeepSeek-V4 与 MiniMax-M4 共同采用的「多领域 RL 专家 → 在线蒸馏收束」，基础设施的投入不亚于算法。**激活参数越来越省**：MiniMax-M2 只激活 9.8B，Kimi K3 用 896 个专家里的 16 个，MiniMax-M4 在 2.74T 总参下只激活 66B。
 
 > 🔑 **读技术报告时注意**：报告里的评测多由团队自己选择和执行，跨报告的分数不能直接比；真正可迁移的是架构取舍、训练配方和基础设施的经验。阿里的 Qwen3.5（2026-02）截至本文未查到完整技术报告，所以没有单列。
 
@@ -1039,6 +1040,8 @@ ReAct[[21]](https://arxiv.org/abs/2210.03629) 给出了推理和动作交替的�
 [231] Sarkar et al. Schedule-Calibrated Commitment Order in Blockwise Masked Diffusion Language Models. arXiv:2611.15234 [https://arxiv.org/abs/2611.15234](https://arxiv.org/abs/2611.15234)
 
 [232] Oh et al. Learning When Diffusion Language Models Should Regenerate. arXiv:2611.17320 [https://arxiv.org/abs/2611.17320](https://arxiv.org/abs/2611.17320)
+
+[233] MiniMax Team. MiniMax-M4: Scaling Model Intelligence Under Compute Constraints. arXiv:2612.11484 [https://arxiv.org/abs/2612.11484](https://arxiv.org/abs/2612.11484)
 
 ---
 

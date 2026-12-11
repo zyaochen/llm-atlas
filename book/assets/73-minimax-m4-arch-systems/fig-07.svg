@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 580" width="1200" height="580">
+<rect x="0" y="0" width="1200" height="580" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Forge V2.0 解耦训练、推理与环境，用秒级热切换压平万亿 RL 气泡</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">面向 2.74T 多模态 Agent RL 的四层底座；绿色指标为论文报告的相对基线收益</text>
+<rect x="40" y="128" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#646A73" font-weight="bold">协议与环境层</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">AFlow 零侵入</text>
+<rect x="239.2" y="144" width="446.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="462.4" y="167" font-size="14" fill="#1F2329" text-anchor="middle">OpenAI / Anthropic 网关</text>
+<text x="462.4" y="187" font-size="12" fill="#646A73" text-anchor="middle">无缝接外部 Agent 脚手架</text>
+<rect x="697.6" y="144" width="446.4" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="920.8" y="167" font-size="14" fill="#1F2329" text-anchor="middle">预测式 Rollout 调度</text>
+<text x="920.8" y="187" font-size="12" fill="#646A73" text-anchor="middle">较固定 +51% · 较响应 +13%</text>
+<rect x="40" y="228" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="268.8" font-size="18" fill="#646A73" font-weight="bold">弹性推理与长尾</text>
+<text x="60" y="290.2" font-size="12" fill="#646A73">EPD 分离</text>
+<rect x="239.2" y="244" width="293.6" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="386" y="267" font-size="14" fill="#1F2329" text-anchor="middle">原地 P/D 热切换</text>
+<text x="386" y="287" font-size="12" fill="#646A73" text-anchor="middle">耗时 5–10 秒</text>
+<rect x="544.8" y="244" width="293.6" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="691.6" y="267" font-size="14" fill="#1F2329" text-anchor="middle">Fast MegaEngine 长尾道</text>
+<text x="691.6" y="287" font-size="12" fill="#646A73" text-anchor="middle">P90 -37% · P99 -68% 过期</text>
+<rect x="850.4" y="244" width="293.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="997.2" y="267" font-size="14" fill="#1F2329" text-anchor="middle">共享 ViT 编码器</text>
+<text x="997.2" y="287" font-size="12" fill="#646A73" text-anchor="middle">多模态 RL +4.6%</text>
+<rect x="40" y="328" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="368.8" font-size="18" fill="#646A73" font-weight="bold">权重与状态同步</text>
+<text x="60" y="390.2" font-size="12" fill="#646A73">3T 规模秒级切换</text>
+<rect x="239.2" y="344" width="293.6" height="56" rx="8" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="layer-chip"/>
+<text x="386" y="367" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Delta 专家热切换</text>
+<text x="386" y="387" font-size="12" fill="#646A73" text-anchor="middle">增量 1–10% · 切换 ＜10 秒</text>
+<rect x="544.8" y="344" width="293.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="691.6" y="367" font-size="14" fill="#1F2329" text-anchor="middle">HBM 常驻快速恢复</text>
+<text x="691.6" y="387" font-size="12" fill="#646A73" text-anchor="middle">故障恢复约 7 秒</text>
+<rect x="850.4" y="344" width="293.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="997.2" y="367" font-size="14" fill="#1F2329" text-anchor="middle">DSpark 锚点重放 RAR</text>
+<text x="997.2" y="387" font-size="12" fill="#646A73" text-anchor="middle">EAL 稳在 4.4–4.6</text>
+<rect x="40" y="428" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="468.8" font-size="18" fill="#646A73" font-weight="bold">训练与调度优化</text>
+<text x="60" y="490.2" font-size="12" fill="#646A73">吞吐加速</text>
+<rect x="239.2" y="444" width="446.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="462.4" y="467" font-size="14" fill="#1F2329" text-anchor="middle">Tree-MSA + 主路径打包</text>
+<text x="462.4" y="487" font-size="12" fill="#646A73" text-anchor="middle">复用共享前缀分支</text>
+<rect x="697.6" y="444" width="446.4" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="920.8" y="467" font-size="14" fill="#1F2329" text-anchor="middle">Rollout 驱动 EPLB</text>
+<text x="920.8" y="487" font-size="12" fill="#646A73" text-anchor="middle">训练 +15% · 解码 +18% · 预填充 +6%</text>
+<text x="40" y="556" font-size="12" fill="#646A73" data-role="source">来源：MiniMax-M4 技术报告 §6.4（作者实测口径）</text>
+</svg>

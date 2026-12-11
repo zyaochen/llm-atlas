@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 492.2" width="1200" height="492.2">
+<rect x="0" y="0" width="1200" height="492.2" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">模态分离路由加全链路低精度，把 1M 中训到 RL 的训练推理口径拉齐</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从输入模态分流到混合精度量化与草稿接力；绿色为针对多模态与 1M 长文的新增机制</text>
+<text x="144" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">模态分流</text>
+<text x="448" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">核心计算精度</text>
+<text x="752" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">优化器</text>
+<text x="1056" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">投机草稿接力</text>
+<polyline points="252,212.5 330,212.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,206.5 340,212.5 330,218.5" fill="#8F959E"/>
+<polyline points="252,341.5 288.5,341.5 288.5,212.5 330,212.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,206.5 340,212.5 330,218.5" fill="#8F959E"/>
+<polyline points="252,212.5 297.5,212.5 297.5,341.5 330,341.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,335.5 340,341.5 330,347.5" fill="#8F959E"/>
+<polyline points="252,341.5 330,341.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,335.5 340,341.5 330,347.5" fill="#8F959E"/>
+<polyline points="556,212.5 601.5,212.5 601.5,244.8 634,244.8" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,238.8 644,244.8 634,250.8" fill="#8F959E"/>
+<polyline points="556,341.5 592.5,341.5 592.5,244.8 634,244.8" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,238.8 644,244.8 634,250.8" fill="#8F959E"/>
+<polyline points="556,341.5 592.5,341.5 592.5,373.8 634,373.8" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,367.8 644,373.8 634,379.8" fill="#8F959E"/>
+<polyline points="860,244.8 901,244.8 901,309.2 938,309.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,303.2 948,309.2 938,315.2" fill="#8F959E"/>
+<polyline points="860,373.8 901,373.8 901,309.2 938,309.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,303.2 948,309.2 938,315.2" fill="#8F959E"/>
+<rect x="40" y="158" width="208" height="109" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="144" y="207.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">文本 Token</text>
+<text x="144" y="227.7" font-size="12" fill="#646A73" text-anchor="middle">偏置路由 + 有界计数</text>
+<rect x="40" y="287" width="208" height="109" rx="8" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="node"/>
+<text x="144" y="327.4" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">视觉 Token</text>
+<text x="144" y="347.2" font-size="12" fill="#646A73" text-anchor="middle">631M ViT-H · 块级</text>
+<text x="144" y="366.2" font-size="12" fill="#646A73" text-anchor="middle">Expert-Choice</text>
+<rect x="344" y="158" width="208" height="109" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="448" y="198.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">路由专家 1D 块 FP4</text>
+<text x="448" y="218.2" font-size="12" fill="#646A73" text-anchor="middle">无 Hadamard · 反量化 BF16</text>
+<text x="448" y="237.2" font-size="12" fill="#646A73" text-anchor="middle">反向</text>
+<rect x="344" y="287" width="208" height="109" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="448" y="336.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">注意力与共享专家 FP8</text>
+<text x="448" y="356.7" font-size="12" fill="#646A73" text-anchor="middle">索引器 Q/K 用块 FP4</text>
+<rect x="648" y="190.2" width="208" height="109" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="752" y="218.2" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">10 步</text>
+<text x="752" y="240.2" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Newton-Schulz</text>
+<text x="752" y="262.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Muon</text>
+<text x="752" y="281.9" font-size="12" fill="#646A73" text-anchor="middle">1e-5 奇异值拉近 1 · RMS≈0.2</text>
+<rect x="648" y="319.2" width="208" height="109" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="752" y="369.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">AdamW 保留区</text>
+<text x="752" y="388.9" font-size="12" fill="#646A73" text-anchor="middle">ViT / Embed / LM-Head</text>
+<rect x="952" y="254.8" width="208" height="109" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="293.6" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">1 层 MTP → 5 层</text>
+<text x="1056" y="315.6" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">DSpark</text>
+<text x="1056" y="335.4" font-size="12" fill="#646A73" text-anchor="middle">1M 中训切换 · 梯度截断</text>
+<text x="40" y="468.2" font-size="12" fill="#646A73" data-role="source">来源：MiniMax-M4 技术报告 §2.2–§2.4 与 §4–§5</text>
+</svg>

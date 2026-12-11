@@ -13,7 +13,7 @@
 - **训练是先短后长、逐级扩窗**：Llama 3 用 6 个阶段、约 800B token 从 8K 扩到 128K[[1]](https://arxiv.org/abs/2407.21783)。
 - **价格档位比单价更重要**：越过 Gemini 3.1 Pro 的 200K、OpenAI 的 272K 边界，整次请求按高档计费[[9]](https://ai.google.dev/gemini-api/docs/pricing)[[10]](https://platform.openai.com/docs/pricing)；重复查询同一语料时，前缀缓存会让长上下文比 RAG 更划算。
 
-📎 与系列其他文档的分工：RoPE 直觉、FlashAttention 基本思想、“中间丢失”和长上下文与 RAG 对照表在「多模态与长上下文」第 6、7 章；MHA/GQA/MLA 对照和混合架构比例表在「LLM 基础」第 3.5、3.6 节；PagedAttention 和多级 KV 缓存在「大模型推理系统学习手册」第 6 章；KV 量化在「模型压缩与端侧部署」第 6 章；长对话记忆在「Agent 记忆」。本文只往下挖一层。
+📎 与系列其他文档的分工：RoPE 直觉、FlashAttention 基本思想、“中间丢失”和长上下文与 RAG 对照表在「多模态与长上下文」第 6、7 章；MHA/GQA/MLA 对照和混合架构比例表在「LLM 基础」第 3.5、3.6 节；PagedAttention 和多级 KV 缓存在「大模型推理系统学习手册」第 6 章；KV 量化在「模型压缩与端侧部署」第 6 章；长对话记忆在「Agent 记忆」；2026 年 12 月 MiniMax-M4 的 MSA2（128:1 共享 KV、无旋转 Value、16-token = 4 KiB 块与双层前瞻）见 [LLM-73｜系统｜MiniMax-M4 架构与系统全解剖：从 MSA2 与功耗墙到多教师蒸馏](./73-minimax-m4-arch-systems.md)。本文只往下挖一层。
 
 ## 第 1 章 · 长上下文为什么难：三道墙
 

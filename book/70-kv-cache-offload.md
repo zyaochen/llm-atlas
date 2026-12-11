@@ -16,7 +16,7 @@
 
 ![装不进显存之后：四条正交路线，没有通吃版](assets/70-kv-cache-offload/fig-01.jpg)
 
-📎 与系列其他文档的分工：引擎内的 PagedAttention、连续批处理与前缀缓存机制见 [LLM-03｜系统｜vLLM 学习路径：从推理基础到架构前沿](./03-vllm-path.md) 阶段 1 与 [LLM-08｜系统｜大模型推理系统：全栈学习手册](./08-inference-systems.md) 第五篇；本文只讲引擎之外的外置层与论文方案。KV 跨租户的信任边界与泄露面见 [LLM-68｜系统｜KV Cache 的信任边界：共享、分层与三种泄露面](./68-kv-cache-trust.md)；模型侧量化、剪枝、蒸馏的总论见 [LLM-24｜系统｜模型压缩与端侧部署：量化、剪枝与蒸馏](./24-compression-edge.md)；架构压缩的部署实战见 [LLM-51｜系统｜自部署推理实战：DeepSeek-V4-Flash 从单机到弹性上线](./51-deepseek-v4-flash-deploy.md) 与 [LLM-52｜系统｜一线大模型部署：Kimi K3 从选型算账到多节点上线](./52-kimi-k3-deploy.md)。
+📎 与系列其他文档的分工：引擎内的 PagedAttention、连续批处理与前缀缓存机制见 [LLM-03｜系统｜vLLM 学习路径：从推理基础到架构前沿](./03-vllm-path.md) 阶段 1 与 [LLM-08｜系统｜大模型推理系统：全栈学习手册](./08-inference-systems.md) 第五篇；本文只讲引擎之外的外置层与论文方案。KV 跨租户的信任边界与泄露面见 [LLM-68｜系统｜KV Cache 的信任边界：共享、分层与三种泄露面](./68-kv-cache-trust.md)；模型侧量化、剪枝、蒸馏的总论见 [LLM-24｜系统｜模型压缩与端侧部署：量化、剪枝与蒸馏](./24-compression-edge.md)；架构压缩的部署实战见 [LLM-51｜系统｜自部署推理实战：DeepSeek-V4-Flash 从单机到弹性上线](./51-deepseek-v4-flash-deploy.md) 与 [LLM-52｜系统｜一线大模型部署：Kimi K3 从选型算账到多节点上线](./52-kimi-k3-deploy.md)；加速器直驱 4 KiB NVMe SSD 的 MFlashKV 与 MSA2 协同见 [LLM-73｜系统｜MiniMax-M4 架构与系统全解剖：从 MSA2 与功耗墙到多教师蒸馏](./73-minimax-m4-arch-systems.md)。
 
 素材与许可说明：本文事实主要整理自开源知识库 AI-fundamentals 的 KV Cache 专题，该仓库采用 Apache-2.0 许可[[17]](https://github.com/ForceInjection/AI-fundamentals)；论文页码与数字以该专题附带的逐条页码精读报告为准，所有性能声明保留论文自测原口径。
 
