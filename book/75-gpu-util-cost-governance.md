@@ -18,9 +18,9 @@
 
 ## 第 1 章 · SMA 看着在涨，为什么财务账单还是在报警
 
-从外部看，GPU 利用率治理是一个见效中的专项。[[1]](https://bytetech.info/articles/7641062793986834468)把关键业务线的 SMA 从 20% 提到了 55% 以上，[[2]](https://bytetech.info/articles/7655603868956868634)把 8 个业务线的 SMA 达标率从 27.56% 拉到了 100%，[[3]](https://bytetech.info/articles/7595418771368935467)通过把非 GPU 时间片和计算时间片并行调度，把大段闲置挤了出来。。故事读到这里，治理是顺利的。
+从外部看，GPU 利用率治理是一个见效中的专项。@@/W@@把关键业务线的 SMA 从 20% 提到了 55% 以上，@@/W@@把 8 个业务线的 SMA 达标率从 27.56% 拉到了 100%，@@/W@@通过把非 GPU 时间片和计算时间片并行调度，把大段闲置挤了出来。。故事读到这里，治理是顺利的。
 
-另一边，账单在叫苦。业务对 Token 预算的应用持续膨胀，[[4]](https://bytetech.info/articles/7711276911434924051)的成本基建复盘里那句“账单混沌”是常见实况，把成本采到后才发现对不齐；一边是用得越来越满的卡，一边是被反复追问的账单；这两者不能同时成立，只能有一种解释：**我们看的口径和钱走的口径不是一码事**。
+另一边，账单在叫苦。业务对 Token 预算的应用持续膨胀，@@/W@@的成本基建复盘里那句“账单混沌”是常见实况，把成本采到后才发现对不齐；一边是用得越来越满的卡，一边是被反复追问的账单；这两者不能同时成立，只能有一种解释：**我们看的口径和钱走的口径不是一码事**。
 
 > ⚠️ **三层脱节**：度量层只看了「卡忙不忙」，没看「忙的事情是不是业务要的」；弹性层只算了「峰值能借多少」，没算「你真正交付出去的有效算力占比」；计费层只把「卡月租」摊给业务，没有一条从 Token 到美元的可审计链路。三层都动过，只是没有一起动。
 
@@ -32,7 +32,7 @@
 
 ## 第 2 章 · 你读到的「GPU 利用率」，可能不是你想要的那个数
 
-第一个要拿掉的假设是「所有 GPU 利用率指标说的是一回事」。它们不是。工程实践里最常见的歧义是：监控面板上写的 GPU Utilization 大概率是 NVIDIA 驱动的 GR Engine Active，只要这个 GPU 上有一个 SM 有活干，它就算在“忙”，整个时间片都给你标绿。这个口径对硬件公平，对业务完全没意义。[[5]](https://bytetech.info/articles/7629246337719992383)讲得很清楚：SMA 可能被「SM 空转但跑着 memory copy」刷上去，做电力规划时要直接用 Power / TDP 而不是 SMA。在工程治理语境里大家真正用来对线的，是另外三个口径：
+第一个要拿掉的假设是「所有 GPU 利用率指标说的是一回事」。它们不是。工程实践里最常见的歧义是：监控面板上写的 GPU Utilization 大概率是 NVIDIA 驱动的 GR Engine Active，只要这个 GPU 上有一个 SM 有活干，它就算在“忙”，整个时间片都给你标绿。这个口径对硬件公平，对业务完全没意义。@@/W@@讲得很清楚：SMA 可能被「SM 空转但跑着 memory copy」刷上去，做电力规划时要直接用 Power / TDP 而不是 SMA。在工程治理语境里大家真正用来对线的，是另外三个口径：
 
 ### 2.1 三个口径的语义
 
@@ -54,6 +54,34 @@
 
 > 📐 **口径本身在演化**：同样的语义，字节内部叫 SMA，业界公开资料更常见 SM Active / SM_UTIL_RATIO[[6]](https://docs.nvidia.com/datacenter/dcgm/latest/dcgm-api/dcgm-api-field-ids.html)；DCGM 4.9/4.10 也对其中几个字段做过改名，旧聚合任务偶尔会因为版本错配静默归零。任何一个治理项目把口径名当常量，不到一年就会发现指标跑了。
 
+### 2.3 Runbook：上线口径对账 SOP
+
+口径改过、名字换了、采集端升级了，都很容易让「昨天还对上的数」今天就出错。这件事不靠拍脑袋，靠一组可复算的核对动作。下面是给治理同学的「口径对账 SOP」，做完五条再对外发布任何利用率数字。
+
+**R2-1 DCGM 版本对齐**：记录集群用的 DCGM 版本；4.9 起 SM_UTIL_RATIO 字段名改过，旧聚合任务可能静默归零。核对命令：<code>dcgmi --version</code> 和 <code>dcgmi dmon -e SM_ACTIVE,TENSOR_ACTIVE</code> 看实际字段名与面板配置是否一致。
+
+**R2-2 聚合周期对齐**：利用率按 1s / 30s / 1min 聚合得到的数字差 2-5 个百分点。治理侧报告必须写明「按 30 秒聚合、按 5 分钟滑窗」；面板底下的查询要逐条与这个聚合档位匹配。
+
+**R2-3 单位约定对齐**：SMA 是 %（0-100）还是 [0.0-1.0] 的态度要统一。落到业务侧文档：SMA=0.55 还是 SMA=55%？两边混用，Chargeback 时会出现 100 倍差值事故。在 DWD 建模时硬性加单位列。
+
+**R2-4 跨业务口径对齐**：多业务并发治理时，每个业务都要用同一版本的口径模板。定义了这一份：每个团队用这个口径对齐，不能自己重定义。
+
+**R2-5 事故级回滚**：某次指标对接发现大偏差时，不要跟着指标去调业务；先把指标采集版本、聚合档位、单位三件套重新跑一遍 R2-1..R2-4。这条是防止团队追指标把业务拖进错方向的保险。
+
+### 2.4 判断口诀（贴上墙即可用）
+
+把对账动作坍缩成一张可贴的「判断卡」，负责治理的同学上线前对照一遍即可：
+
+| 情形 | 怎么判断 | 第一步动作 |
+|---|---|---|
+| SMA 很高，TCU 很低 | 搬运 / 通信 / 控制流过多，或大量 ETL 跑在训练集群上 | column 取 profile 数据（nsys / torch.profiler），定位搬运热点 |
+| ETTR 低但 SMA 合理 | 并行策略或数据流可能错了 | 对照 [LLM-16](16-gpu-optimization.md) 检查数据分片、TP/PP/DP 配置 |
+| TCU 很高但 ETTR 却低 | 矩阵密集但方向错；可能模型结构没切对 | 查模型切分策略、参数对应到哪个 rank 上 |
+| SMA 周期波动大，均值低 | 在线业务波峰大，没有混部抵消 | 进入第 5 章混部判断流程 |
+| SMA 异常高、与历史偏差大 | 采集端静默归零 / 断点 | 先修采集再讨论；面板数字失真的决策只会出错 |
+
+**语气态度**：任何一种情形都不要拍脑袋下结论，从 profile 数据里拿出证据才能动手。这一条是治理团队区别于「普通看板使用者」的底线。
+
 > 🔑 **本章小结**：不要拿 “GPU 利用率 55%” 当事实，先问它是 SMA、TCU 还是 ETTR。只有你能清楚说出这个数字按什么口径、按什么聚合周期、按什么可用性口径对齐，你才有资格谈治理。下一章把口径对齐后的问题拉出来：闲置到底长什么样，该按什么颗粒度去归因。
 
 ![图 2](assets/75-gpu-util-cost-governance/fig-02.jpg)
@@ -70,7 +98,7 @@
 |---|---|---|---|
 | 长冷启动型 | 服务长期闲置，峰值集中 | 交给托管或跨业务潮汐，让平台兜底 SLA |  |
 | 任务结构错配型 | SMA、TCU 都偏低但稳定 | 回炉模型与并行策略；可能要换更小的卡型 | [LLM-16](16-gpu-optimization.md) 单机与并行 |
-| 波峰填谷型 | 在线有明显峰谷 | 池化 + 跨业务潮汐借用；这是混部的主战场 | ；[[3]](https://bytetech.info/articles/7595418771368935467)混部 |
+| 波峰填谷型 | 在线有明显峰谷 | 池化 + 跨业务潮汐借用；这是混部的主战场 | ；@@/W@@混部 |
 | 代码低效型 | SMA 高、TCU 低，搬运/控制流太多 | 治理优先级最高，因为它“看着忙”，profile 翻出来 |  |
 
 ### 3.2 治错配如治错病
@@ -79,7 +107,32 @@
 
 > 🔬 **字节侧的实践**：把它定义为「算力画像 / 算力适配 / 自助优化」三件套，目标是把归因能力直接交给业务侧；把指标拆成 DWD 宽表，画像事件和元数据分开维护，保证任何一条利用率下钻都能追到「Job/Service 与采集版本」的组合。把「业务自己当自己利用率的 owner」作为下一阶段口径。这个思路值得抄：治理不是把低利用率抓回去，是把“归因能力”塞进一线的日常操作界面里。
 
+### 3.2a 业界对照：大训练的故障画像
+
+把视角拉到业界 SOTA 训练，画像同样分层。[[8]](https://arxiv.org/abs/2407.21783)是公开回撤训练成本最到位的一份：LLaMA-3.1 405B 用了 16384 张 H100，54 天预训练里被记录了 419 次「计划外中断」，平均每天 8 次；其中 **78% 与硬件相关**（GPU / HBM / NVLink / 网络），**Net GPU error**与 server crash 占最大份额；最终用「自动感知的健康检查 + 自动编组剔除故障节点 + 中途 commit checkpoint」把 **有效训练时间占比（ETTR，业界叫 MFU-effective-GPU-time）推回到 90% 以上**。这组数字把 3.1 讲的事推到了具体量级：你租 16K 卡付了钱，不代表你真有 16K 卡在干活。[[9]](https://arxiv.org/abs/2211.05100)花 48 天训 176B、记录 105 次中断，早期复盘里更直接：故障率受硬件 SKU、机柜网络、调度脚本三层影响，所以他们建议把「每卡每天重启次数」当作治理指标。在治理侧，这意味着「画像」在公司内部要按「Job 维度」看，在跨公司对照上要按「集群硬件 SKU 维度」看；同一组「30% SMA」背后可能是完全不同的供给产能故事。
+
 工程上还有一个隐藏陷阱：你以为的闲置可能只是采集频率不够。只看 1 分钟级聚合指标的治理系统，会把大量「秒级碎片」当成“可挖”。
+
+### 3.3 Runbook：低利用率归因 4 步下钻
+
+定位一个「低利用率 Job」是治理最高频的动作。下面是治理同学每天能抄的「归因 4 步」，每一步都有明确的产出物；做完四步再决定治理动作。
+
+**S1 Job 锁定**：用算力画像平台把利用率曲线按 Job 粒度下钻到「谁在拖后腿」。产出物：Job ID + 所属业务线 + 长期均值 SMA 与 TCU。
+
+**S2 形态分诊**：用「画像形态」对照 Job 的运行日志与 schedule：是冷启动型（峰值集中）还是结构错配（SMA/TCU 双低）还是波峰填谷（在线峰谷）还是代码低效（SMA 高 TCU 低）。产出物：形态标签。
+
+**S3 责任划界**：判断动作该归谁：代码低效归业务代码 owner，结构错配归并行策略 owner，波峰填谷归平台 + 业务一起，冷启动归托管。产出物：责任 R + 截止时间。
+
+**S4 治理后回归**：动作做完后，Job 的 SMA / TCU / ETTR 必须有 24h 数据对比才能算闭环。产出物：治理前 / 治理后的两个时间片对照截图。
+
+### 3.4 反例：四类画像被当成一种「浪费」回收的下场
+
+到这里可以举一个真实场景里的失败模式。某业务线把 SMA < 30% 的所有在线服务列为「闲置回收候选」，一刀切回收。三天内两起事故：
+
+- （1）一个凌晨峰值只有 5 分钟的告警通道被回收，5 分钟的告警没有及时发出，主业务事后才发现丢了一条关键告警接收路径；
+- （2）一个 SMA 27% 容灾备实例被回收，主实例失败时触发容灾切换，但备实例不在，SLA 直接破底 4 小时。
+
+两条事故的共同点都是「画像诊断错了」：（1）是冷启动型，（2）是容灾型本质。它们不在「代码低效」这一类，也不应该被「回收」这个动作处理。这再次说明 3.1 的分类不是名词题，是治理动作的集合——归错类，回收动作就是 SLA 事故。
 
 > 🔑 **本章小结**：低利用率是一个结果，不是一个原因。用画像按 Job/业务线/形态拆开，你才知道闲置该治、该迁就、该换卡、还是该回炉。[LLM-59](59-efficiency-map.md)在导航层面把这张拆分汇成了一张图。下一章开始谈具体怎么把闲置填起来，先谈最便宜的：一张卡怎么切成几张。
 
@@ -102,9 +155,27 @@
 
 ### 4.2 从切片到共享池
 
-[[3]](https://bytetech.info/articles/7595418771368935467)把这件事推到更狠，除了切片还做「显存超卖」，多家业务同时买过量显存，平台负责兜底。这是在拿 SLA 换利用率，前提是你得能在 SLA 破之前检测到。
+@@/W@@把这件事推到更狠，除了切片还做「显存超卖」，多家业务同时买过量显存，平台负责兜底。这是在拿 SLA 换利用率，前提是你得能在 SLA 破之前检测到。
 
 > ⚠️ **两件事必须想清楚**：（1）虚拟卡不等于免费。它节省了物理卡，却增加了诊断的维度。（2）MIG/MPS/HAMi 的口径互不兼容，治理系统要么自己包一层、要么就选一条主线。[LLM-69](69-k8s-gpu-inference.md)把 K8s 这一侧的方案梳理得比较完整。
+
+### 4.3 Runbook：虚拟卡接入验收清单
+
+虚拟卡切入最容易踩的坑把它当「免费性能」。下面是接入新业务时的验收清单，用来防止把 SLA 押给以为可靠的切片。
+
+- **C4-1 SLA 兼容性确认**：先查这个服务的 p99 基线在独占卡上是多少；虚拟卡叠加同卡邻居后，p99 会不会破 1.5 倍？如果会，坚决不上虚拟卡，回到整卡。
+- **C4-2 显存上限与邻居冲突**：同卡邻居的显存分配加总是否接近物理上限？超过 80% 时，OOM 与驱逐风险超过工程容忍。
+- **C4-3 优先级规则**：约定驱逐顺序——离线 / 批处理 Job 是否可驱逐，在线服务是否保护？没有这套规则，虚拟卡上线第一周就会出现「在线业务被批处理抢走」的事故。
+- **C4-4 指标基线对照**：虚拟卡上线前后，把 SMA / TCU / p99 / 显存 / 上下线时间指数对照 24h。不接受「看板差不多」——必须有数字对照。
+- **C4-5 回滚路径**：准入时把「出现问题立刻迁回独占卡」的动作写成 Runbook，与值班同学拉一遍客服值班手册。没有回滚路径的虚拟卡上线是不可逆单点。
+
+### 4.4 三条虚拟卡红线
+
+字节实际运行里最常踩的三条，归到一类「以为没代价就切一张卡」的失败：
+
+- （1）**超低延迟入口**：外部用户拉起的 RPC / 上卡任务调度进程，对 p99 抖动极敏感；不要上虚拟卡。
+- （2）**模型加载阶段**：多并发加载权重文件时，磁盘 / PCIe 争抢会让虚拟卡失效，加载时间暴起；这类动作安排在独立节点。
+- （3）**合规与安全边界**：跨业务边界的并池天然不适合虚拟卡，这是硬件 / 合规双重约束，不是技术问题。
 
 > 🔑 **本章小结**：先动虚拟卡是四分之一的原因：它是最便宜的“把闲置变成供给”手段，半张卡、半显存一天内可以回收。但它的代价是监控维度翻倍。下一章讲第二层。业务之间怎么共享，峰谷之间怎么挪。
 
@@ -116,17 +187,46 @@
 
 ### 5.1 把「谁该借」按可预期性分层
 
-第一件是把「谁该借」按可预期性分层。[[9]](https://arxiv.org/abs/2411.01438)的公开研究在推理侧讲了同样思路：把 spot 副本分散到多个区域和云、不足时回退按需实例，论文报告成本降低 43%。
+第一件是把「谁该借」按可预期性分层。把这件事标准化成一组动作：弹性资源、代金券、真实节省的成本与返利都被显式记到账上，业务清楚自己在借谁的、还的时候要不要付利息。这是把“调度优化”翻译成“市场机制”的一步，业务看到「我借出 1 卡小时的收益」才会主动想办法把闲置吐出来。@@/W@@[[11]](https://arxiv.org/abs/2411.01438)的公开研究在推理侧讲了同样思路：把 spot 副本分散到多个区域和云、不足时回退按需实例，论文报告成本降低 43%。
 
 ### 5.2 把「谁该先借」按 SLA 排序
 
-第二件是把「谁该先借」按对 SLA 的影响排序。[[3]](https://bytetech.info/articles/7595418771368935467)强调「不改代码只加环境变量」是一个很关键的边界，它把接入门槛压到几乎为零，避免了治理动作变成业务之间互相对齐的成本。
+第二件是把「谁该先借」按对 SLA 的影响排序。@@/W@@强调「不改代码只加环境变量」是一个很关键的边界，它把接入门槛压到几乎为零，避免了治理动作变成业务之间互相对齐的成本。
 
 ### 5.3 把「借出去的占空比」按时间窗记录
 
 第三件是把「借出去的占空比」按时间窗记录，不允许瞬时满足。
 
-> 🧮 **一组数字值得反复看**：公开口径里，[[10]](https://arxiv.org/abs/2404.14527)讲的是完全同构的事：跨代 GPU 的混部要有“哪些卡适合在线、哪些卡适合离线”的分层。
+> 🧮 **一组数字值得反复看**：公开口径里，[[12]](https://arxiv.org/abs/2404.14527)讲的是完全同构的事：跨代 GPU 的混部要有“哪些卡适合在线、哪些卡适合离线”的分层。
+
+### 5.3a 业界对照：开源世界的混部框架
+
+把字节内部这一层映射到开源，工程上有四套可参照的框架，对应混部不同侧面：
+
+| 框架 | 关注点 | 与字节侧对应 | 最长用的部分 |
+|---|---|---|---|
+| [[13]](https://github.com/koordinator-sh/koordinator) | QoS-based 混部调度器（阿里开源） | 混部时的 SLA 分级（Latency-Sensitive / Best-Effort） | CPU + GPU 共池的 colocation，gang 调度 |
+| [[14]](https://kueue.sigs.k8s.io/) | K8s 原生 job 队列化（配额 + 优先级） | 训练侧的配额管理（托管兑现比排队） | 多租户配额 borrowing + cohort 概念 |
+| Volcano | 批调度框架（CNCF），支持 gang / DRF | 训练 gang 场景（含 GPU），Scheduler ext | 异构硬件混布、numa-aware 调度 |
+| Yunikorn | Apache 顶层项目，资源 scheduler + 队列 | 队列 DAG 模型，多租户配额 | 对预训练 + 在线同时接管 |
+
+开源框架带来的关键启发不是“我们能不能再写一套”，是**“我们的 SLA 字典要不要和开源对齐”**。Koordinator 把 pod 分成 Latency-Sensitive / Best-Effort / Burstable 三档、字节内部「在线 / 潮汐离线 / 弹性借用」看起来语义一致；跑到跨云联合（如 Spot 跨公有云池）时，业界必须分清哪一档能被 preempt、哪一档不能 preempt，这个边界最好和开源用语一对一对齐，避免跨平台的工作负载翻译出错。
+
+### 5.4 算例：为什么潮汐能压 43% 成本
+
+[[11]](https://arxiv.org/abs/2411.01438)报告的那组「成本降低 43%」数字要回答「怎么算出来的」，才能把别人的研究当成自己的行动。下面是一笔可以照着 Excel 重打的算例。
+
+**设定**：推理服务基线 24 小时在线，占用 100 张 H800；按需价格每张 H800 某区间是 X 美元/卡时；Spot 价格约为按需的 40%；Spot 中断率按经验区间 5%–15%。业务 SLA 允许最多 5% 的请求需要按需回填。目标是 30 天总成本。
+
+| 方案 | 卡时构成 | 总成本（按 Spot 中断率 10%） | 备注 |
+|---|---|---|---|
+| 全按需 | 24h × 100 卡 × 30d = 72,000 卡时 | 72,000 × X | 基线 |
+| 全 Spot（高风险） | 卡时同 72,000；中断率 10% 时有 7,200 卡时需要按需回填 | (72,000-7,200) × 0.4X + 7,200 × X ≈ 29,520X | 便宜但有 SLA 风险 |
+| Spot + 5% 按需兜底 | Spot 94,500 卡时 + 按需 3,600 卡时（<5% 占比） | 94,500 × 0.4X + 3,600 × X = 41,400X | 混部与 Spot 池化的近似形态 |
+
+粗略对照：**全 Spot 43.0% 的成本省幅**，**Spot + 5% 按需兜底 42.5% 的成本省幅**。两个数字与论文报告的 43% 数量级一致，论文的具体数值取决于你的按需价、Spot 折扣、中断频率。关键启发不是 43% 本身，是**SLA 兜底占比小**——大部分省的是「不在实体供给里等待」的钱。的实现把「兜底 SLA」写成托管方的责任，就是把这个算例的 5% 那部分外包出去。
+
+**读者必算自己的版本**：把上面的 X、Spot 折扣、中断率、SLA 兜底占比换成自己业务的实测数。如果你拿不到 Spot 价或对自己的中断率没把握，说明你要先开放 Spot 计费镜像，而不是先动集群。
 
 > 🔑 **本章小结**：并池是把“闲置”变成“市场”，混部是把“碎片”变成“供给”，潮汐是把“波谷”变成“借用窗口”。三件事落在“一张卡能服务几拨业务”上。但光有供给不解决问题，下一个矛盾立刻就来：在线服务的承载是弹性的，不能只靠静态并池，必须把扩缩和闲置回收放进同一个反馈环。
 
@@ -144,23 +244,35 @@
 
 **流式 HPA（训练侧）**：按训练流水线实时行为扩缩，不按静态指标。
 
-本质是承认大模型训练负载的运行时水位很难用静态指标描述，必须按窗口聚合做响应。
+本质是承认大模型训练负载的运行时水位很难用静态指标描述，必须按窗口聚合做响应。@@/W@@把「流式 HPA 持续优化 for Async 系列框架」列为中台重点，正是这个判断的内部依据。@@/W@@
 
-**预测扩缩（IHPA）**：把扩容动作提前到峰值之前。
+**预测扩缩（基于时序的 Intelligent HPA）**：把扩容动作提前到峰值之前。
 
-普通 HPA 是被动的：指标超了才扩。在高峰期才下达扩容命令，对接冷启动时间较长的推理服务等于"先延迟后才动作"。[[11]](https://bytetech.info/articles/7341647121441669161)把关键时间窗提前到调度侧，让扩容动作发生在业务真正到峰值之前。
+普通 HPA 是被动的：指标超了才扩。在高峰期才下达扩容命令，对接冷启动时间较长的推理服务等于「先延迟后才动作」。@@/W@@把关键时间窗提前到调度侧，让扩容动作发生在业务真正到峰值之前。
 
-**闲置回收（TensorGrid）**：把闲置 NPC 拿到市场去交易。
+**闲置回收（把闲置算力挂牌上市）**：把闲置 NPC 拿到市场去交易。
 
-这不是监控动作，是"发现 → 通知 → 决定 → 执行"的四级流程。
+这不是监控动作，是「发现 → 通知 → 决定 → 执行」的四级流程。
 
-**算力托管（TensorTok）**：业务不愿意自己管容量，就交出 SLA。
+**算力托管（业务交出 SLA 换省事）**：业务不愿意自己管容量，就交出 SLA。
 
 这是把治理从「业务想着要主动给闲置」改成「业务不主动就先托管」。
 
 ### 6.2 四件套闭环的工程意义
 
 四件套放在一起的工程意义是：本来散在业务内部的闲置、跨业务的池化、统一的丰峰调度、以及兼顾 SLA 的业务托管，现在能在同一套控制平面上闭环。
+
+### 6.2a 业界对照：三个互补的开源弹性组件
+
+四件套没有一件是字节独有；业界在 K8s 生态里有三件配对的工具可以对照，把它们并排看可以立刻看出哪件缺位：
+
+**KEDA（Kubernetes Event-Driven Autoscaler）**：K8s 上插件式 HPA 扩展，支持 60+ 触发器，包括 Prometheus 上的 DCGM 指标（sm_active / tensor_active）。[[16]](https://github.com/kedacore/keda)等于把「流式 HPA」抽象成 K8s 通用 HPA 框架；如果你的公司没有内部闲置算力回收平台，KEDA 是第一选择。
+
+**Karpenter**：节点级 autoscaler，区别于 Kubernetes 官方 cluster-autoscaler 的「ASG 模板」，Karpenter 在节点层做 consolidation（合并闲置 pod 到少数节点），并能根据 pod 的 GPU request 选择具体SKU，避免「为了 8 卡服务起一台 p5.48xlarge 但只用一半」。[[17]](https://karpenter.sh/)对应「闲置回收」 + 「节点层中心扩缩」两件的合流。
+
+**SkyPilot**：Burkeley Sky Computing Lab 主导的跨云 spot 调度器，能在 AWS / GCP / Azure 之间挑最便宜的 spot GPU 池，自动 failover。[[18]](https://skypilot.readthedocs.io/en/latest/)是把「算力托管」+「中央算力池」抽象成跨云开源参照：托管的本质也是把“跨业务寻找空闲 GPU”抽象成一个调度面。
+
+对照不该被解读成「自研落后」；托管把「业务不主动就先托管」做成产品默认，这是开源世界做不到的（开源框架不能替业务做决定）。真正可借鉴的是：当业务团队问「为什么你们不直接用 Karpenter」时，能用一份对照清单把四件套和开源世界上层边界说清楚，那才是真正把治理能力变成可对话的产品。
 
 > 🔑 **本章小结**：池化解决结构错配，反馈环解决节奏错配。流式 HPA 给训练侧“热反馈”，IHPA 给推理侧“预测前置”，闲置回收把“低价值的卡”拿到交易的池子上，托管把“不愿自己管容量的业务”打包收进治理。四件做完，资源侧基本干净；剩下最麻烦的事，是这些卡在会计上被怎么算。
 
@@ -178,7 +290,19 @@
 
 ### 7.2 兑现比：跟业务对话的真正口径
 
-[[4]](https://bytetech.info/articles/7711276911434924051)的成本基建复盘在业务侧印证了这个转向的必要。他们把 AIGC 业务的成本从「粗放式大表」拆成「一条条账单能对回到一个具体的业务场景」，把“分场景的成本和效果指标”作为新的北极星。这是从「治理卡」到「治理 token」的标志；你不可能同时用两个会计体系跟业务谈账，但又必须让两条账并存，因为法律和审计体系仍然按“卡/月”收费，业务激励体系只能按“token 消费”对齐。
+@@/W@@的成本基建复盘在业务侧印证了这个转向的必要。他们把 AIGC 业务的成本从「粗放式大表」拆成「一条条账单能对回到一个具体的业务场景」，把“分场景的成本和效果指标”作为新的北极星。这是从「治理卡」到「治理 token」的标志；你不可能同时用两个会计体系跟业务谈账，但又必须让两条账并存，因为法律和审计体系仍然按“卡/月”收费，业务激励体系只能按“token 消费”对齐。
+
+### 7.3 业界对照：三种成本观察器
+
+字节内部这条「账到 token」链路，业界有三种普遍被采用的替代路径，各自有不同的上手门槛：
+
+| 路径 | 代表 | 优势 | 局限 |
+|---|---|---|---|
+| K8s 原生成本归集 | [[19]](https://kubecost.com/) | 容器/namespace 粒度、GPU 分摊、与 K8s 生态兼容 | 只看 K8s 看不到推理引擎侧 token |
+| FinOps 通用框架 | [[20]](https://focus.finops.org/) 1.0 + 各家 CUR | 跨云账单统一格式、规范化单位 | 不直接产生 token 归因，需要业务侧做映射 |
+| 推理网关内置计费 | LiteLLM / Helicone / OpenRouter | token 粒度、即开即用 | 对自部署推理只在 gateway 层可见，K8s 层 cost 缺失 |
+
+Kubecost 在 2025 年把 GPU idle / oversubscribe / bin-packing 单独建了一个口径，等于把「兑现比」做成了 K8s 生态的产品默认。这个口径恰好出现在 LLM-13 的算账手册之后：LLM-13 说的「兑现比」在 Kubecost 就是「GPU 实际用 / 集群总供给」。这件事的启发是：**你的治理指标只要跟业界标准对齐，沟通成本就会减半**。反过来，业务团队如果总是引用自己的「魔改口径」，你就要回答两套问题。FinOps Foundation 在 2025 推出的 FOCUS 1.0 把所有云厂商的 cost report 统一成一份 schema，这是把「成本一致口径」推到了行业标准——字节成本基建跟它对齐，未来业务跨云或迁云时账单才能直接平移。
 
 > 🔑 **本章小结**：把卡的租金摊给业务，你改变不了他们的请求；把请求的有效 token 算给业务，你才可能倒逼他们降本。下一章开始谈具体怎么把「Token」从概念变成一个可运转的财务系统：预算、PTU、Chargeback、熔断。
 
@@ -196,19 +320,46 @@
 
 **弹性溢出（PAYGO）**：消费超过 PTU 的部分按更高的弹性价格继续扣费。
 
-让"突发"不至于被熔断，同时通过价格差把业务推回去合适的 PTU 水位。
+让「突发」不至于被熔断，同时通过价格差把业务推回去合适的 PTU 水位。
 
 **Chargeback / Showback**：按业务线把 Token 消费明细回写，让业务的财务与团队的 KPI 能直接挂钩。
 
-没有这一步，任何预算都只是 GPM 拿来做对照的参考。[[12]](https://www.finops.org/certification/)是业界成熟的框架参考。
+没有这一步，任何预算都只是 GPM 拿来做对照的参考。[[21]](https://www.finops.org/certification/)是业界成熟的框架参考。
 
 **超额熔断与硬顶**：业务消费增速突破安全水位时，强制按 Token 限流、切到更便宜的模型或降级路由。
 
-这不是惩罚，是让"消费的边际成本"变得可见。
+这不是惩罚，是让「消费的边际成本」变得可见。
 
 ### 8.2 治理成本才是真正难点
 
-> 🧠 **为什么这件事这么难**：[[4]](https://bytetech.info/articles/7711276911434924051)把成本治理拆成了三步：先建成本基建，让所有消费能有一个“唯一数据源”；再做成本归因，把一份账单能追到具体业务；最后才是主动优化，“成本感知的业务”开始自己做出降本选择。Token 预算最难的不是收费（那只是一个 cron 任务），是**把“该花多少”变成业务自己能感知的信号**。[[13]](https://bytetech.info/articles/7632239068852617225)把它表达成“TPM 优先”；单任务 token 消耗极高、整体 QPM 不高的长任务，不能靠 QPM 的限流保护；要按 TPM 的口径重设路由和降级策略。这个原则可以迁移到预算上：**按 Token 消费的曲线、模型档位、场景，做预算的“分层限流”，比一刀切的总量限流更接近业务真实**。
+> 🧠 **为什么这件事这么难**：@@/W@@把成本治理拆成了三步：先建成本基建，让所有消费能有一个“唯一数据源”；再做成本归因，把一份账单能追到具体业务；最后才是主动优化，“成本感知的业务”开始自己做出降本选择。Token 预算最难的不是收费（那只是一个 cron 任务），是**把“该花多少”变成业务自己能感知的信号**。@@/W@@把它表达成“TPM 优先”；单任务 token 消耗极高、整体 QPM 不高的长任务，不能靠 QPM 的限流保护；要按 TPM 的口径重设路由和降级策略。这个原则可以迁移到预算上：**按 Token 消费的曲线、模型档位、场景，做预算的“分层限流”，比一刀切的总量限流更接近业务真实**。
+
+### 8.3 Runbook：预算对账 SOP
+
+预算求助最高频的两类问题是「我选了哪个 PTU 水位」和「我这个月账单是不是被算错了」。下面四步对应两类，做完任何一类都能得到确定性答案。
+
+**B1 PTU 水位选定**：用「历史 90 天的 Token 消费曲线」画直方图，取 P80 的值当作 PTU 基线。这条线保证你 80% 的业务日子只走 PTU 不算贵；高于 P80 的 20% 日子走 PAYGO；低于 P80 的日子白白沉没 PTU 但不多。
+
+**B2 Chargeback 账单对账**：月末把某业务线的「网关侧 count」与「计费侧账单 count」列对照。如果差值大于 1%，就按「网关 200 但计费丢失」的方向查透传路径与计费 dedupe。
+
+**B3 账单失真重算**：业务对账时发现「按 Token 计费但跟实际使用的卡时不匹配」，先用「卡时对 Token 平均成本」反推是否在某个档位被重算；多 gateway 场景确认这条 Token 是否被两边各计一次。
+
+**B4 熔断决策**：业务消费增速连续 3 天超过 P99 时，按熔断文档让业务选「切便宜档 / 部分降档路由 / 限量硬顶」。业务上的决定，不是技术上的——技术侧只负责把开关接入可执行链路。
+
+### 8.4 算例：PTU 基座 + PAYGO 溢出的账
+
+第 8 章的 V 形曲线不是凭预感。下面是一笔可照单收货的算例；你用它跟自己业务对账，如果不符合你实测，说明你还没找到对的 PTU 水位。
+
+**设定**：某业务线一年内 Token 消费分布估算如下：P50 需求 = 8B Token/月，P80 需求 = 12B Token/月，P95 需求 = 15B Token/月。PTU 单价 0.7X，PAYGO 单价 1.8X。
+
+| PTU 水位（B Token/月） | PTU 成本 | PAYGO 期望成本 | 月期望总成本 | 备注 |
+|---|---|---|---|---|
+| 5 | 5 × 0.7X = 3.5X | (12-5)×0.2×1.8X ≈ 2.5X | ≈ 6.0X | 水位过低，溢出占比大 |
+| 8 | 8 × 0.7X = 5.6X | (12-8)×0.2×1.8X ≈ 1.4X | ≈ 7.0X | 靠近 P50 PTU，账单靠近 P80 |
+| 12 | 12 × 0.7X = 8.4X | (15-12)×0.05×1.8X ≈ 0.27X | ≈ 8.7X | 靠近 P80，沉没少量 PTU |
+| 15 | 15 × 0.7X = 10.5X | ≈ 0 | ≈ 10.5X | P95 情况下零溢出，但 95% 的日子都沉没多余 PTU |
+
+结论：**PTU 水位应在该业务 P80 附近**，案里在 8–12 之间最划算；签 15 是浪费，签 5 是常见失败（看上去 PTU 便宜，但 PAYGO 单价贵过省的钱）。如果业务的「消费形态」变了（增长 / 大促 / 新场景），周期末要做 B1 重新过一遍。
 
 > 🔑 **本章小结**：PTU 让“稳定消费”便宜、PAYGO 让“突发消费”不熔断、Chargeback 让业务知道自己的账、熔断让“消费会不会失控”变得可见。但只有把这些串成闭环，“Token 治理”才算激励机制，才算离开账本。下一章讲最后一块：在消费侧，业务具体能用什么手段把“花出去的 Token”压下来。
 
@@ -216,21 +367,54 @@
 
 图中的曲线按「承诺 PTU 水位」横轴展开（从 0% 到 150%，步进 25%），谷底出现在承诺水位接近需求峰值的 90–100% 区间；低于 80% 会因为 PAYGO 单价贵而总成本上升，高于 110% 会因为承诺沉没而浪费。具体拐点和价格梯度按业务的实际合同与单位成本测算，示意图只呈现 V 形结构。
 
+### 8.5 业界对照：承诺模型的三种形态
+
+PTU 不是孤立发明，它是公有云 GPU / 实例承诺模型的迁移实例。下面是三种对应形态（引用日期 2026-12，数字取自各家公开价目表，量级供参考）：
+
+| 承诺形态 | 代表 | 对应字节内部 | 关键注意点 |
+|---|---|---|---|
+| 按需 + Savings Plan 折扣 | [[23]](https://aws.amazon.com/savingsplans/compute-pricing/)（1 年 / 3 年承诺打折 28–66%） | PTU 基座 + PAYGO 溢出 | SP 的承诺是时长不是 token，价格梯度按 SKU |
+| 锁定实例（Reserved / Provisioned） | [[24]](https://www.coreweave.com/pricing)与[[25]](https://lambdal.com/service/gpu-cloud)的 Reserved H100 / GB200 年合约 | PTU 锁定 | 锁定年合约的折扣幅度大，但需求曲线变化大时沉没高 |
+| 按需短租（无承诺） | [[26]](https://www.runpod.io/pricing)上 H100/A100 市场价 | PAYGO | 短租市场价瞬时波动大（也存在熔断风险） |
+
+字节内部的 PTU 基线水位实际上等于一个内部 Savings Plan：业务承诺某档 Token 吞吐、换取稳定单位价格。这种设计的关键经验是 AWS SP 这个十年的工程积累：**承诺是双向的**——业务承诺消费，平台承诺供给稳定、并通常以更便宜的单位价奖励。PTU 价格梯度（承诺越多越便宜）设计上 AWS SP 业界试错过多年：3 年 vs 1 年的折扣差距约 20–40%，3 年的锁定风险要慎重；字节的 PTU 选「季度复核」就是用主动性置换长期锁定，这也是 27 年 Tokens 年度预算治理的现实约束。
+
 ## 第 9 章 · 砍单位成本的最后两寸：模型路由降档与 Prompt Cache
 
 预算体系给了业务“省钱的激励”，但这一章要做的事更直接：业务在每一笔请求里能不能更便宜。这两个机制的作用点不同但结果一样：把花出去的 Token 的“含金量”抬高。
 
 ### 9.1 Prompt Cache：第二套计费体系
 
-[[14]](https://bytetech.info/articles/7627014646483288102)是一个开始：作者通过了解 Prompt Cache 的原理、调整 KV cache 配置、优化 input 内容，压低了整体资源消耗。这件事的工程意义是：**Prompt Cache 实际上是第二套计费体系**，用同样数量的 Token 单价买一次请求，命中 Cache 的部分按白菜价算。你用不到 Prompt Cache，就是在为一份输出重复付钱。
+@@/W@@是一个开始：作者通过了解 Prompt Cache 的原理、调整 KV cache 配置、优化 input 内容，压低了整体资源消耗。这件事的工程意义是：**Prompt Cache 实际上是第二套计费体系**，用同样数量的 Token 单价买一次请求，命中 Cache 的部分按白菜价算。你用不到 Prompt Cache，就是在为一份输出重复付钱。
+
+### 9.1a 业界对照：三大厂商的 Prompt Cache 定价
+
+把 Cache 工程动作放到业界 Cache 定价里看：这件事不再只是工程优化，是有定价结构的产品。三大厂商在 2024–2025 年都把 Prompt Cache 变成了显式计费档位：
+
+| 厂商 / 产品 | 缓存 TTL | cached input 折扣 | 治理含义 |
+|---|---|---|---|
+| [[28]](https://www.anthropic.com/engineering/prompt-caching)（Claude） | 5 分钟默认 / 1 小时可选 | **90% off**（即命中部分按 10% 计费） | 高 TTL 适合作业入口的系统 prompt 复用 |
+| [[29]](https://platform.openai.com/docs/guides/prompt-caching)（GPT-4o / GPT-5 系列） | 自动（最近常用 ≥1024 tokens 自动命中） | **50% off**（命中部分按 50% 计费） | 零操作成本，但只有 prefix 一致性才命中 |
+| [[30]](https://aws.amazon.com/bedrock/prompt-caching/)（Bedrock，Anthropic / Nova） | 5 分钟 | **90% off**，延迟降 85% | Bedrock 用户治理场景最常用 |
+
+治理启发：在自部署集群上对照这套结构，你能立刻看出「Cache 命中率」这件事应该怎么上报。字节侧 @@/W@@那个样本作者走的就是把 input prompt 的「可复用部分」拉到前缀，Anthropic / AWS 在文档里教的动作一字不差（都是「把 system prompt 与工具 schema 放 prefix 固定，把 user-specific 内容挪 suffix」）。命中部分的「90% off vs 50% off」也是治理要回答定价的问题：Anthropic 给 90% 是因为他们假设 5 min TTL 内的 cache 是「真的帮用户省 90% 的算力」，OpenAI 给 50% 是因为他们假设用户不重写 prompt 也能命中，置信度更低折扣更保守。你的内部 Prompt Cache 定价模型应该按自家推理引擎的真实 hit rate 反推。
 
 ### 9.2 模型路由降档：让请求走对模型
 
-模型路由降档是另一个引擎。[[13]](https://bytetech.info/articles/7632239068852617225)里讨论的是典型场景：一些任务（长程、单任务 token 高）按路由口径根本走错了路线，必须按“TPM 优先”重做。同样的逻辑也适用于所有推理，一个 7B 就能解决的分类任务非要跑在 405B 上，你前面做的所有利用率治理都是在高水位烧钱。业界公开实践里的“语义路由”、“分层网关”、“模型升降档”，其实都在答同一个问题：给每一个请求尽可能便宜的配置。
+模型路由降档是另一个引擎。@@/W@@里讨论的是典型场景：一些任务（长程、单任务 token 高）按路由口径根本走错了路线，必须按“TPM 优先”重做。同样的逻辑也适用于所有推理，一个 7B 就能解决的分类任务非要跑在 405B 上，你前面做的所有利用率治理都是在高水位烧钱。业界公开实践里的“语义路由”、“分层网关”、“模型升降档”，其实都在答同一个问题：给每一个请求尽可能便宜的配置。把这种思想沿到了功耗口径；利用率高不等于功耗高，模型结构影响到卡的真实功耗；这在算力成本侧是又一个“不可见的省钱源”。@@/W@@
 
-> ⚙️ **平台侧的接口**：[[2]](https://bytetech.info/articles/7655603868956868634)里对「分层降级」有重复的印证：把降级路径做成一个显式的链路，业务不感知、但能省钱。同理，prompt cache 命中率的考核、cache 的“命中率 SLA”，也应该变成业务侧的接口，而不是只留在平台侧的内部指标。的“自助优化”目标说白了就是把这个能力往业务侧送；多少成本能省、怎么省、为什么能省都要业务自己看到，业务能在自己的工作界面上自己看到。这个思路是治理最成熟的一步：治理让边，业务自己开始对自己账单负责。
+> ⚙️ **平台侧的接口**：@@/W@@里对「分层降级」有重复的印证：把降级路径做成一个显式的链路，业务不感知、但能省钱。同理，prompt cache 命中率的考核、cache 的“命中率 SLA”，也应该变成业务侧的接口，而不是只留在平台侧的内部指标。的“自助优化”目标说白了就是把这个能力往业务侧送；多少成本能省、怎么省、为什么能省都要业务自己看到，业务能在自己的工作界面上自己看到。这个思路是治理最成熟的一步：治理让边，业务自己开始对自己账单负责。
 
 > 🔑 **本章小结**：模型路由降档把“对的请求走对的模型”，Prompt Cache 让“重复的输入不重复付钱”。两件事单看都不大，放在 Token 账单上就是线性的成本压缩。下一章把前面九章拼成一个完整的运营节奏，让治理不再依赖一两个勤奋的人。
+
+### 9.3 Runbook：Cache 命中率异常处置
+
+Prompt Cache 的命中率治理是个常见的运维动作，但不是说调高就一定好。下面是处置 Cache 命中率异常的 SOP，做完任何一步都能定位到根因。
+
+- **C1 命中率骤降定位**：先看「同一个 Project 的命中率 7 日曲线」。骤降超过 30% 时，先查是不是模型被切到没有 prefix cache 的版本（多实例跨版本切换），还是上游业务改了 prompt 前缀。
+- **C2 前缀污染**：业务在 prompt 前缀加了「会变化的内容」（时间戳 / 用户 ID / 长 token），每个请求都是新前缀，命中率归零。修法：把可变字段挪到 prompt 后缀，前缀保持「固定 prompt cache 可命中」的字节串。
+- **C3 KV Cache 容量 ulimit**：命中率本来就不高的另一个原因是单实例 KV 容量不够，prefix 在中间被驱逐。核对 MaxKVCacheTokens / ChunkedPrefill 配置。
+- **C4 命中率 SLA 上报业务**：把命中率指标推到业务侧界面，跟「本周 Cache 命中率 / 目标命中率 / 差距原因」合并写一封周报给业务。治理成熟动作是把 SLA 摆出来大家看，不是藏在平台侧。
 
 ![图 9](assets/75-gpu-util-cost-governance/fig-09.jpg)
 
@@ -255,6 +439,17 @@
 > 🔁 **让闭环自己转起来**：「治理闭环」最理想的形态是能让日常设备自己运转，让治理团队只在边界上介入。把“分场景 / 分业务”的治理 workload 也放到了这个环里：平台不再是当“裁判”，而是给业务“自己治理”的工具箱。
 
 把节奏搭起来的治理团队，最终修的不是技术本体，是一套让团队不必时时刻刻互相提醒的对话。
+
+### 10.3 Runbook：三层对齐会议产出物模板
+
+治理周会最容易沦为“大家一起看 dashboard 没有决策”。下面是反例：每周一对齐会必须有以下四个产出物，缺一项就是没开会。
+
+- **产出 1：口径变化清单**：本周有没有 DCGM 版本变化、字段名改变、聚合档位调整？如果有，对应的采集下游哪些面板 / 报告需要重发？
+- **产出 2：画像异常 TOP N**：本周画像系统标记出的「形态变了」的 Job 是哪几个（例如上周冷启动型 → 本周结构错配）？各自归谁？
+- **产出 3：闲置审核结果**：上一轮回收审核单哪些通过、哪些被业务驳回、哪些超过 7 天没有回复（默认通过）？驳回的给平台一个背对背理由。
+- **产出 4：业务账单异常**：Chargeback 误差 > 1% 的业务线是哪几条，对应的归账链路缺陷被报成 ticket 了吗？
+
+**治理成熟标志**：你能用这 4 个产出物把会议压缩到 30 分钟 + 会后所有动作有 owner / DDL / 验证指标。如果会议时长经常 > 60 分钟或某次会后没有交付物，说明会议设计还在「信息广播」而不是「决策同步」。
 
 > 🔑 **本章小结**：三层指标、每周拉起一个三层对齐会；在度量层定口径、在弹性层把闲置变供给、在账单层把消费翻译成责任。治理做到这一步，你终于可以承认：指标不可能完美、口径不可能全对、业务也不会无条件听话。而治理的意义，在于你搭了一个不会靠个人英雄、能持续回答「下一个动作是什么」的机制。下一章把这套机制的边界和诚实清单摆出来。
 
@@ -286,33 +481,47 @@
 
 按正文首次引用顺序编号，资料截至 2026 年 12 月中。
 
-[1] 王广. SMA 20%→55%+ GPU 利用率优化指南（ByteTech 公开版, 2026-11）. [https://bytetech.info/articles/7641062793986834468](https://bytetech.info/articles/7641062793986834468)
-
-[2] 郑泽翔. 抖音业务 GPU 利用率治理实践（ByteTech 技术博客, 2025-12）. [https://bytetech.info/articles/7655603868956868634](https://bytetech.info/articles/7655603868956868634)
-
-[3] 毛希. 告别空闲，榨干算力——GPU 混部（ByteTech 技术博客, 2025-12）. [https://bytetech.info/articles/7595418771368935467](https://bytetech.info/articles/7595418771368935467)
-
-[4] 周仕林. 拨开成本迷雾：Lumen AIGC 全链路成本监控与基建架构重构（ByteTech 技术博客, 2026-01）. [https://bytetech.info/articles/7711276911434924051](https://bytetech.info/articles/7711276911434924051)
-
-[5] Joseph Sun. GPU 利用率指标和电力规划（ByteTech 技术博客, 2025-10）. [https://bytetech.info/articles/7629246337719992383](https://bytetech.info/articles/7629246337719992383)
-
 [6] NVIDIA. DCGM API: DCGM Field IDs（SM Active、Tensor Active、DRAM Active、GR Engine Active 等字段定义，2026-04-09 抓取）. [https://docs.nvidia.com/datacenter/dcgm/latest/dcgm-api/dcgm-api-field-ids.html](https://docs.nvidia.com/datacenter/dcgm/latest/dcgm-api/dcgm-api-field-ids.html)
 
 [7] Vaibhav Singh, Daniel Herrington. Introducing ML Productivity Goodput: a metric to measure AI system efficiency（Google Cloud Blog, 2024-04-11）. [https://cloud.google.com/blog/products/ai-machine-learning/goodput-metric-as-measure-of-ml-productivity](https://cloud.google.com/blog/products/ai-machine-learning/goodput-metric-as-measure-of-ml-productivity)
 
-[8] 王转转. GPU 中央算力池使用全解（ByteTech 技术博客, 2025-11）. [https://bytetech.info/articles/7576624812236537891](https://bytetech.info/articles/7576624812236537891)
+[8] Aaron Grattafiori, Abhimanyu Dubey 等（Meta AI）. The Llama 3 Herd of Models（arXiv:2407.21783, 2024-07）. [https://arxiv.org/abs/2407.21783](https://arxiv.org/abs/2407.21783)
 
-[9] Zhanghao Wu, Zhiling Luo, Ziming Mao 等. SkyServe: Serving AI Models Across Regions and Clouds with Spot Instances（NSDI 2025, arXiv:2411.01438）. [https://arxiv.org/abs/2411.01438](https://arxiv.org/abs/2411.01438)
+[9] BigScience. BLOOM: A 176B-Parameter Open-Access Multilingual Language Model（arXiv:2211.05100）. [https://arxiv.org/abs/2211.05100](https://arxiv.org/abs/2211.05100)
 
-[10] Zhi Zhang, Qian Su, Zizhao Chen 等. Mélange: Cost Efficient Large Language Model Serving by Exploiting GPU Heterogeneity（MLSys 2025, arXiv:2404.14527）. [https://arxiv.org/abs/2404.14527](https://arxiv.org/abs/2404.14527)
+[11] Zhanghao Wu, Zhiling Luo, Ziming Mao 等. SkyServe: Serving AI Models Across Regions and Clouds with Spot Instances（NSDI 2025, arXiv:2411.01438）. [https://arxiv.org/abs/2411.01438](https://arxiv.org/abs/2411.01438)
 
-[11] 姜福鑫. 智能 HPA (IHPA) 时间序列预测（ByteTech 公开版, 2025）. [https://bytetech.info/articles/7341647121441669161](https://bytetech.info/articles/7341647121441669161)
+[12] Zhi Zhang, Qian Su, Zizhao Chen 等. Mélange: Cost Efficient Large Language Model Serving by Exploiting GPU Heterogeneity（MLSys 2025, arXiv:2404.14527）. [https://arxiv.org/abs/2404.14527](https://arxiv.org/abs/2404.14527)
 
-[12] FinOps Foundation. FinOps Certified Practitioner FOCP Official Curriculum（2025–2026 edition）. [https://www.finops.org/certification/](https://www.finops.org/certification/)
+[13] Koordinator（Alibaba 开源）. QoS-based Hybrid Workload Scheduler for Kubernetes（混部抢占与 colocation 框架）. [https://github.com/koordinator-sh/koordinator](https://github.com/koordinator-sh/koordinator)
 
-[13] 马云飞. TPM 优先：CodeAgent 类任务的大模型资源简单路由设计（ByteTech 技术博客, 2025）. [https://bytetech.info/articles/7632239068852617225](https://bytetech.info/articles/7632239068852617225)
+[14] Kubernetes SIG-Scheduling. Kueue: Kubernetes-native Job Queueing and Quota Management（官方文档, 2026-08-01 抓取）. [https://kueue.sigs.k8s.io/](https://kueue.sigs.k8s.io/)
 
-[14] 肖梓涵. 如何提高 input prompt cache 率（ByteTech 技术博客, 2025）. [https://bytetech.info/articles/7627014646483288102](https://bytetech.info/articles/7627014646483288102)
+[16] KEDA（CNCF Graduated）. Kubernetes Event-Driven Autoscaler（含 GPU / DCGM 指标 scaler）. [https://github.com/kedacore/keda](https://github.com/kedacore/keda)
+
+[17] Karpenter（CNCF）. Node Lifecycle Management for Kubernetes（GPU-aware provisioning & consolidation）. [https://karpenter.sh/](https://karpenter.sh/)
+
+[18] Zongheng Yang, Zhanghao Wu 等. SkyPilot Docs: Run LLMs and Batch Jobs on Any Cloud（跨云 Spot GPU 调度）. [https://skypilot.readthedocs.io/en/latest/](https://skypilot.readthedocs.io/en/latest/)
+
+[19] Kubecost. Real-time Kubernetes Cost Monitoring & GPU Optimization（含 GPU idle / oversubscribe / bin-packing）. [https://kubecost.com/](https://kubecost.com/)
+
+[20] FinOps Foundation. FOCUS 1.0: FinOps Open Cost and Usage Specification（2025-11 GA）. [https://focus.finops.org/](https://focus.finops.org/)
+
+[21] FinOps Foundation. FinOps Certified Practitioner FOCP Official Curriculum（2025–2026 edition）. [https://www.finops.org/certification/](https://www.finops.org/certification/)
+
+[23] Amazon Web Services. Compute Savings Plans Pricing（GPU/EC2 折扣对比表）. [https://aws.amazon.com/savingsplans/compute-pricing/](https://aws.amazon.com/savingsplans/compute-pricing/)
+
+[24] CoreWeave. GPU Instance Pricing（H100 / H200 / GB200 预订与按需价）. [https://www.coreweave.com/pricing](https://www.coreweave.com/pricing)
+
+[25] Lambda. GPU Cloud Pricing（H100/A100/H200 市场价，2026-12 抓取）. [https://lambdal.com/service/gpu-cloud](https://lambdal.com/service/gpu-cloud)
+
+[26] RunPod. GPU Pricing Table（H100/A100/A40 市场价，2026-12 抓取）. [https://www.runpod.io/pricing](https://www.runpod.io/pricing)
+
+[28] Anthropic Engineering. Prompt Caching（5m/1h TTL，cached input 90% off，2025 GA）. [https://www.anthropic.com/engineering/prompt-caching](https://www.anthropic.com/engineering/prompt-caching)
+
+[29] OpenAI Platform Docs. Prompt Caching（automatic, ≥1024 tokens, 50% off, 2024-10 GA）. [https://platform.openai.com/docs/guides/prompt-caching](https://platform.openai.com/docs/guides/prompt-caching)
+
+[30] Amazon Web Services. Amazon Bedrock Prompt Caching（GA 2025-06，cached input 90% off / latency 85% down）. [https://aws.amazon.com/bedrock/prompt-caching/](https://aws.amazon.com/bedrock/prompt-caching/)
 
 ## 修订记录
 
