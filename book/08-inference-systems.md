@@ -6,12 +6,12 @@
 
 全文只引用公开可查证的论文、开源实现与生产实践。v2.0 把原先分散在正文与「深读附录 A–J」的内容按主线合并，修正若干关键数字（见文末「v2.0 修订说明」），并为每章补充图示与可复算的推导；v2.1 统一符号，为每章加上「回到主线」小结，补齐引擎扩展点、排障实战、按 token 限流与定价结构。
 
-## 导读 · 先给结论
+## 导读：先给结论
 
 - **Prefill 受算力限制，Decode 受显存带宽限制**：两个阶段瓶颈不同，优化手段也不同（第 1、2 章）。
 - **KV Cache 的容量决定并发**：显存装不下 KV，batch 就上不去，抢占和重算随之变多（第 6 章）。
 - **通信和 CPU 是隐性瓶颈**：GPU 气泡和 AllReduce 抖动常出在并行策略和调度循环上（第 4、9 章）。
-- <b>优化目标是 Goodput / \$</b>：吞吐要在 SLO 约束下计算，只看峰值吞吐会把成本算错（第 1 章）。
+- **优化目标是 Goodput / \$**：吞吐要在 SLO 约束下计算，只看峰值吞吐会把成本算错（第 1 章）。
 
 ![一条主线：在 SLO 约束下最大化 Goodput / $](assets/08-inference-systems/fig-01.jpg)
 
@@ -46,7 +46,7 @@
 
 ### 三条阅读路线
 
-> 🌱 <b>新人入门（约 2 周）</b>
+> 🌱 **新人入门（约 2 周）**
 >
 > 第 1 章 → 第 6.1–6.3 节 → 第 7 章 → 第 8.1–8.3 节 → 第 13 章
 >
@@ -77,7 +77,7 @@
 | `d` | 每个 head 的维度（128） | `N`（通信） | 参与集合通信的卡数 |
 | `N`（序列）/ `S` | prompt 长度 / 当前序列长度 | `B` | batch 大小（同时 Decode 的请求数） |
 
-每章统一结构：<b>🎯 本章回答</b>（开篇一句话结论）→ **原理** → **可复算的推导** → **工程实践** → **误区与自测** → <b>🔁 回到主线</b>（这一章松动了哪个瓶颈、代价是什么、下一章接什么）。文中带「量级示意」标注的数字用于建立直觉，生产决策请以自己的压测为准。
+每章统一结构：**🎯 本章回答**（开篇一句话结论）→ **原理** → **可复算的推导** → **工程实践** → **误区与自测** → **🔁 回到主线**（这一章松动了哪个瓶颈、代价是什么、下一章接什么）。文中带「量级示意」标注的数字用于建立直觉，生产决策请以自己的压测为准。
 
 📎 与系列其他文档的分工：单个引擎的学习路径见「vLLM 学习路径」，GPU 算子层的优化见「GPU 优化深入浅出」，推理成本和选卡见「自建推理成本与 GPU 选型」，线上稳定性见「LLM 服务稳定性工程」。本文只讲推理系统从算子到服务的全栈原理。
 
@@ -89,9 +89,9 @@
 
 ### 第 1 章 指标、SLO 与成本：推理优化的目标函数
 
-> 🎯 <b>本章回答：</b>我们到底在优化什么？怎么判断一个系统的瓶颈在算力、带宽还是显存？
+> 🎯 **本章回答**：我们到底在优化什么？怎么判断一个系统的瓶颈在算力、带宽还是显存？
 >
-> <b>一句话结论：</b>目标是 SLO 约束下的 Goodput/\$；Prefill 是算力问题，Decode 是带宽问题，并发是显存问题，三者物理上不同，所以优化手段和部署方式也必须不同。
+> **一句话结论**：目标是 SLO 约束下的 Goodput/\$；Prefill 是算力问题，Decode 是带宽问题，并发是显存问题，三者物理上不同，所以优化手段和部署方式也必须不同。
 
 #### 1.1 目标函数：Goodput / \$
 
@@ -122,7 +122,7 @@
 | **E2E Latency** | `TTFT + TPOT × (output_len − 1)` | 上述两者 + 尾部效应 | 按业务场景 |
 | **Goodput** | 满足 SLO 的 token/s（或 req/s） | 吞吐 × SLO 达成率 | 越高越好 |
 
-> ❗ <b>口径三要素：</b>报任何延迟数字时必须同时说明 **①分位数**（P50/P90/P99）、**②负载**（QPS 或并发、到达分布）、**③输入输出长度分布**。缺任何一个，数字都不可比较。
+> ❗ **口径三要素**：报任何延迟数字时必须同时说明 **①分位数**（P50/P90/P99）、**②负载**（QPS 或并发、到达分布）、**③输入输出长度分布**。缺任何一个，数字都不可比较。
 
 #### 1.4 TTFT 的完整分解
 
@@ -140,7 +140,7 @@
 | T_sample | 0.1 ~ 1 ms | logits 处理 + 采样 | fused sampling kernel |
 | T_serialize | 0.1 ~ 2 ms | JSON / gRPC 序列化 | SSE 直发、protobuf |
 
-<b>直觉：</b>短 prompt 的 TTFT 抖动主要来自 `T_queue`（被别人的长 Prefill 挡住）；只有长 prompt 才真正被 `T_prefill_compute` 支配。所以「TTFT 高」先看队列，别急着换更快的 Attention kernel。
+**直觉**：短 prompt 的 TTFT 抖动主要来自 `T_queue`（被别人的长 Prefill 挡住）；只有长 prompt 才真正被 `T_prefill_compute` 支配。所以「TTFT 高」先看队列，别急着换更快的 Attention kernel。
 
 #### 1.5 Prefill 与 Decode：两种截然不同的负载
 
@@ -197,7 +197,7 @@ Roofline 公式：`Perf = min(π, β × I)`，其中 π 为算力峰值（FLOPS�
 
 这就是 Continuous Batching 与 PagedAttention 的物理起点：**想办法把尽可能多的请求同时塞进一次 Decode，并且用尽可能少的显存装下它们的 KV**[[PagedAttention]](https://arxiv.org/abs/2309.06180)。
 
-> 💡 <b>可复现实验：</b>用 `torch.profiler` 或 CUTLASS profiler 跑一组 BF16 GEMM：K=8192、N=8192、M ∈ {1, 8, 64, 256, 1024}，记录实际 TFLOPS。你会看到 M ≤ 64 时吞吐几乎随 M 线性增长（斜坡区），M 到几百后趋于平顶。把结果画在对数坐标上，就得到了你自己机器的 Roofline。
+> 💡 **可复现实验**：用 `torch.profiler` 或 CUTLASS profiler 跑一组 BF16 GEMM：K=8192、N=8192、M ∈ {1, 8, 64, 256, 1024}，记录实际 TFLOPS。你会看到 M ≤ 64 时吞吐几乎随 M 线性增长（斜坡区），M 到几百后趋于平顶。把结果画在对数坐标上，就得到了你自己机器的 Roofline。
 
 #### 1.7 成本四层：Cost0 → Cost3
 
@@ -208,17 +208,17 @@ Roofline 公式：`Perf = min(π, β × I)`，其中 π 为算力峰值（FLOPS�
 | **Cost2** | 服务成本：含调度、冗余、SLO 违约、降级 | \$/成功请求 | Serving 团队 |
 | **Cost3** | 业务成本：含缓存命中、长度分布、潮汐利用率 | \$/用户/日 | 业务方 |
 
-<b>公开数据参考：</b>DeepSeek 在 2025 年 2 月的开源周公布了 V3/R1 在线推理系统 24 小时的运营数据[[DeepSeek-V3/R1 Inference System Overview]](https://github.com/deepseek-ai/open-infra-index/blob/main/202502OpenSourceWeek/day_6_one_more_thing_deepseekV3R1_inference_system_overview.md)：
+**公开数据参考**：DeepSeek 在 2025 年 2 月的开源周公布了 V3/R1 在线推理系统 24 小时的运营数据[[DeepSeek-V3/R1 Inference System Overview]](https://github.com/deepseek-ai/open-infra-index/blob/main/202502OpenSourceWeek/day_6_one_more_thing_deepseekV3R1_inference_system_overview.md)：
 
 | 指标 | 数值 |
 |---|---|
 | 节点占用（8×H800/节点） | 峰值 278 节点，平均 226.75 节点；白天全量服务，夜间缩容让给研究与训练 |
-| 输入 token / 缓存命中 | 608B，其中 342B（<b>56.3%</b>）命中磁盘 KV 缓存 |
+| 输入 token / 缓存命中 | 608B，其中 342B（**56.3%**）命中磁盘 KV 缓存 |
 | 输出 token | 168B，平均输出速度 20–22 token/s |
 | 单节点吞吐 | Prefill 约 73.7k token/s（含缓存命中）；Decode 约 14.8k token/s |
-| 理论成本利润率 | 若全部按 R1 定价计费，约 <b>545%</b> |
+| 理论成本利润率 | 若全部按 R1 定价计费，约 **545%** |
 
-单节点 Prefill 吞吐约为 Decode 的 5 倍。这组数据很好地说明了：**Prefill 成本 ≠ Decode 成本**，而<b>缓存命中率和潮汐利用率（Cost3）对最终单价的影响往往大于 Kernel 优化（Cost1）</b>。第 13 章会从零算一遍。
+单节点 Prefill 吞吐约为 Decode 的 5 倍。这组数据很好地说明了：**Prefill 成本 ≠ Decode 成本**，而**缓存命中率和潮汐利用率（Cost3）对最终单价的影响往往大于 Kernel 优化（Cost1）**。第 13 章会从零算一遍。
 
 **命名提示**：Cost 分层没有业界统一编号。也有团队只分三层：Cost1 是压测下满足 SLA 的单卡极限性能（大致合并这里的 Cost0 和 Cost1），Cost2 是线上兑现比，即单位算力的实际产出（含调度、弹性和峰谷），Cost3 是全部持有卡的成本（部署率、碎片、弹性资源）。跨团队讨论前，先对齐用的是哪套编号，以及分子分母的口径。
 
@@ -227,7 +227,7 @@ Roofline 公式：`Perf = min(π, β × I)`，其中 π 为算力峰值（FLOPS�
 | 工具 | 特点 | 适用 |
 |---|---|---|
 | **MLPerf Inference** | 官方基准，Server / Offline / SingleStream / MultiStream 四种场景，把 SLO 写进规则；v6.0（2026-04）为 LLM 新增 Interactive 场景，DeepSeek-R1 要求 P99 TTFT ≤ 1.5 s、TPOT ≤ 15 ms，并首次允许投机解码[[MLPerf Inference v6.0]](https://mlcommons.org/2026/04/mlperf-inference-v6-0-results/)[[MLPerf Inference]](https://arxiv.org/abs/1911.02549) | 硬件 / 系统横向对比 |
-| **vLLM **<b>`vllm bench serve`</b> | ShareGPT / Sonnet / 随机数据集，泊松到达，输出 TTFT/TPOT 分位数[[vLLM benchmarks]](https://github.com/vllm-project/vllm/tree/main/benchmarks) | 框架调优 |
+| **vLLM ****`vllm bench serve`** | ShareGPT / Sonnet / 随机数据集，泊松到达，输出 TTFT/TPOT 分位数[[vLLM benchmarks]](https://github.com/vllm-project/vllm/tree/main/benchmarks) | 框架调优 |
 | **GenAI-Perf**（NVIDIA） | Triton / TensorRT-LLM 官方压测器，支持 concurrency sweep | NVIDIA 栈 |
 | **LLMPerf**（Anyscale） | 面向 OpenAI 兼容 API 的负载生成器[[LLMPerf]](https://github.com/ray-project/llmperf) | 端到端 / 云 API 对比 |
 
@@ -260,13 +260,13 @@ Roofline 公式：`Perf = min(π, β × I)`，其中 π 为算力峰值（FLOPS�
 
 > 🔁 **回到主线**
 >
-> <b>松动的瓶颈：</b>本章不松动瓶颈，而是建立判断框架：用 Roofline 区分算力、带宽、容量三类瓶颈，用 TTFT/TPOT 分别对应 Prefill 与 Decode。
+> **松动的瓶颈**：本章不松动瓶颈，而是建立判断框架：用 Roofline 区分算力、带宽、容量三类瓶颈，用 TTFT/TPOT 分别对应 Prefill 与 Decode。
 >
-> <b>作用于 Goodput/\$：</b>定义了分子（SLO 内的有效 token）和分母（Cost0→Cost3）。后面每项技术都可以用一句话定位：提升分子，还是降低分母？
+> **作用于 Goodput/\$**：定义了分子（SLO 内的有效 token）和分母（Cost0→Cost3）。后面每项技术都可以用一句话定位：提升分子，还是降低分母？
 >
-> <b>代价与约束：</b>指标口径不统一时，所有优化结论都不可比较；先固定压测口径（1.8 节），再谈优化。
+> **代价与约束**：指标口径不统一时，所有优化结论都不可比较；先固定压测口径（1.8 节），再谈优化。
 >
-> <b>下一步：</b>从最底层的物理边界出发，单张 GPU 如何算、如何存（第 2 章）。
+> **下一步**：从最底层的物理边界出发，单张 GPU 如何算、如何存（第 2 章）。
 
 ---
 
@@ -278,9 +278,9 @@ Roofline 公式：`Perf = min(π, β × I)`，其中 π 为算力峰值（FLOPS�
 
 ### 第 2 章 计算底座与 Kernel：让算子贴近 Roofline
 
-> 🎯 <b>本章回答：</b>GPU 的执行与存储层级如何影响 Kernel 性能？FlashAttention 为什么是硬件—算法协同的范本？
+> 🎯 **本章回答**：GPU 的执行与存储层级如何影响 Kernel 性能？FlashAttention 为什么是硬件—算法协同的范本？
 >
-> <b>一句话结论：</b>Kernel 优化的本质是**减少 HBM 往返**（tiling、融合、在线算法）和**让计算与搬运重叠**（异步拷贝、流水线）；判断优化是否到头，看它离 Roofline 还有多远。
+> **一句话结论**：Kernel 优化的本质是**减少 HBM 往返**（tiling、融合、在线算法）和**让计算与搬运重叠**（异步拷贝、流水线）；判断优化是否到头，看它离 Roofline 还有多远。
 
 #### 2.1 性能语言：四个杠杆
 
@@ -302,16 +302,16 @@ Roofline 公式：`Perf = min(π, β × I)`，其中 π 为算力峰值（FLOPS�
 | NVLink4（经 NVSwitch） | 900 GB/s 双向 / GPU | ~μs 级 | TP AllReduce、机内 KV 传输 |
 | PCIe Gen5 x16 | ~64 GB/s 单向 | ~μs 级 | Host↔Device、KV 卸载到 CPU |
 
-从上往下，容量扩大约 6 个数量级，带宽下降约 2–3 个数量级。<b>所有 Kernel 优化都是在这座金字塔里「把数据留在上面」。</b>
+从上往下，容量扩大约 6 个数量级，带宽下降约 2–3 个数量级。**所有 Kernel 优化都是在这座金字塔里「把数据留在上面」。**
 
 #### 2.3 FlashAttention：硬件—算法协同的范本
 
 ![图](assets/08-inference-systems/fig-04.jpg)
 
-- <b>FA1（2022）</b>：把 `S = QKᵀ`、`softmax(S)`、`O = PV` 融合进一个 kernel，用 **online softmax** 避免把 N×N 中间矩阵写回 HBM，HBM 访问量从 `Θ(N·d + N²)` 降到 `Θ(N²·d²/M)`（M 为 SRAM 大小）[[FlashAttention]](https://arxiv.org/abs/2205.14135)。
-- <b>FA2（2023）</b>：把外循环从 KV tile 换成 Q tile，让输出 O 只在寄存器里累加；沿序列维并行以提高 occupancy；减少非 matmul FLOPs。A100 上约 2× 于 FA1[[FlashAttention-2]](https://arxiv.org/abs/2307.08691)。
-- <b>FA3（2024）</b>：面向 Hopper，使用异步 WGMMA 指令与 TMA 硬件拷贝，做 warp 专用化（producer/consumer）和 GEMM–softmax 交错流水；论文报告 H100 上 BF16 约 740 TFLOPS（约 75% 利用率）、FP8 接近 1.2 PFLOPS[[FlashAttention-3]](https://arxiv.org/abs/2407.08608)。
-- <b>FlashDecoding / FlashDecoding++</b>：Decode 时 Q 只有 1 行，沿 KV 序列维切分并行计算，最后归约[[FlashDecoding++]](https://arxiv.org/abs/2311.01282)。
+- **FA1（2022）**：把 `S = QKᵀ`、`softmax(S)`、`O = PV` 融合进一个 kernel，用 **online softmax** 避免把 N×N 中间矩阵写回 HBM，HBM 访问量从 `Θ(N·d + N²)` 降到 `Θ(N²·d²/M)`（M 为 SRAM 大小）[[FlashAttention]](https://arxiv.org/abs/2205.14135)。
+- **FA2（2023）**：把外循环从 KV tile 换成 Q tile，让输出 O 只在寄存器里累加；沿序列维并行以提高 occupancy；减少非 matmul FLOPs。A100 上约 2× 于 FA1[[FlashAttention-2]](https://arxiv.org/abs/2307.08691)。
+- **FA3（2024）**：面向 Hopper，使用异步 WGMMA 指令与 TMA 硬件拷贝，做 warp 专用化（producer/consumer）和 GEMM–softmax 交错流水；论文报告 H100 上 BF16 约 740 TFLOPS（约 75% 利用率）、FP8 接近 1.2 PFLOPS[[FlashAttention-3]](https://arxiv.org/abs/2407.08608)。
+- **FlashDecoding / FlashDecoding++**：Decode 时 Q 只有 1 行，沿 KV 序列维切分并行计算，最后归约[[FlashDecoding++]](https://arxiv.org/abs/2311.01282)。
 
 ##### Online softmax 的精确表达
 
@@ -398,19 +398,19 @@ torch.compile 对静态 shape 友好；Decode 的 batch 大小与序列长度不
 
 > 🔁 **回到主线**
 >
-> <b>松动的瓶颈：</b>算力（Prefill kernel 贴近 Roofline 平顶）与带宽（Decode kernel 贴近斜坡）。
+> **松动的瓶颈**：算力（Prefill kernel 贴近 Roofline 平顶）与带宽（Decode kernel 贴近斜坡）。
 >
-> <b>作用于 Goodput/\$：</b>同样的硬件跑出更高 MFU / MBU，直接提升单卡吞吐，即分子。
+> **作用于 Goodput/\$**：同样的硬件跑出更高 MFU / MBU，直接提升单卡吞吐，即分子。
 >
-> <b>代价与约束：</b>手写 kernel 开发与维护成本高、强绑定硬件代际；优先复用 FlashAttention / FlashInfer / CUTLASS 等成熟库。
+> **代价与约束**：手写 kernel 开发与维护成本高、强绑定硬件代际；优先复用 FlashAttention / FlashInfer / CUTLASS 等成熟库。
 >
-> <b>下一步：</b>单卡装不下或算不快时，数据要在卡间流动，先建立通信的成本模型（第 3 章）。
+> **下一步**：单卡装不下或算不快时，数据要在卡间流动，先建立通信的成本模型（第 3 章）。
 
 ### 第 3 章 互联与 Collective：数据如何在卡间流动
 
-> 🎯 <b>本章回答：</b>一次 AllReduce / AllToAll 要花多久？为什么 TP 必须留在 NVLink 域内？网络出问题时怎么建立证据链？
+> 🎯 **本章回答**：一次 AllReduce / AllToAll 要花多久？为什么 TP 必须留在 NVLink 域内？网络出问题时怎么建立证据链？
 >
-> <b>一句话结论：</b>用 α-β 模型估算通信：**小消息看延迟 α，大消息看带宽 β**。Decode 阶段的 TP 通信是大量小消息，对延迟极度敏感，这决定了并行策略的边界。
+> **一句话结论**：用 α-β 模型估算通信：**小消息看延迟 α，大消息看带宽 β**。Decode 阶段的 TP 通信是大量小消息，对延迟极度敏感，这决定了并行策略的边界。
 
 #### 3.1 三层网络地图
 
@@ -429,7 +429,7 @@ torch.compile 对静态 shape 友好；Decode 的 batch 大小与序列长度不
 | **NVLS**（NVLink SHARP） | 归约在 NVSwitch 内完成，数据量约减半 | H100 + NVSwitch3 机内 AllReduce |
 | **SHARP**（IB 交换机归约） | 归约卸载到网络交换机 | 跨机大规模 AllReduce[[SHARP]](https://docs.nvidia.com/networking/display/sharpv3140/Introduction) |
 
-Ring AllReduce = ReduceScatter + AllGather，各走 N−1 步。**记住一个结论：每张卡发送/接收的数据量约为 **<b>`2(N−1)/N · s`</b><b>，几乎与 N 无关；但步数（也就是延迟项）随 N 增长。</b>这就是为什么 TP=16 跨机时延迟急剧恶化，而带宽看起来「还够」。
+Ring AllReduce = ReduceScatter + AllGather，各走 N−1 步。**记住一个结论：每张卡发送/接收的数据量约为 ****`2(N−1)/N · s`****，几乎与 N 无关；但步数（也就是延迟项）随 N 增长**。这就是为什么 TP=16 跨机时延迟急剧恶化，而带宽看起来「还够」。
 
 #### 3.3 机内拓扑：为什么 TP 必须留在 NVLink 域
 
@@ -439,15 +439,15 @@ TP 每一层都要 AllReduce。Decode 时消息很小（batch×hidden×2 字节�
 
 #### 3.4 跨机 RDMA：数据路径与控制路径
 
-- <b>GPUDirect RDMA（GDR）</b>：网卡直接 DMA 读写 GPU 显存，绕开 CPU 内存中转。
+- **GPUDirect RDMA（GDR）**：网卡直接 DMA 读写 GPU 显存，绕开 CPU 内存中转。
 - **IBGDA**（InfiniBand GPUDirect Async）：GPU 上的 kernel 直接构造工作请求、敲网卡门铃，**绕开 CPU proxy 线程**，显著降低小消息延迟与抖动；这是 DeepEP 低延迟模式的基础[[NVSHMEM IBGDA]](https://developer.nvidia.com/blog/improving-network-performance-of-hpc-systems-using-nvidia-magnum-io-nvshmem-and-gpudirect-async/)。
 - 传统路径：kernel 写标志位 → CPU proxy 轮询 → 调用 `ibv_post_send` → 网卡发送。多出来的 CPU 环节带来额外延迟与抖动。
 
 #### 3.5 数据中心网络：Rail-optimized Clos
 
-主流 GPU 集群采用 <b>多级 Clos（Leaf-Spine）+ 多导轨（rail-optimized）</b>：每台机器的第 i 张卡连到第 i 个 Leaf，于是**跨机同 rail 通信只经过一跳 Leaf**。NVIDIA DGX SuperPOD 采用这一思路；基于 DGX A100 搭建的 Meta RSC，节点之间用的是两层、无收敛的 InfiniBand Clos 网络[[Meta RSC]](https://ai.meta.com/blog/ai-rsc/)。对应地，Google TPU Pod 使用 3D Torus 换取更规则的邻居距离。
+主流 GPU 集群采用 **多级 Clos（Leaf-Spine）+ 多导轨（rail-optimized）**：每台机器的第 i 张卡连到第 i 个 Leaf，于是**跨机同 rail 通信只经过一跳 Leaf**。NVIDIA DGX SuperPOD 采用这一思路；基于 DGX A100 搭建的 Meta RSC，节点之间用的是两层、无收敛的 InfiniBand Clos 网络[[Meta RSC]](https://ai.meta.com/blog/ai-rsc/)。对应地，Google TPU Pod 使用 3D Torus 换取更规则的邻居距离。
 
-<b>对推理的含义：</b>EP 的 AllToAll 与 PD 分离的 KV 传输都是跨机流量，调度时应尽量让通信双方位于同一 rail，否则要多经过 Spine，增加延迟与拥塞风险。
+**对推理的含义**：EP 的 AllToAll 与 PD 分离的 KV 传输都是跨机流量，调度时应尽量让通信双方位于同一 rail，否则要多经过 Spine，增加延迟与拥塞风险。
 
 #### 3.6 NCCL：协议、channel 与调优 Playbook
 
@@ -464,7 +464,7 @@ NCCL 有三种协议：**Simple**（大消息高带宽）、**LL**（Low Latency
 | NCCL_P2P_LEVEL | NVL | 仅在 NVLink 直连时使用 P2P，否则回退 |
 | NCCL_TOPO_FILE | 自定义 XML | 虚拟化环境拓扑探测不准时手动描述 |
 
-> 💡 <b>量化通信的正确姿势：</b>不要相信任何文档里的「实测数字」（包括本手册），用 [nccl-tests](https://github.com/NVIDIA/nccl-tests) 在你的机器上跑 `all_reduce_perf -b 8 -e 1G -f 2`，得到从 8 字节到 1 GB 的时间与 algbw / busbw 曲线。分别画 time–size 与 bandwidth–size：time 曲线小尺寸段的截距是该 collective 的固定开销，再按实际 ring/tree 算法和轮数拟合点对点 α；大尺寸段稳定的 busbw 是有效瓶颈带宽，不宜直接当作物理链路峰值 β。
+> 💡 **量化通信的正确姿势**：不要相信任何文档里的「实测数字」（包括本手册），用 [nccl-tests](https://github.com/NVIDIA/nccl-tests) 在你的机器上跑 `all_reduce_perf -b 8 -e 1G -f 2`，得到从 8 字节到 1 GB 的时间与 algbw / busbw 曲线。分别画 time–size 与 bandwidth–size：time 曲线小尺寸段的截距是该 collective 的固定开销，再按实际 ring/tree 算法和轮数拟合点对点 α；大尺寸段稳定的 busbw 是有效瓶颈带宽，不宜直接当作物理链路峰值 β。
 
 #### 3.7 RDMA 排障证据链
 
@@ -491,25 +491,25 @@ NCCL 有三种协议：**Simple**（大消息高带宽）、**LL**（Low Latency
 
 > 🔁 **回到主线**
 >
-> <b>松动的瓶颈：</b>隐性的第四瓶颈：通信。α 决定小消息（Decode TP）的延迟下限，β 决定大消息（EP AllToAll、KV 传输）的吞吐上限。
+> **松动的瓶颈**：隐性的第四瓶颈：通信。α 决定小消息（Decode TP）的延迟下限，β 决定大消息（EP AllToAll、KV 传输）的吞吐上限。
 >
-> <b>作用于 Goodput/\$：</b>通信时间一旦暴露在关键路径上，就会同时拉低分子（TPOT 变长）并抬高分母（卡在等待中空转）。
+> **作用于 Goodput/\$**：通信时间一旦暴露在关键路径上，就会同时拉低分子（TPOT 变长）并抬高分母（卡在等待中空转）。
 >
-> <b>代价与约束：</b>高带宽互联意味着更贵的机型与网络；拓扑和 NCCL 配置错误的代价往往比算法差异更大。
+> **代价与约束**：高带宽互联意味着更贵的机型与网络；拓扑和 NCCL 配置错误的代价往往比算法差异更大。
 >
-> <b>下一步：</b>有了 α-β 模型，就可以给每种并行策略算通信账（第 4 章）。
+> **下一步**：有了 α-β 模型，就可以给每种并行策略算通信账（第 4 章）。
 
 ---
 
 ## 第三篇 拆模型：并行策略
 
-当模型放不下一张卡、或者一张卡算得不够快时，就要把它「切开」。切法的本质是一笔交易：<b>用某种通信，换某种资源（显存容量、带宽或算力）</b>。这一篇用第 3 章的 α-β 模型，把每种切法的通信代价算清楚。
+当模型放不下一张卡、或者一张卡算得不够快时，就要把它「切开」。切法的本质是一笔交易：**用某种通信，换某种资源（显存容量、带宽或算力）**。这一篇用第 3 章的 α-β 模型，把每种切法的通信代价算清楚。
 
 ### 第 4 章 并行策略：TP、DP、PP、EP、SP
 
-> 🎯 <b>本章回答：</b>五种并行各切什么、付出什么通信代价？给定模型与集群，如何选型？
+> 🎯 **本章回答**：五种并行各切什么、付出什么通信代价？给定模型与集群，如何选型？
 >
-> <b>一句话结论：</b>TP 借带宽但通信频繁，只能待在 NVLink 域内；PP/EP 用更少、更粗粒度的通信跨机；SP 专治长序列；DP 最简单，能用副本解决就别切模型。
+> **一句话结论**：TP 借带宽但通信频繁，只能待在 NVLink 域内；PP/EP 用更少、更粗粒度的通信跨机；SP 专治长序列；DP 最简单，能用副本解决就别切模型。
 
 #### 4.1 五种切法一览
 
@@ -548,10 +548,10 @@ Megatron-LM 的「**先列并行、再行并行**」是 TP 的事实标准[[Mega
 
 | 部署 | 带宽项 | 延迟项（160 次） | 每步通信合计（量级） |
 |---|---|---|---|
-| 机内 NVLink（约 450 GB/s 单向，效率 70%） | ≈ 0.45 ms | ≈ 160 × 10 μs = 1.6 ms | <b>≈ 2 ms</b> |
-| 跨机 IB 400 Gbps（约 50 GB/s，效率 70%） | ≈ 4 ms | ≈ 160 × 30 μs = 4.8 ms | <b>≈ 9 ms</b> |
+| 机内 NVLink（约 450 GB/s 单向，效率 70%） | ≈ 0.45 ms | ≈ 160 × 10 μs = 1.6 ms | **≈ 2 ms** |
+| 跨机 IB 400 Gbps（约 50 GB/s，效率 70%） | ≈ 4 ms | ≈ 160 × 30 μs = 4.8 ms | **≈ 9 ms** |
 
-对比第 1.5 节的 TPOT 下界（TP=8 BF16 约 5 ms），跨机 TP 的通信时间已经超过计算本身。<b>「TP 不跨 NVLink 域」是算出来的结论，有推导依据。</b>另一个启示：Decode 的 AllReduce 是**延迟主导**的，所以 vLLM / TensorRT-LLM 为小消息实现了基于 NVLink P2P 的 one-shot / two-shot custom AllReduce，比通用 Ring 更快。
+对比第 1.5 节的 TPOT 下界（TP=8 BF16 约 5 ms），跨机 TP 的通信时间已经超过计算本身。**「TP 不跨 NVLink 域」是算出来的结论，有推导依据**。另一个启示：Decode 的 AllReduce 是**延迟主导**的，所以 vLLM / TensorRT-LLM 为小消息实现了基于 NVLink P2P 的 one-shot / two-shot custom AllReduce，比通用 Ring 更快。
 
 #### 4.4 DP 与 PP
 
@@ -585,7 +585,7 @@ MoE 层每步两次 AllToAll：**dispatch**（把 token 送到其选中的专家
 
 - **纯 EP**：每个专家完整放在一张卡上，只有 AllToAll。专家小、数量多时（如 DeepSeek-V3 的 256 个路由专家）首选。
 - **EP + TP**：专家内部再做 TP，通信为 AllToAll + AllReduce。单个专家过大、一张卡放不下或算得太慢时使用。
-- <b>Expert-TP（ETP）</b>：所有专家都按 TP 切到每张卡，每卡持有每个专家的 1/TP。通信模式简单，但专家 GEMM 变得很小、效率低，大规模 MoE 中较少使用。
+- **Expert-TP（ETP）**：所有专家都按 TP 切到每张卡，每卡持有每个专家的 1/TP。通信模式简单，但专家 GEMM 变得很小、效率低，大规模 MoE 中较少使用。
 - **Attention 与 MoE 分开切**：Attention 部分用 DP（+ 小 TP），MoE 部分用大 EP，这是 DeepSeek-V3 的做法（见 4.7 表格）。
 
 #### 4.6 SP / CP：长序列并行
@@ -594,7 +594,7 @@ MoE 层每步两次 AllToAll：**dispatch**（把 token 送到其选中的专家
 - **DeepSpeed-Ulysses**：用 AllToAll 在「序列维切分」与「head 维切分」之间转换，Attention 内部无通信；每卡通信量随 N 下降，但并行度受 head 数约束（N 应为 KV head 数的约数）[[DeepSpeed-Ulysses]](https://arxiv.org/abs/2309.14509)。
 - **USP**：把 Ring 与 Ulysses 组合成二维序列并行，兼顾通信量与灵活性[[USP]](https://arxiv.org/abs/2405.07719)。
 
-<b>SP 何时优于 TP：</b>TP 的 AllReduce 总量不随 N 下降；而 SP 每卡通信量随 N 下降、且 KV Cache 按序列分摊。所以在**长序列 Prefill** 场景下，SP 是压 Attention 二次项与 KV 显存的更好选择。
+**SP 何时优于 TP**：TP 的 AllReduce 总量不随 N 下降；而 SP 每卡通信量随 N 下降、且 KV Cache 按序列分摊。所以在**长序列 Prefill** 场景下，SP 是压 Attention 二次项与 KV 显存的更好选择。
 
 #### 4.7 选型：从经验规则到决策树
 
@@ -621,13 +621,13 @@ Alpa（OSDI'22）把「算子间 + 算子内」并行联合搜索形式化为优
 
 > 🔁 **回到主线**
 >
-> <b>松动的瓶颈：</b>TP / PP 借用多卡的带宽与容量；EP 通过增大每个专家的 batch，把 MoE Decode 从带宽瓶颈推向算力瓶颈；SP / CP 分摊长序列的算力与容量压力。
+> **松动的瓶颈**：TP / PP 借用多卡的带宽与容量；EP 通过增大每个专家的 batch，把 MoE Decode 从带宽瓶颈推向算力瓶颈；SP / CP 分摊长序列的算力与容量压力。
 >
-> <b>作用于 Goodput/\$：</b>选对切法可以在满足 TPOT SLO 的前提下，用最少的卡服务最多的并发。
+> **作用于 Goodput/\$**：选对切法可以在满足 TPOT SLO 的前提下，用最少的卡服务最多的并发。
 >
-> <b>代价与约束：</b>每种切法都引入通信：TP 受 α 约束必须留在 NVLink 域内；EP 依赖 AllToAll 与负载均衡；PP 引入气泡。
+> **代价与约束**：每种切法都引入通信：TP 受 α 约束必须留在 NVLink 域内；EP 依赖 AllToAll 与负载均衡；PP 引入气泡。
 >
-> <b>下一步：</b>部署方式确定之后，下一个杠杆是修改算子和模型本身，少存、少读、少算（第 5 章）。
+> **下一步**：部署方式确定之后，下一个杠杆是修改算子和模型本身，少存、少读、少算（第 5 章）。
 
 ---
 
@@ -637,9 +637,9 @@ Alpa（OSDI'22）把「算子间 + 算子内」并行联合搜索形式化为优
 
 ### 第 5 章 Attention 变体、量化与投机解码
 
-> 🎯 <b>本章回答：</b>MHA→GQA→MLA 省了多少 KV？量化该选哪条路线？投机解码什么时候有用、什么时候反而变慢？
+> 🎯 **本章回答**：MHA→GQA→MLA 省了多少 KV？量化该选哪条路线？投机解码什么时候有用、什么时候反而变慢？
 >
-> <b>一句话结论：</b>这三类技术都在减少「每产出一个 token 需要搬运的字节数」；它们的收益上限可以用第 1 章的带宽下界直接估算，代价则分别是模型结构、精度和额外计算。
+> **一句话结论**：这三类技术都在减少「每产出一个 token 需要搬运的字节数」；它们的收益上限可以用第 1 章的带宽下界直接估算，代价则分别是模型结构、精度和额外计算。
 
 📎 延伸阅读：扩散语言模型靠并行去噪让每次前向确定 20 个左右 token，和投机解码拉的是同一根杠杆，批量一大收益就缩小，见 [LLM-42｜地基｜图像与视频生成：扩散、DiT 与推理加速](./42-image-video-generation.md) 第 12 章。
 
@@ -658,7 +658,7 @@ Alpa（OSDI'22）把「算子间 + 算子内」并行联合搜索形式化为优
 
 （前三行按 L=80、H=64、d=128 的 70B 级配置计算；MLA 行按 DeepSeek-V3 的实际配置：61 层，KV 压缩维 512 + RoPE 维 64。）
 
-**MLA 的关键**：只缓存低秩隐向量 `c_kv`，计算时再通过上投影矩阵恢复 K/V；而且上投影可以被「吸收」进 Q 与输出投影，Decode 时直接在隐空间计算 Attention。DeepSeek-V2 论文报告 MLA 在 KV 占用远小于 MHA 的同时效果更好[[DeepSeek-V2]](https://arxiv.org/abs/2405.04434)。回到 Roofline：<b>Attention 的 KV 读取无法被 batch 分摊，所以每 token KV 字节数直接决定了 Decode Attention 的耗时和最大并发。</b>
+**MLA 的关键**：只缓存低秩隐向量 `c_kv`，计算时再通过上投影矩阵恢复 K/V；而且上投影可以被「吸收」进 Q 与输出投影，Decode 时直接在隐空间计算 Attention。DeepSeek-V2 论文报告 MLA 在 KV 占用远小于 MHA 的同时效果更好[[DeepSeek-V2]](https://arxiv.org/abs/2405.04434)。回到 Roofline：**Attention 的 KV 读取无法被 batch 分摊，所以每 token KV 字节数直接决定了 Decode Attention 的耗时和最大并发。**
 
 #### 5.3 量化：少读权重，也少读 KV
 
@@ -674,7 +674,7 @@ Alpa（OSDI'22）把「算子间 + 算子内」并行联合搜索形式化为优
 **精度影响**高度依赖模型与任务（困惑度变化通常很小，但数学/代码/长文推理可能更敏感），务必在自己的评测集上验证。实操建议：
 
 - **H100 及以后：优先 FP8**（权重 + 激活），硬件原生、无需重训，吞吐与显存同时受益。
-- <b>A100 / L40S：优先 W4A16（AWQ / GPTQ + Marlin kernel）</b>，Decode 带宽收益明显；大 batch 时反量化开销会显现。
+- **A100 / L40S：优先 W4A16（AWQ / GPTQ + Marlin kernel）**，Decode 带宽收益明显；大 batch 时反量化开销会显现。
 - **KV Cache：优先 FP8**。KV 读取无法被 batch 分摊，每省一个字节都直接转化为 Decode 速度和并发容量。
 
 #### 5.4 投机解码：一次读取，多个 token
@@ -696,7 +696,7 @@ Alpa（OSDI'22）把「算子间 + 算子内」并行联合搜索形式化为优
 P(输出 x) = q(x)·α(x) + (1 − Σ_y q(y)α(y)) · p'(x)         = min(p, q)(x) + (1 − Σ min(p, q)) · max(0, p − q)(x) / Z         = min(p, q)(x) + max(0, p − q)(x)         = p(x)
 ```
 
-结论：<b>只要接受-拒绝规则实现正确，输出分布与直接从 target 采样完全一致；draft 的质量只影响速度，不影响正确性。</b>（贪心解码下同理：接受当且仅当 draft token 等于 target 的 argmax。）
+结论：**只要接受-拒绝规则实现正确，输出分布与直接从 target 采样完全一致；draft 的质量只影响速度，不影响正确性。**（贪心解码下同理：接受当且仅当 draft token 等于 target 的 argmax。）
 
 ##### 期望加速：什么时候有用
 
@@ -739,7 +739,7 @@ h = target.last_hidden            # target 已经算出的最后一层隐状态f
 
 #### 5.5 Linear Attention 与状态空间模型
 
-Linear Attention 把 `softmax(QKᵀ)V` 替换为 `φ(Q)(φ(K)ᵀV)`：先把历史压缩成一个固定大小的状态 `S ∈ ℝ^{d_k×d_v}`，每步只需 `S_t = S_{t−1} + k_t v_tᵀ`、`o_t = q_tᵀ S_t`。<b>「KV Cache」变成了与序列长度无关的常数大小状态</b>：显存容量瓶颈被彻底改写。
+Linear Attention 把 `softmax(QKᵀ)V` 替换为 `φ(Q)(φ(K)ᵀV)`：先把历史压缩成一个固定大小的状态 `S ∈ ℝ^{d_k×d_v}`，每步只需 `S_t = S_{t−1} + k_t v_tᵀ`、`o_t = q_tᵀ S_t`。**「KV Cache」变成了与序列长度无关的常数大小状态**：显存容量瓶颈被彻底改写。
 
 | 代表 | 要点 |
 |---|---|
@@ -768,13 +768,13 @@ Prefill 不能逐 token 递推（太慢，无法用 Tensor Core），而是把�
 
 > 🔁 **回到主线**
 >
-> <b>松动的瓶颈：</b>GQA / MLA 与 KV 量化减少 KV 字节，同时缓解带宽和容量；权重量化减少权重读取，FP8 还能倍增算力；投机解码让一次权重读取产出多个 token；Linear Attention 让状态大小与序列长度无关。
+> **松动的瓶颈**：GQA / MLA 与 KV 量化减少 KV 字节，同时缓解带宽和容量；权重量化减少权重读取，FP8 还能倍增算力；投机解码让一次权重读取产出多个 token；Linear Attention 让状态大小与序列长度无关。
 >
-> <b>作用于 Goodput/\$：</b>同一张卡上并发更高、TPOT 更低，分子上升；同样的 SLO 下需要的卡更少，分母下降。
+> **作用于 Goodput/\$**：同一张卡上并发更高、TPOT 更低，分子上升；同样的 SLO 下需要的卡更少，分母下降。
 >
-> <b>代价与约束：</b>精度风险要靠评测集把关；投机解码消耗额外算力，高负载时收益递减，需要动态开关。
+> **代价与约束**：精度风险要靠评测集把关；投机解码消耗额外算力，高负载时收益递减，需要动态开关。
 >
-> <b>下一步：</b>KV 变小之后，剩下的问题是怎么管理这块显存（第 6 章）。
+> **下一步**：KV 变小之后，剩下的问题是怎么管理这块显存（第 6 章）。
 
 ---
 
@@ -786,9 +786,9 @@ Prefill 不能逐 token 递推（太慢，无法用 Tensor Core），而是把�
 
 ### 第 6 章 KV Cache、多级缓存与存算分离
 
-> 🎯 <b>本章回答：</b>KV Cache 有多大？怎么分配才不浪费？怎么跨请求复用？显存不够时往哪里放？
+> 🎯 **本章回答**：KV Cache 有多大？怎么分配才不浪费？怎么跨请求复用？显存不够时往哪里放？
 >
-> <b>一句话结论：</b>分页管理解决碎片（PagedAttention），前缀共享解决重复计算（RadixAttention），多级缓存与存算分离解决容量（LMCache / Mooncake），三者叠加，才能把「显存容量」这个瓶颈推到最远。
+> **一句话结论**：分页管理解决碎片（PagedAttention），前缀共享解决重复计算（RadixAttention），多级缓存与存算分离解决容量（LMCache / Mooncake），三者叠加，才能把「显存容量」这个瓶颈推到最远。
 
 #### 6.1 KV Cache 到底有多大
 
@@ -808,8 +808,8 @@ Prefill 不能逐 token 递推（太慢，无法用 Tensor Core），而是把�
 ##### 它直接决定并发
 
 - **TP=2、BF16**：每卡权重约 70 GB，按 90% 显存利用率只剩约 2 GB/卡给 KV 与激活，几乎无法服务。
-- **TP=8、BF16**：每卡权重约 17.5 GB，扣除激活后约 50 GB/卡可用于 KV，8 卡合计约 400 GB ≈ **125 万 token**，即约 150 个 8k 请求同时在飞。
-- **TP=2、FP8 权重 + FP8 KV**：每卡权重 35 GB，约 32 GB/卡给 KV，合计约 64 GB ≈ **40 万 token**（第 13 章会用到这个数）。
+- **TP=8、BF16**：每卡权重约 17.5 GB，扣除激活后约 50 GB/卡可用于 KV，8 卡合计约 400 GB ≈ **1.25M token**，即约 150 个 8k 请求同时在飞。
+- **TP=2、FP8 权重 + FP8 KV**：每卡权重 35 GB，约 32 GB/卡给 KV，合计约 64 GB ≈ **400k token**（第 13 章会用到这个数）。
 
 可见 TP 不仅「借带宽」，也在「借容量」；量化则同时省下权重与 KV 两份显存。
 
@@ -865,7 +865,7 @@ SGLang 论文报告在多种 LLM 程序负载上吞吐最高提升约 6.4×。�
 | 方案 | 耗时（量级） | 结论 |
 |---|---|---|
 | 从 Host DRAM 加载（PCIe ~50 GB/s 实际） | 312 MB / 50 GB/s ≈ **6 ms** | 加载比重算便宜约 50×，所以**前缀 / 会话 KV 卸载到 CPU 是划算的** |
-| 重新 Prefill 8k token | `2 × 8192 × 70e9 ≈ 1.15 PFLOP`，8 卡有效约 3.6 PFLOPS → <b>≈ 320 ms</b> |  |
+| 重新 Prefill 8k token | `2 × 8192 × 70e9 ≈ 1.15 PFLOP`，8 卡有效约 3.6 PFLOPS → **≈ 320 ms** |  |
 | 若 64 个请求同时换入 | ≈ 0.4 s | 必须异步预取、按层流水加载，不能阻塞 Decode 步 |
 
 代表系统：**LMCache** 为 vLLM / SGLang 提供 GPU → CPU → 磁盘 → 远端的多级 KV 缓存[[LMCache]](https://github.com/LMCache/LMCache)；**CachedAttention** 研究了多轮对话的跨轮 KV 复用[[CachedAttention]](https://arxiv.org/abs/2403.19708)。
@@ -881,11 +881,11 @@ SGLang 论文报告在多种 LLM 程序负载上吞吐最高提升约 6.4×。�
 | FP8 KV | 量化 | per-tensor / per-head scale | 2× | 最成熟，生产首选 |
 | SparQ / Quest | 动态稀疏读取 | 用 Q 预估重要的 KV 页，只读取部分 | 读取量数倍下降 | 不省容量，只省带宽 |
 
-<b>组合建议：</b>生产环境先上 FP8 KV（收益确定、风险低）；长上下文场景再评估淘汰类方法，并在「大海捞针」类评测上严格验证召回能力。
+**组合建议**：生产环境先上 FP8 KV（收益确定、风险低）；长上下文场景再评估淘汰类方法，并在「大海捞针」类评测上严格验证召回能力。
 
 #### 6.6 存算分离：把 KV 从「跟着 GPU」变成「跟着请求」
 
-当 KV 可以存放在集群级的池子里，就可以跨实例复用前缀、在 Prefill 与 Decode 之间中转、在故障时迁移。核心问题是<b>「能不能在 SLO 内取回来」</b>，能存下只是前提。
+当 KV 可以存放在集群级的池子里，就可以跨实例复用前缀、在 Prefill 与 Decode 之间中转、在故障时迁移。核心问题是「**能不能在 SLO 内取回来**」，能存下只是前提。
 
 **Mooncake**（Moonshot AI Kimi 的生产架构）以 KV Cache 为中心设计整个调度[[Mooncake]](https://arxiv.org/abs/2407.00079)：
 
@@ -905,17 +905,17 @@ SGLang 论文报告在多种 LLM 程序负载上吞吐最高提升约 6.4×。�
 | 前缀命中率（vLLM 没有直接的命中率指标，用 `vllm:prefix_cache_hits` 除以 `vllm:prefix_cache_queries` 两个计数器的速率计算）&lt; 预期 | 缓存未开启、路由打散或前缀不稳定 | 开启前缀缓存、cache-aware 路由、固定 system prompt 位置 |
 | CPU 卸载时 PCIe 打满 | 换入换出阻塞 Decode | 异步预取、按层流水、KV 压缩 |
 
-> ❗ <b>前缀缓存的隐形杀手：</b>在 system prompt 开头放时间戳、请求 ID 或随机示例顺序，会让所有请求的前缀互不相同，命中率归零。把「变化的内容」放到 prompt 末尾，是性价比最高的优化之一。
+> ❗ **前缀缓存的隐形杀手**：在 system prompt 开头放时间戳、请求 ID 或随机示例顺序，会让所有请求的前缀互不相同，命中率归零。把「变化的内容」放到 prompt 末尾，是性价比最高的优化之一。
 
 > 🔁 **回到主线**
 >
-> <b>松动的瓶颈：</b>容量：PagedAttention 把碎片率降到 4% 以下；前缀缓存把重复 Prefill 的算力直接省掉；多级缓存与存算分离把容量从 HBM 扩展到 DRAM / SSD / 远端。
+> **松动的瓶颈**：容量：PagedAttention 把碎片率降到 4% 以下；前缀缓存把重复 Prefill 的算力直接省掉；多级缓存与存算分离把容量从 HBM 扩展到 DRAM / SSD / 远端。
 >
-> <b>作用于 Goodput/\$：</b>容量决定并发上限，并发决定 Decode 的 batch，进而决定分子；前缀命中直接降低 Prefill 成本与 TTFT。
+> **作用于 Goodput/\$**：容量决定并发上限，并发决定 Decode 的 batch，进而决定分子；前缀命中直接降低 Prefill 成本与 TTFT。
 >
-> <b>代价与约束：</b>每下沉一级都要付出带宽和延迟；存算分离引入一致性、失效和调度复杂度。
+> **代价与约束**：每下沉一级都要付出带宽和延迟；存算分离引入一致性、失效和调度复杂度。
 >
-> <b>下一步：</b>单项技术已经齐备，接下来要把它们编排进一个可演进的引擎（第 7 章）。
+> **下一步**：单项技术已经齐备，接下来要把它们编排进一个可演进的引擎（第 7 章）。
 >
 > 📎 延伸阅读：KV Cache 装不进显存之后的分层外置、复用放松、压缩三角色与 SSD 方案的论文账本与选型清单，见 [LLM-70｜系统｜KV Cache 装不进显存：分层、复用、压缩与外置系统的工程账](./70-kv-cache-offload.md)。
 
@@ -923,13 +923,13 @@ SGLang 论文报告在多种 LLM 程序负载上吞吐最高提升约 6.4×。�
 
 ## 第六篇 编排：引擎、调度与 Runtime
 
-前五篇给了我们高效的算子、合适的并行和精打细算的显存。第六篇把它们组织起来：<b>引擎如何分层（第 7 章）</b>、<b>请求如何组 batch、分池与路由（第 8 章）</b>、<b>如何让 GPU 一刻不停（第 9 章）</b>。这一层决定了理论能力能兑现多少。
+前五篇给了我们高效的算子、合适的并行和精打细算的显存。第六篇把它们组织起来：**引擎如何分层（第 7 章）**、**请求如何组 batch、分池与路由（第 8 章）**、**如何让 GPU 一刻不停（第 9 章）**。这一层决定了理论能力能兑现多少。
 
 ### 第 7 章 推理引擎架构：分层与边界
 
-> 🎯 <b>本章回答：</b>一个成熟推理引擎由哪些层组成？每层的职责边界在哪？开源代码从哪里读起？
+> 🎯 **本章回答**：一个成熟推理引擎由哪些层组成？每层的职责边界在哪？开源代码从哪里读起？
 >
-> <b>一句话结论：</b>请求是异步的，迭代是同步的，设备是并行的，分层的目的就是把这三种节奏隔离开，让每加一个特性（投机解码、MoE、多模态）只动一层。
+> **一句话结论**：请求是异步的，迭代是同步的，设备是并行的，分层的目的就是把这三种节奏隔离开，让每加一个特性（投机解码、MoE、多模态）只动一层。
 
 #### 7.1 业界共识的五层
 
@@ -953,7 +953,7 @@ Actor 模型的价值是**状态封装 + 异步消息**：tokenize → schedule 
 
 #### 7.4 开源代码阅读路径
 
-1. <b>vLLM（V1）</b>：`entrypoints/openai/api_server.py` → `v1/engine/async_llm.py` → `v1/engine/core.py` → `v1/core/sched/scheduler.py` → `v1/worker/gpu/model_runner.py`（v0.29.0 起默认的 Model Runner V2；旧的 `gpu_model_runner.py` 是 V1 版，计划在 v0.32 移除[[vLLM v0.29.0]](https://github.com/vllm-project/vllm/releases/tag/v0.29.0)）。
+1. **vLLM（V1）**：`entrypoints/openai/api_server.py` → `v1/engine/async_llm.py` → `v1/engine/core.py` → `v1/core/sched/scheduler.py` → `v1/worker/gpu/model_runner.py`（v0.29.0 起默认的 Model Runner V2；旧的 `gpu_model_runner.py` 是 V1 版，计划在 v0.32 移除[[vLLM v0.29.0]](https://github.com/vllm-project/vllm/releases/tag/v0.29.0)）。
 2. **SGLang**：`srt/entrypoints/http_server.py` → `srt/managers/tokenizer_manager.py` → `srt/managers/scheduler.py` → `srt/managers/tp_worker.py` → `srt/model_executor/model_runner.py`。
 3. **TensorRT-LLM**：`tensorrt_llm/llmapi` → `tensorrt_llm/_torch/pyexecutor`（PyExecutor、调度器、KV cache 管理器）→ kernels。1.0（2025-09-24）起默认使用 PyTorch 后端，1.3 系列移除 TensorRT 引擎后端[[TensorRT-LLM releases]](https://github.com/NVIDIA/TensorRT-LLM/releases)。
 4. **LightLLM**：轻量实现，适合理解 continuous batching 骨架[[LightLLM]](https://github.com/ModelTC/lightllm)。
@@ -987,19 +987,19 @@ Actor 模型的价值是**状态封装 + 异步消息**：tokenize → schedule 
 
 > 🔁 **回到主线**
 >
-> <b>松动的瓶颈：</b>分层本身不直接松动瓶颈，它决定前面几章的技术能否以低成本接入、组合和替换。
+> **松动的瓶颈**：分层本身不直接松动瓶颈，它决定前面几章的技术能否以低成本接入、组合和替换。
 >
-> <b>作用于 Goodput/\$：</b>架构清晰，新特性上线就快；隔离得好，CPU 侧开销就不会侵占 GPU 时间（第 9 章）。
+> **作用于 Goodput/\$**：架构清晰，新特性上线就快；隔离得好，CPU 侧开销就不会侵占 GPU 时间（第 9 章）。
 >
-> <b>代价与约束：</b>过度抽象会增加跨进程通信和序列化开销；层间接口一旦固化就很难修改。
+> **代价与约束**：过度抽象会增加跨进程通信和序列化开销；层间接口一旦固化就很难修改。
 >
-> <b>下一步：</b>分层中最关键的决策点是 Scheduler：每一步让谁上 GPU（第 8 章）。
+> **下一步**：分层中最关键的决策点是 Scheduler：每一步让谁上 GPU（第 8 章）。
 
 ### 第 8 章 调度、PD 分离与 Cache-aware Router
 
-> 🎯 <b>本章回答：</b>请求怎么组 batch？Prefill 与 Decode 应该混跑还是分池？Router 如何在负载均衡与缓存命中之间取舍？
+> 🎯 **本章回答**：请求怎么组 batch？Prefill 与 Decode 应该混跑还是分池？Router 如何在负载均衡与缓存命中之间取舍？
 >
-> <b>一句话结论：</b>Continuous Batching 解决「GPU 等请求」，Chunked Prefill / PD 分离解决「Decode 等 Prefill」，Cache-aware Router 解决「重复算前缀」，它们分别作用于单卡、单实例和集群三个尺度。
+> **一句话结论**：Continuous Batching 解决「GPU 等请求」，Chunked Prefill / PD 分离解决「Decode 等 Prefill」，Cache-aware Router 解决「重复算前缀」，它们分别作用于单卡、单实例和集群三个尺度。
 
 #### 8.1 Continuous Batching：在迭代边界调度
 
@@ -1018,7 +1018,7 @@ while True:    # 1. 接纳新请求：KV 块够才放行（否则留在队列）
 
 混合部署的典型事故：**一条 32k 的 prompt 进来，同一实例上所有请求的 TPOT 突然飙升**，因为那一步的 forward 被长 Prefill 占满了。
 
-> 💡 <b>解法 A：Chunked Prefill（混跑但切片）</b>
+> 💡 **解法 A：Chunked Prefill（混跑但切片）**
 >
 > 把长 Prefill 切成固定 token 预算的 chunk，与 Decode 捆绑进同一步（Sarathi-Serve 称为 stall-free batching）[[Sarathi-Serve]](https://www.usenix.org/conference/osdi24/presentation/agrawal)。
 >
@@ -1026,7 +1026,7 @@ while True:    # 1. 接纳新请求：KV 块够才放行（否则留在队列）
 >
 > ⚠️ 仍共享同一 GPU，Prefill 与 Decode 的并行策略无法分别优化
 
-> 🔀 <b>解法 B：PD 分离（分池部署）</b>
+> 🔀 **解法 B：PD 分离（分池部署）**
 >
 > Prefill 与 Decode 在不同实例上运行，KV 通过高速网络传输（DistServe、Splitwise、Mooncake）。
 >
@@ -1053,7 +1053,7 @@ PD 分离可以看作一个**二分图匹配**：请求 → （Prefill 实例，
 | LMCache[[LMCache]](https://github.com/LMCache/LMCache) | 多级缓存 + 传输 + 压缩 | 兼顾前缀复用与 PD 传输 |
 | NCCL P2P | GPU 间 Send/Recv | 实现简单，动态扩缩容不够灵活 |
 
-<b>算一笔账：</b>Llama-3-70B FP8 KV，1500 token 的 prompt 约 240 MB；两张卡各用一块 400G 网卡（合计约 100 GB/s），传输约 2.4 ms，相对数百 ms 的 TTFT 可以忽略。但 128k 上下文的 KV 约 20 GB，传输需约 200 ms：此时必须**按层流式传输**（Prefill 算完一层就发一层），把传输隐藏在计算之后。
+**算一笔账**：Llama-3-70B FP8 KV，1500 token 的 prompt 约 240 MB；两张卡各用一块 400G 网卡（合计约 100 GB/s），传输约 2.4 ms，相对数百 ms 的 TTFT 可以忽略。但 128k 上下文的 KV 约 20 GB，传输需约 200 ms：此时必须**按层流式传输**（Prefill 算完一层就发一层），把传输隐藏在计算之后。
 
 #### 8.5 Router：在负载均衡与缓存命中之间取舍
 
@@ -1075,7 +1075,7 @@ PD 分离可以看作一个**二分图匹配**：请求 → （Prefill 实例，
 | 一致性哈希 | 按前缀哈希固定路由 | 无需同步 | 高，但负载可能不均 |
 | 中心注册表 | worker 周期性推送前缀摘要 | 取决于周期 | 中–高 |
 
-<b>生产建议：</b>热点前缀（system prompt）保证准确命中，并在多个 worker 上复制以免单点过载；长尾前缀用近似策略，命中了是收益、没命中也不致命。
+**生产建议**：热点前缀（system prompt）保证准确命中，并在多个 worker 上复制以免单点过载；长尾前缀用近似策略，命中了是收益、没命中也不致命。
 
 #### 8.6 抢占：Swap 还是 Recompute
 
@@ -1086,7 +1086,7 @@ KV 不足时必须暂停部分请求：**Swap** 把它们的 KV 搬到 CPU，**R
 | 8k | 312 MB × 2 / 50 GB/s ≈ 12.5 ms | ≈ 320 ms |
 | 512 | 20 MB × 2 / 50 GB/s ≈ 0.8 ms | ≈ 20 ms |
 
-单看耗时 Swap 更便宜，但 vLLM V1 只做 Recompute（`--swap-space` 已在 v0.18.0 移除[[vLLM v0.18.0]](https://github.com/vllm-project/vllm/releases/tag/v0.18.0)），原因是：Swap 需要额外的 CPU 内存管理与调度复杂度；开启前缀缓存后，被抢占请求的 KV 块往往仍留在缓存中，「重算」实际大部分会命中缓存；而且合理的准入水位本应让抢占成为罕见事件。<b>结论：先把抢占频率降下来，再讨论抢占方式。</b>
+单看耗时 Swap 更便宜，但 vLLM V1 只做 Recompute（`--swap-space` 已在 v0.18.0 移除[[vLLM v0.18.0]](https://github.com/vllm-project/vllm/releases/tag/v0.18.0)），原因是：Swap 需要额外的 CPU 内存管理与调度复杂度；开启前缀缓存后，被抢占请求的 KV 块往往仍留在缓存中，「重算」实际大部分会命中缓存；而且合理的准入水位本应让抢占成为罕见事件。**结论：先把抢占频率降下来，再讨论抢占方式。**
 
 #### 8.7 社区方案对比
 
@@ -1108,19 +1108,19 @@ KV 不足时必须暂停部分请求：**Swap** 把它们的 KV 搬到 CPU，**R
 
 > 🔁 **回到主线**
 >
-> <b>松动的瓶颈：</b>Continuous Batching 在带宽瓶颈下尽量摊薄每次权重读取；Chunked Prefill / PD 分离消除 Prefill 对 Decode 的干扰；Cache-aware Router 让前缀命中率兑现为更少的 Prefill 算力。
+> **松动的瓶颈**：Continuous Batching 在带宽瓶颈下尽量摊薄每次权重读取；Chunked Prefill / PD 分离消除 Prefill 对 Decode 的干扰；Cache-aware Router 让前缀命中率兑现为更少的 Prefill 算力。
 >
-> <b>作用于 Goodput/\$：</b>直接作用于分子中的「SLO 内」：吞吐相同的情况下，干扰越少，违约请求越少，Goodput 越高。
+> **作用于 Goodput/\$**：直接作用于分子中的「SLO 内」：吞吐相同的情况下，干扰越少，违约请求越少，Goodput 越高。
 >
-> <b>代价与约束：</b>PD 分离引入 KV 传输与两池配比问题；Router 需要在命中率与负载均衡之间取舍。
+> **代价与约束**：PD 分离引入 KV 传输与两池配比问题；Router 需要在命中率与负载均衡之间取舍。
 >
-> <b>下一步：</b>调度策略再好，如果 CPU 跟不上 GPU，理论吞吐也无法兑现（第 9 章）。
+> **下一步**：调度策略再好，如果 CPU 跟不上 GPU，理论吞吐也无法兑现（第 9 章）。
 
 ### 第 9 章 Zero-overhead Runtime：让 GPU 一刻不停
 
-> 🎯 <b>本章回答：</b>GPU 气泡从哪来？如何让 CPU 调度、采样、同步不再阻塞 GPU？
+> 🎯 **本章回答**：GPU 气泡从哪来？如何让 CPU 调度、采样、同步不再阻塞 GPU？
 >
-> <b>一句话结论：</b>Decode 单步只有十几到几十毫秒，CPU 上几毫秒的组 batch、采样和隐式同步就能吃掉 10%–30% 的吞吐；Zero-overhead 的核心是**CPU 提前一步准备、GPU 连续执行、同步点最少化**。
+> **一句话结论**：Decode 单步只有十几到几十毫秒，CPU 上几毫秒的组 batch、采样和隐式同步就能吃掉 10%–30% 的吞吐；Zero-overhead 的核心是**CPU 提前一步准备、GPU 连续执行、同步点最少化**。
 
 #### 9.1 Zero-overhead 的真实含义
 
@@ -1154,7 +1154,7 @@ prev = Nonewhile True:    batch = scheduler.get_next_batch()          # CPU：�
 | `torch.nonzero(t)`、`t[mask]`、`torch.unique(t)`（输出形状依赖数据） | `t.to("cuda", non_blocking=True)`（源为 pinned memory 时） |
 | `torch.cuda.empty_cache()`、`torch.cuda.synchronize()` | 在同一 stream 上连续 launch 的 kernel |
 
-<b>定位方法：</b>开发阶段用 `torch.cuda.set_sync_debug_mode("warn")` 让 PyTorch 在每次同步时打印告警与调用栈；线上用 Nsight Systems 找 GPU 空闲段，对照同一时刻 CPU 线程上的 `cudaStreamSynchronize` / `cudaMemcpy`。
+**定位方法**：开发阶段用 `torch.cuda.set_sync_debug_mode("warn")` 让 PyTorch 在每次同步时打印告警与调用栈；线上用 Nsight Systems 找 GPU 空闲段，对照同一时刻 CPU 线程上的 `cudaStreamSynchronize` / `cudaMemcpy`。
 
 #### 9.4 CUDA Graph：消灭 launch 开销
 
@@ -1172,7 +1172,7 @@ prev = Nonewhile True:    batch = scheduler.get_next_batch()          # CPU：�
 
 #### 9.5 采样与结构化输出
 
-- **Fused sampling**：`logits → 温度 → top-k → top-p → softmax → 采样` 如果逐步实现，会产生多个 kernel 与排序开销；FlashInfer 提供免排序的 top-k/top-p 采样 kernel，SGLang / vLLM 均已集成[[FlashInfer Sampling]](https://flashinfer.ai/2025/03/10/sampling.html)。
+- **Fused sampling**：logits → 温度 → top-k → top-p → softmax → 采样 如果逐步实现，会产生多个 kernel 与排序开销；FlashInfer 提供免排序的 top-k/top-p 采样 kernel，SGLang / vLLM 均已集成[[FlashInfer Sampling]](https://flashinfer.ai/2025/03/10/sampling.html)。
 - **结构化输出**（JSON Schema / 正则 / 语法约束）：每步需要生成一个词表 mask。XGrammar 通过预计算与上下文无关的 token 集合、并把 mask 生成与 GPU 前向重叠，使开销接近于零[[XGrammar]](https://arxiv.org/abs/2411.15100)；Outlines 等基于有限状态机的方案在复杂语法下开销更高。注意 mask 是数据相关的，需要放在 CUDA Graph 之外或单独处理。
 
 #### 9.6 GPU 气泡的分层排查
@@ -1185,7 +1185,7 @@ prev = Nonewhile True:    batch = scheduler.get_next_batch()          # CPU：�
 
 #### 9.7 投机解码的异步限制
 
-投机解码的关键路径是 `Draft(K 步) → Target 验证 → 接受/拒绝`，下一轮的 draft 依赖本轮的接受结果，天然难以流水化。常见做法：draft 与 target 的 CUDA Graph 分别捕获；接受长度的判定尽量留在 GPU 上完成，减少 CPU 往返；负载高时动态缩小 K 或关闭投机解码（第 5.4 节）。
+投机解码的关键路径是 Draft(K 步) → Target 验证 → 接受/拒绝，下一轮的 draft 依赖本轮的接受结果，天然难以流水化。常见做法：draft 与 target 的 CUDA Graph 分别捕获；接受长度的判定尽量留在 GPU 上完成，减少 CPU 往返；负载高时动态缩小 K 或关闭投机解码（第 5.4 节）。
 
 #### 9.8 本章自测
 
@@ -1195,13 +1195,13 @@ prev = Nonewhile True:    batch = scheduler.get_next_batch()          # CPU：�
 
 > 🔁 **回到主线**
 >
-> <b>松动的瓶颈：</b>隐性瓶颈 CPU：launch 开销、隐式同步和调度计算都会在 GPU 上留下气泡。
+> **松动的瓶颈**：隐性瓶颈 CPU：launch 开销、隐式同步和调度计算都会在 GPU 上留下气泡。
 >
-> <b>作用于 Goodput/\$：</b>消除气泡等于免费提升分子，不增加任何硬件成本。
+> **作用于 Goodput/\$**：消除气泡等于免费提升分子，不增加任何硬件成本。
 >
-> <b>代价与约束：</b>异步调度与 CUDA Graph 会增加实现复杂度和调试难度；动态形状需要分桶，否则 Graph 收益下降。
+> **代价与约束**：异步调度与 CUDA Graph 会增加实现复杂度和调试难度；动态形状需要分桶，否则 Graph 收益下降。
 >
-> <b>下一步：</b>性能到位之后，要保证它稳定，出问题时能快速定位（第 10 章）。
+> **下一步**：性能到位之后，要保证它稳定，出问题时能快速定位（第 10 章）。
 
 📎 延伸阅读：一次发射受限的完整排查：FP8 内核变短后 GPU 只忙约 40%，把每步 token 推过约 3,000 的拐点后空闲降到 1.7%，见 [LLM-32｜系统｜AI Infra 性能优化实战：从 profile 到硬件上限](./32-infra-perf.md) 第 11.4 节。
 
@@ -1213,9 +1213,9 @@ prev = Nonewhile True:    batch = scheduler.get_next_batch()          # CPU：�
 
 ### 第 10 章 稳定性与排障：建立证据链
 
-> 🎯 <b>本章回答：</b>推理服务常见的故障模式有哪些？如何从业务指标一路下钻到硬件事件？
+> 🎯 **本章回答**：推理服务常见的故障模式有哪些？如何从业务指标一路下钻到硬件事件？
 >
-> <b>一句话结论：</b>排障 = 从现象出发、沿「业务 → 框架 → 系统 → 内核 → 硬件」逐层收集证据，**先建基线、只读优先、不信直觉**。
+> **一句话结论**：排障 = 从现象出发、沿「业务 → 框架 → 系统 → 内核 → 硬件」逐层收集证据，**先建基线、只读优先、不信直觉**。
 
 #### 10.1 常见故障模式速查
 
@@ -1270,7 +1270,7 @@ eBPF 允许在内核中安全运行沙盒程序，无需修改业务代码或重
 | ⑤ 内核层 | eBPF 发现同机一个日志采集进程每秒刷盘，触发 NUMA 跨节点内存回收；Python 调度线程被抢占 | **根因**：CPU 调度线程受干扰，下一步 launch 被推迟（第 9 章的隐性瓶颈）。 |
 | ⑥ 修复 | 调度线程绑核并隔离 NUMA；日志进程移到其他核；开启 CUDA Graph 降低对 CPU 的敏感度 | P99 恢复到 42ms。补充告警：SM Active 的周期性波动。 |
 
-> 💡 这个案例的规律在推理服务中反复出现：<b>P50 不变而 P99 恶化，优先怀疑局部干扰（单机、单卡、单线程），先别急着归因到全局容量不足。</b>
+> 💡 这个案例的规律在推理服务中反复出现：**P50 不变而 P99 恶化，优先怀疑局部干扰（单机、单卡、单线程），先别急着归因到全局容量不足。**
 
 #### 10.6 业界案例
 
@@ -1298,23 +1298,23 @@ eBPF 允许在内核中安全运行沙盒程序，无需修改业务代码或重
 
 > 🔁 **回到主线**
 >
-> <b>松动的瓶颈：</b>本章不松动瓶颈，它负责在故障发生时守住已有的 Goodput。
+> **松动的瓶颈**：本章不松动瓶颈，它负责在故障发生时守住已有的 Goodput。
 >
-> <b>作用于 Goodput/\$：</b>SLO 违约的请求对分子贡献为零；排障越快，Error Budget 消耗越少。
+> **作用于 Goodput/\$**：SLO 违约的请求对分子贡献为零；排障越快，Error Budget 消耗越少。
 >
-> <b>代价与约束：</b>观测本身有开销；生产环境优先使用只读、低开销的工具（eBPF、DCGM），避免破坏现场。
+> **代价与约束**：观测本身有开销；生产环境优先使用只读、低开销的工具（eBPF、DCGM），避免破坏现场。
 >
-> <b>下一步：</b>从被动排障转向主动治理：SLO、可观测、降级与灰度（第 11 章）。
+> **下一步**：从被动排障转向主动治理：SLO、可观测、降级与灰度（第 11 章）。
 
 ### 第 11 章 服务工程：SLO、可观测、降级与灰度
 
-> 🎯 <b>本章回答：</b>推理服务的 SLO 怎么定、怎么监控？过载时如何有序降级？新模型、新版本如何安全上线？
+> 🎯 **本章回答**：推理服务的 SLO 怎么定、怎么监控？过载时如何有序降级？新模型、新版本如何安全上线？
 >
-> <b>一句话结论：</b>SLO 是目标函数里的约束，Error Budget 是可以花的「风险预算」；降级与灰度都必须**可观察、可回滚、可演练**，没演练过的降级路径，在生产中等于不存在。
+> **一句话结论**：SLO 是目标函数里的约束，Error Budget 是可以花的「风险预算」；降级与灰度都必须**可观察、可回滚、可演练**，没演练过的降级路径，在生产中等于不存在。
 
 #### 11.1 Service Layer 的边界
 
-LLM 服务很少是单一模型调用，而是「多模型 + 前后处理 + 存储」的组合。Service Layer 位于网关与推理引擎之间，原则是：<b>凡是与「如何算一次前向」无关、但与「这个请求该不该算、算完怎么交付」有关的逻辑，都放在这一层。</b>
+LLM 服务很少是单一模型调用，而是「多模型 + 前后处理 + 存储」的组合。Service Layer 位于网关与推理引擎之间，原则是：**凡是与「如何算一次前向」无关、但与「这个请求该不该算、算完怎么交付」有关的逻辑，都放在这一层。**
 
 | 职责 | 典型内容 | 为什么不放进引擎 |
 |---|---|---|
@@ -1344,7 +1344,7 @@ LLM 服务很少是单一模型调用，而是「多模型 + 前后处理 + 存�
 | 安全 | 违规内容漏检率低于阈值 | 与审核策略联动 |
 | 成本 | \$/1M tokens ≤ 预算 | 见第 13 章 |
 
-<b>Error Budget：</b>99.9% 的月度可用性意味着约 43 分钟的「可失败时间」。预算耗尽时冻结变更，优先修稳定性。告警用<b>燃烧率（burn rate）</b>，不用固定阈值：例如 1 小时内消耗了月度预算的 2% 即触发紧急告警，6 小时内消耗 5% 触发工单告警（Google SRE Workbook 的多窗口多燃烧率方法）。
+**Error Budget**：99.9% 的月度可用性意味着约 43 分钟的「可失败时间」。预算耗尽时冻结变更，优先修稳定性。告警用**燃烧率（burn rate）**，不用固定阈值：例如 1 小时内消耗了月度预算的 2% 即触发紧急告警，6 小时内消耗 5% 触发工单告警（Google SRE Workbook 的多窗口多燃烧率方法）。
 
 #### 11.4 准入与限流：按 token 计量，不按请求
 
@@ -1387,19 +1387,19 @@ DEGRADE_LEVELS = [    # (级别, 触发条件, 动作, 回滚条件)    (1, "gpu
 
 > 🔁 **回到主线**
 >
-> <b>松动的瓶颈：</b>SLO 是 Goodput 的约束条件本身；降级是在过载时有序地放松约束；灰度控制变更带来的风险。
+> **松动的瓶颈**：SLO 是 Goodput 的约束条件本身；降级是在过载时有序地放松约束；灰度控制变更带来的风险。
 >
-> <b>作用于 Goodput/\$：</b>过载时优先保住核心租户的 Goodput，总比所有请求一起超时强。
+> **作用于 Goodput/\$**：过载时优先保住核心租户的 Goodput，总比所有请求一起超时强。
 >
-> <b>代价与约束：</b>每一级降级都要付出体验或质量的代价，必须预先定义、演练，并与业务方达成共识。
+> **代价与约束**：每一级降级都要付出体验或质量的代价，必须预先定义、演练，并与业务方达成共识。
 >
-> <b>下一步：</b>工程能力最终要以产品的形态交付并收费（第 12 章）。
+> **下一步**：工程能力最终要以产品的形态交付并收费（第 12 章）。
 
 ### 第 12 章 云产品、商业化与交付
 
-> 🎯 <b>本章回答：</b>推理能力以什么形态交付？控制面与数据面如何划分？一个可交付的推理产品需要哪些能力？
+> 🎯 **本章回答**：推理能力以什么形态交付？控制面与数据面如何划分？一个可交付的推理产品需要哪些能力？
 >
-> <b>一句话结论：</b>技术指标（Cost1）只是起点，产品化要解决的是利用率、隔离、合规与交付效率（Cost2/Cost3）。
+> **一句话结论**：技术指标（Cost1）只是起点，产品化要解决的是利用率、隔离、合规与交付效率（Cost2/Cost3）。
 
 #### 12.1 三种交付形态
 
@@ -1454,13 +1454,13 @@ DEGRADE_LEVELS = [    # (级别, 触发条件, 动作, 回滚条件)    (1, "gpu
 
 > 🔁 **回到主线**
 >
-> <b>松动的瓶颈：</b>本章处理的是分母中的 Cost2（平台开销）和 Cost3（交付开销），以及如何通过定价把成本结构传递给用户。
+> **松动的瓶颈**：本章处理的是分母中的 Cost2（平台开销）和 Cost3（交付开销），以及如何通过定价把成本结构传递给用户。
 >
-> <b>作用于 Goodput/\$：</b>合理的定价能引导用户行为（缓存友好的 prompt、离线批处理），反过来提升平台利用率。
+> **作用于 Goodput/\$**：合理的定价能引导用户行为（缓存友好的 prompt、离线批处理），反过来提升平台利用率。
 >
-> <b>代价与约束：</b>功能清单越长，平台和交付成本越高；要按目标客户群的需求取舍。
+> **代价与约束**：功能清单越长，平台和交付成本越高；要按目标客户群的需求取舍。
 >
-> <b>下一步：</b>把全书的杠杆串起来，从 SLO 一路算到机器数和单价（第 13 章）。
+> **下一步**：把全书的杠杆串起来，从 SLO 一路算到机器数和单价（第 13 章）。
 
 ---
 
@@ -1470,9 +1470,9 @@ DEGRADE_LEVELS = [    # (级别, 触发条件, 动作, 回滚条件)    (1, "gpu
 
 ### 第 13 章 端到端容量规划：从 SLO 算到机器数和单价
 
-> 🎯 <b>本章回答：</b>给定业务流量与 SLO，需要多少张卡？每百万 token 的成本是多少？私有部署何时划算？
+> 🎯 **本章回答**：给定业务流量与 SLO，需要多少张卡？每百万 token 的成本是多少？私有部署何时划算？
 >
-> <b>一句话结论：</b>Prefill 按**算力**算卡数、Decode 按**显存容量与带宽**算卡数；这个案例中输入是输出的 5 倍，**Prefill 才是卡数大头**，而前缀缓存和潮汐利用率对最终单价的影响比任何 Kernel 优化都大。
+> **一句话结论**：Prefill 按**算力**算卡数、Decode 按**显存容量与带宽**算卡数；这个案例中输入是输出的 5 倍，**Prefill 才是卡数大头**，而前缀缓存和潮汐利用率对最终单价的影响比任何 Kernel 优化都大。
 
 #### 13.1 场景设定
 
@@ -1490,7 +1490,7 @@ DEGRADE_LEVELS = [    # (级别, 触发条件, 动作, 回滚条件)    (1, "gpu
 选择 **TP=2**（FP8 权重 70 GB，每卡 35 GB；TP=2 在 NVLink 内通信代价小，同时留出足够 KV 空间）：
 
 - 每卡可用显存 ≈ 80 × 0.9 − 35（权重）− 5（激活、CUDA Graph 等）≈ **32 GB**，单实例（2 卡）≈ 64 GB。
-- FP8 KV 每 token 160 KB（第 6.1 节）→ 单实例可缓存 ≈ 64 GB / 160 KB ≈ **40 万 token**。
+- FP8 KV 每 token 160 KB（第 6.1 节）→ 单实例可缓存 ≈ 64 GB / 160 KB ≈ **400k token**。
 - 每个 Decode 中的请求平均占用 ≈ 1500 + 300/2 = **1650 token**。
 - 理论并发 ≈ 400k / 1650 ≈ 240；留 20% 水位防止抢占 → **单实例并发 ≈ 190**。
 
@@ -1502,7 +1502,7 @@ DEGRADE_LEVELS = [    # (级别, 触发条件, 动作, 回滚条件)    (1, "gpu
 - KV：190 × 1650 × 160 KB ≈ 50 GB，每卡一半 25 GB → ≈ **7.5 ms**
 - 按 80% 带宽效率折算：(10.4 + 7.5) / 0.8 ≈ 22 ms；加 TP=2 的 160 次 AllReduce（小消息，约 3 ms）→ **单步 ≈ 25 ms**
 
-> 💡 <b>容易算错的地方：</b>TPOT 约等于**单步耗时**（batch 内所有请求在同一步中各产出 1 个 token），不等于「单步耗时 × batch」。25 ms &lt; 60 ms，TPOT 达标，而且还有余量：余量可以用来进一步增大 batch（受 KV 容量限制）或降低 P99 抖动。
+> 💡 **容易算错的地方**：TPOT 约等于**单步耗时**（batch 内所有请求在同一步中各产出 1 个 token），不等于「单步耗时 × batch」。25 ms &lt; 60 ms，TPOT 达标，而且还有余量：余量可以用来进一步增大 batch（受 KV 容量限制）或降低 P99 抖动。
 
 单实例 Decode 吞吐 ≈ 190 / 0.025 s ≈ **7,600 token/s**。
 
@@ -1518,7 +1518,7 @@ DEGRADE_LEVELS = [    # (级别, 触发条件, 动作, 回滚条件)    (1, "gpu
 - 单实例（2 卡）FP8 稠密峰值 2 × 1,979 ≈ 3,958 TFLOPS；Prefill 实际 MFU 按 45% 估算 → ≈ 1,780 TFLOPS。
 - 单实例 Prefill 吞吐 ≈ 1.78 × 10¹⁵ / 1.4 × 10¹¹ ≈ **12,700 token/s**。
 
-> 💡 <b>最常见的错误：</b>以为「一次 Prefill 塞 5 个请求，耗时和 1 个一样」。这对 Decode 成立（带宽瓶颈，batch 几乎免费），**对 Prefill 不成立**（算力瓶颈，多一个请求就多一份 FLOPs）。v1.0 版本在这里高估了约 3 倍的 Prefill 能力。
+> 💡 **最常见的错误**：以为「一次 Prefill 塞 5 个请求，耗时和 1 个一样」。这对 Decode 成立（带宽瓶颈，batch 几乎免费），**对 Prefill 不成立**（算力瓶颈，多一个请求就多一份 FLOPs）。v1.0 版本在这里高估了约 3 倍的 Prefill 能力。
 
 #### 13.6 第五步：前缀缓存折算与 Prefill 实例数
 
@@ -1541,17 +1541,17 @@ DEGRADE_LEVELS = [    # (级别, 触发条件, 动作, 回滚条件)    (1, "gpu
 | Router | 3 实例（CPU） | cache-aware 路由，system prompt 热点复制 |
 | 可观测 | DCGM + OTel + Prometheus | 第 11.5 节四层指标 |
 | 冗余 | +1 台机器（8 卡） | N+1 容灾与滚动升级 |
-| **总计** | <b>80 卡（10 台 8×H100）</b> | 峰值 300 QPS |
+| **总计** | **80 卡（10 台 8×H100）** | 峰值 300 QPS |
 
-> ⚡ <b>Prefill 池 · 48 卡（60%）</b>
+> ⚡ **Prefill 池 · 48 卡（60%）**
 >
 > 24 实例 × TP=2，受算力约束；前缀缓存命中率每提高一档，这部分直接缩小。
 
-> 🐢 <b>Decode 池 · 24 卡（30%）</b>
+> 🐢 **Decode 池 · 24 卡（30%）**
 >
 > 12 实例 × TP=2，受带宽与 KV 容量约束；FP8 / KV 量化提升单实例并发。
 
-> 💡 <b>冗余 · 8 卡（10%）</b>
+> 💡 **冗余 · 8 卡（10%）**
 >
 > N+1 与滚动发布余量，保证单机故障或灰度期间 SLO 不破。
 
@@ -1564,7 +1564,7 @@ DEGRADE_LEVELS = [    # (级别, 触发条件, 动作, 回滚条件)    (1, "gpu
 
 对照公开 API 价格（以官网为准）：例如某小模型 API 输入 0.15 \$/1M、输出 0.60 \$/1M，按本场景 5:1 的输入输出比，混合单价约 0.23 \$/1M。结论：
 
-> 📌 <b>私有部署是否划算，关键看利用率（Cost3），Kernel 快慢影响小得多。</b>峰值满载时自建更便宜；但如果无法通过弹性伸缩、离线任务填谷、多业务混部把平均利用率拉上去，自建反而更贵。这与第 1.7 节 DeepSeek 公开数据反映的规律一致：白天服务在线流量，夜间低峰把节点让给离线任务。
+> 📌 **私有部署是否划算，关键看利用率（Cost3），Kernel 快慢影响小得多**。峰值满载时自建更便宜；但如果无法通过弹性伸缩、离线任务填谷、多业务混部把平均利用率拉上去，自建反而更贵。这与第 1.7 节 DeepSeek 公开数据反映的规律一致：白天服务在线流量，夜间低峰把节点让给离线任务。
 
 #### 13.9 敏感性分析：哪个杠杆最值钱
 
@@ -1578,13 +1578,13 @@ DEGRADE_LEVELS = [    # (级别, 触发条件, 动作, 回滚条件)    (1, "gpu
 
 > 🔁 **回到主线**
 >
-> <b>松动的瓶颈：</b>本章把三大瓶颈量化成一组可以直接复用的计算步骤：KV 容量决定并发，带宽决定 TPOT，算力决定 Prefill 池规模。
+> **松动的瓶颈**：本章把三大瓶颈量化成一组可以直接复用的计算步骤：KV 容量决定并发，带宽决定 TPOT，算力决定 Prefill 池规模。
 >
-> <b>作用于 Goodput/\$：</b>敏感性分析表明，最值钱的杠杆通常是前缀缓存命中率和平均利用率，单个 kernel 的优化排在后面。
+> **作用于 Goodput/\$**：敏感性分析表明，最值钱的杠杆通常是前缀缓存命中率和平均利用率，单个 kernel 的优化排在后面。
 >
-> <b>代价与约束：</b>估算结果只是量级参考；上线前必须用真实流量分布压测校准（第 1.8 节）。
+> **代价与约束**：估算结果只是量级参考；上线前必须用真实流量分布压测校准（第 1.8 节）。
 >
-> <b>下一步：</b>第 14 章汇总公式、术语和参考资料，方便日常速查。
+> **下一步**：第 14 章汇总公式、术语和参考资料，方便日常速查。
 
 📎 延伸阅读：把本章的容量规划落到具体模型上，单机到弹性上线的全流程见 [LLM-51｜系统｜自部署推理实战：DeepSeek-V4-Flash 从单机到弹性上线](./51-deepseek-v4-flash-deploy.md)；万亿参数级模型的两个显存池、多节点并行与 PD 分离见 [LLM-52｜系统｜一线大模型部署：Kimi K3 从选型算账到多节点上线](./52-kimi-k3-deploy.md)。
 
@@ -1653,7 +1653,7 @@ goodput 先声明 TTFT、TPOT 阈值，再数单位时间内同时达标的成�
 
 第一周读 [LLM-01｜地基｜LLM 基础：从 token 到 Agent 的学习主线](./01-foundations.md) 的表示、模型结构与推理部分，建实验仓库，写一个带 causal mask 的 attention 和 logits 对照测试；第二周补 KV Cache，提交第一版资源估算[路线原文]。
 
-> 💡 <b>边界：</b>每周 8–10 小时和 18–24 周是规划基准，实际排期按自己的可用时间调整。环境搭建超过一周就缩小模型和部署范围，基线跑不稳时暂停新增优化，没有多卡时先做单机和平台部分并标明“多卡实测待完成”，每两周按交付物复盘一次[路线原文]。课程大纲、引擎参数和价格以实验当时的官方页面为准，路线不设脱离硬件和负载的统一加速倍数。
+> 💡 **边界**：每周 8–10 小时和 18–24 周是规划基准，实际排期按自己的可用时间调整。环境搭建超过一周就缩小模型和部署范围，基线跑不稳时暂停新增优化，没有多卡时先做单机和平台部分并标明“多卡实测待完成”，每两周按交付物复盘一次[路线原文]。课程大纲、引擎参数和价格以实验当时的官方页面为准，路线不设脱离硬件和负载的统一加速倍数。
 
 #### 14.3 公式速查
 
@@ -1669,7 +1669,7 @@ goodput 先声明 TTFT、TPOT 阈值，再数单位时间内同时达标的成�
 | PP 气泡 | `(P−1) / (M+P−1)` | 4.4 |
 | 投机解码期望产出 | `E[a] = (1−β^{K+1}) / (1−β)` | 5.4 |
 | 投机解码加速比 | `E[a] / (K·c + 1)` | 5.4 |
-| Little 定律 | `在飞请求数 = 到达率 × 平均驻留时间` | 13.4 |
+| Little 定律 | 在飞请求数 = 到达率 × 平均驻留时间 | 13.4 |
 
 #### 14.4 术语表
 
@@ -1737,9 +1737,9 @@ goodput 先声明 TTFT、TPOT 阈值，再数单位时间内同时达标的成�
 
 ### 第 15 章 2026 年更新：推理栈的默认值与硬件代际
 
-> 🎯 <b>本章回答：</b>本书写成之后，主流引擎和硬件有哪些变化会影响你的判断？
+> 🎯 **本章回答**：本书写成之后，主流引擎和硬件有哪些变化会影响你的判断？
 >
-> <b>一句话结论：</b>原理没有变，变的是默认值和数字。引擎把“调度与执行重叠”“新执行路径”都设成了默认；硬件上单卡 HBM 普遍到了 288 GB，Rubin 的带宽是 B200 的 2.75 倍。拿旧数字做容量规划之前，先按本章核对一遍。
+> **一句话结论**：原理没有变，变的是默认值和数字。引擎把“调度与执行重叠”“新执行路径”都设成了默认；硬件上单卡 HBM 普遍到了 288 GB，Rubin 的带宽是 B200 的 2.75 倍。拿旧数字做容量规划之前，先按本章核对一遍。
 
 #### 15.1 引擎：哪些默认值变了
 
@@ -1777,7 +1777,7 @@ Decode 受带宽限制，所以带宽每代涨多少，决定了单卡 TPOT 能�
 | **B300 / GB300** | 最高 288 GB HBM3e | 官方未单列 | GB300 NVL72 整柜 72 卡、共 20 TB HBM、576 TB/s，NVLink 130 TB/s[[GB300 NVL72]](https://www.nvidia.com/en-us/data-center/gb300-nvl72/) |
 | **Rubin** | 288 GB HBM4 | 22 TB/s | NVFP4 推理 50 PFLOPS[[HGX]](https://www.nvidia.com/en-us/data-center/hgx/) |
 | **AMD MI355X** | 288 GB HBM3E | 8 TB/s | MXFP4 10.1 PFLOPS[[AMD MI355X]](https://www.amd.com/en/products/accelerators/instinct/mi350/mi355x.html) |
-| <b>Google TPU7x（Ironwood）</b> | 192 GiB | 7.38 TB/s | 2026-03 正式可用，每个 pod 9,216 芯片[[TPU7x]](https://docs.cloud.google.com/tpu/docs/tpu7x) |
+| **Google TPU7x（Ironwood）** | 192 GiB | 7.38 TB/s | 2026-03 正式可用，每个 pod 9,216 芯片[[TPU7x]](https://docs.cloud.google.com/tpu/docs/tpu7x) |
 
 用第 1 章的方法估算：同一个模型从 H100 换到 Rubin，权重读取的理论下限按带宽比缩短约 22 / 3.35 ≈ 6.6 倍（量级示意，实际还要看 kernel 能否贴近带宽上限）。
 
@@ -1791,19 +1791,19 @@ FP8 KV 仍是最通用的选择。Blackwell 上已经出现默认使用 NVFP4 �
 
 > 🔁 **回到主线**
 >
-> <b>松动的瓶颈：</b>硬件抬高了带宽和容量上限，引擎把 CPU 调度开销藏到 GPU 执行后面。
+> **松动的瓶颈**：硬件抬高了带宽和容量上限，引擎把 CPU 调度开销藏到 GPU 执行后面。
 >
-> <b>作用于 Goodput/\$：</b>分子靠更低的 TPOT 和更大的并发提升；分母取决于新硬件的单价，需要用第 13 章的方法重新算。
+> **作用于 Goodput/\$**：分子靠更低的 TPOT 和更大的并发提升；分母取决于新硬件的单价，需要用第 13 章的方法重新算。
 >
-> <b>代价与约束：</b>默认值变化会让旧的压测结论失效；升级引擎版本后，要按 1.8 节的口径重新压测。
+> **代价与约束**：默认值变化会让旧的压测结论失效；升级引擎版本后，要按 1.8 节的口径重新压测。
 >
-> <b>下一步：</b>本章内容截至 2026-10-11，版本还会继续变，动手前以各项目的 release notes 为准。
+> **下一步**：本章内容截至 2026-10-11，版本还会继续变，动手前以各项目的 release notes 为准。
 
 ### 第 16 章 万亿参数 MoE 推理与 KV 分层：引擎选型、融合算子与跨实例复用
 
-> 🎯 <b>本章回答：</b>面对 DeepSeek-V4-Pro、Kimi-K3 这类万亿参数 MoE，推理栈要先解决哪几类压力？KV Cache 又该怎样分层、怎样跨实例复用？
+> 🎯 **本章回答**：面对 DeepSeek-V4-Pro、Kimi-K3 这类万亿参数 MoE，推理栈要先解决哪几类压力？KV Cache 又该怎样分层、怎样跨实例复用？
 >
-> <b>一句话结论：</b>万亿 MoE 依次卡在三处：权重放不下、EP all-to-all 跨节点变慢、长上下文 KV 撑爆显存。对策也分三层：引擎选以分页 KV 为底座、调度开销已藏到 GPU 后面的实现；算子层把通信藏进计算；KV 按 HBM、CPU、存储、跨实例池逐层扩展，每多开一层都要先算清命中率和带宽。
+> **一句话结论**：万亿 MoE 依次卡在三处：权重放不下、EP all-to-all 跨节点变慢、长上下文 KV 撑爆显存。对策也分三层：引擎选以分页 KV 为底座、调度开销已藏到 GPU 后面的实现；算子层把通信藏进计算；KV 按 HBM、CPU、存储、跨实例池逐层扩展，每多开一层都要先算清命中率和带宽。
 
 #### 16.1 万亿 MoE 的三类压力：显存、EP 通信、长上下文
 
@@ -1879,19 +1879,19 @@ vLLM v0.22 的分层卸载给了一组可以对照的官方数字（Qwen3.6-35B-
 
 > 🔁 **回到主线**
 >
-> <b>松动的瓶颈：</b>EP 通信被计算掩盖，KV 容量从单卡 HBM 扩到主机内存、存储和跨实例池。
+> **松动的瓶颈**：EP 通信被计算掩盖，KV 容量从单卡 HBM 扩到主机内存、存储和跨实例池。
 >
-> <b>作用于 Goodput/\$：</b>分子靠更高的前缀命中和更少的通信等待提升；分母要加上为卸载和池化多付的内存、存储与网络。
+> **作用于 Goodput/\$**：分子靠更高的前缀命中和更少的通信等待提升；分母要加上为卸载和池化多付的内存、存储与网络。
 >
-> <b>代价与约束：</b>层数越多，调度和一致性越复杂；每加一层都要先量命中率，再比较回载与重算的时间。
+> **代价与约束**：层数越多，调度和一致性越复杂；每加一层都要先量命中率，再比较回载与重算的时间。
 >
-> <b>下一步：</b>本章资料截至 2026-10-29，万亿 MoE 的部署配置变化快，动手前对照各模型的 cookbook 和引擎 release notes。
+> **下一步**：本章资料截至 2026-10-29，万亿 MoE 的部署配置变化快，动手前对照各模型的 cookbook 和引擎 release notes。
 
 📎 延伸阅读：KV 池跨实例复用带来的安全账另成一篇：四种攻击者位置、各自的泄露精度与防御成本轴，见 [LLM-68｜系统｜KV Cache 的信任边界：共享、分层与三种泄露面](./68-kv-cache-trust.md)；块内混淆以 0.45% 的 prefill 开销换取数据面攻击归零。
 
 ### 结语、边界声明与修订记录
 
-> 📚 <b>本文档只涵盖公开可查证的资料。</b>目标是为业界公开的最佳实践建立完整的对照系，帮助新人建立通用语汇与估算能力。
+> 📚 **本文档只涵盖公开可查证的资料**。目标是为业界公开的最佳实践建立完整的对照系，帮助新人建立通用语汇与估算能力。
 
 #### v2.0 修订说明
 
@@ -1911,10 +1911,10 @@ vLLM v0.22 的分层卸载给了一组可以对照的官方数字（Qwen3.6-35B-
 
 #### Changelog
 
-- <b>v2.4（2026-10-29）</b>：新增第 16 章「万亿参数 MoE 推理与 KV 分层」，覆盖万亿 MoE 的三类压力、vLLM 选型理由、MegaMoE 融合算子、投机解码无损性、KV 卸载边界与跨实例复用。
-- <b>v2.3（2026-10-23）</b>：14.2 节新增“按阶段交付的路线”，含阶段表、路线图、压测口径与实验记录模板；课程索引补充 MS&amp;E 319。
-- <b>v2.2（2026-10-11）</b>：按 2026-10 的版本复查全文。修正监控指标名（`vllm:kv_cache_usage_perc` 等）、TensorRT-LLM 架构（PyTorch 后端）、vLLM MRV2 代码路径、`vllm bench serve`、SMG、CUDA Graph 默认模式；加速器表补充 GB300 / Rubin / MI355X / TPU7x；新增第 15 章「2026 年更新」。
-- <b>v2.1（2026-09-30）</b>：全文精修。新增「符号约定」表；每章末尾增加「回到主线」小结（松动的瓶颈 / 作用于 Goodput/\$ / 代价 / 下一步）；新增 7.5 请求路径时序图、7.6 扩展点表、10.5 TPOT 排障实战、11.4 按 token 准入与限流、12.3 定价结构与成本结构对照；扩写 11.1、11.2；重绘网络地图，GPU 用途饼图改为三栏卡片。
+- **v2.4（2026-10-29）**：新增第 16 章「万亿参数 MoE 推理与 KV 分层」，覆盖万亿 MoE 的三类压力、vLLM 选型理由、MegaMoE 融合算子、投机解码无损性、KV 卸载边界与跨实例复用。
+- **v2.3（2026-10-23）**：14.2 节新增“按阶段交付的路线”，含阶段表、路线图、压测口径与实验记录模板；课程索引补充 MS&amp;E 319。
+- **v2.2（2026-10-11）**：按 2026-10 的版本复查全文。修正监控指标名（`vllm:kv_cache_usage_perc` 等）、TensorRT-LLM 架构（PyTorch 后端）、vLLM MRV2 代码路径、`vllm bench serve`、SMG、CUDA Graph 默认模式；加速器表补充 GB300 / Rubin / MI355X / TPU7x；新增第 15 章「2026 年更新」。
+- **v2.1（2026-09-30）**：全文精修。新增「符号约定」表；每章末尾增加「回到主线」小结（松动的瓶颈 / 作用于 Goodput/\$ / 代价 / 下一步）；新增 7.5 请求路径时序图、7.6 扩展点表、10.5 TPOT 排障实战、11.4 按 token 准入与限流、12.3 定价结构与成本结构对照；扩写 11.1、11.2；重绘网络地图，GPU 用途饼图改为三栏卡片。
 - v2.0（2026-09-30）：明确主线并按八篇重组；合并深读附录；修正关键数字；新增主线图、Roofline 图、KV 分层图、PD 分离架构图、调度重叠图等示意图；每章增加「本章回答」与可复算推导。
 - v1.0（2026-08-21）：初版，覆盖 13 章骨架，补充 40+ 论文与 15+ 开源项目引用。
 - 后续计划：FP8/FP4 实测数据、多模态推理（ViT 编码器、语音、扩散模型）专章、Agent 推理（长上下文多轮、工具调用）专章。

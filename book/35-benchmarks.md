@@ -6,7 +6,7 @@
 >
 > **代码**：配套练习在 llm-book 仓库的 `35-benchmarks/`，2 个练习对应第 8 章（题量决定的分辨率、按题组聚类的标准误、读榜时的显著性）。只用 Go 标准库，进目录跑 `go test -race ./...` 就能验证；每个练习加 `-broken` 运行能看到有问题的早期写法，练习 README 末尾附参考答案。
 
-## 导读 · 先给结论
+## 导读：先给结论
 
 - **榜单第一不等于适合你**。GPT-6 Astra 在 ARC-AGI-2 上得 95.0%[[1]](https://arcprize.org/results)，在 Scale 的 HLE 榜上排第一[[2]](https://labs.scale.com/leaderboard/humanitys_last_exam)，在 LMArena 文本总榜却只排第 29[[3]](https://arena.ai/leaderboard/text/overall)。前两者测解题，后者测偏好。
 - **先问口径，再看分数**。Claude Opus 5.5 的 HLE 厂商自报带工具成绩是 67.7%[[4]](https://benchmarklist.com/benchmarks/hle_tools/)，Artificial Analysis 不带工具测出 61.4%[[5]](https://artificialanalysis.ai/evaluations/humanitys-last-exam)；Claude Fable 5.1 在 Scale 的榜上只有 46.5%[[2]](https://labs.scale.com/leaderboard/humanitys_last_exam)。
@@ -18,7 +18,7 @@
 
 📎 与系列其他文档的分工：本文讲“模型级基准”（别人出题、给所有模型排名）；「LLM 应用评测与可观测」讲“应用级评测”（自己出题、决定能否上线）。Elo 公式、pass@k、二项分布误差条见「LLM 基础」第 9 章；编程 Agent 基准见「Agent 协议与工具链」第 9 章和「编程 Agent 实战」第 9 章；GUI Agent 基准见「Computer use 与浏览器 Agent」第 6–7 章；Embedding 榜单见「Embedding 与向量检索」第 2 章。
 
-## 第 1 章 · 基准的生命周期：题目为什么越来越快被“做穿”
+## 第 1 章 基准的生命周期：题目为什么越来越快被“做穿”
 
 基准通常经历四个阶段：发布时难度选在前沿模型做不出的位置；一两年的区分期；头部挤在一起的饱和期；最后进入“噪声区”（常被称为噪声天花板）：剩余失分里相当一部分可能来自题目或标签争议，再涨几分说明不了多少能力。读分数前先判断它处在哪个阶段。
 
@@ -51,7 +51,7 @@ HLE 作者的审计显示，公开集上专家意见不一致的比例为 15.4%�
 
 > 💡 **常见误区**：把“92% 涨到 95%”当成能力进步（进入噪声区后，差距可能主要来自题目争议）；把 FrontierMath v1 和 v2 的分数连成一条曲线；以为“基准公开了就没意义”（公开与否不是饱和的显著因素[[16]](https://arxiv.org/abs/2602.16763)）。
 
-## 第 2 章 · 2026 年仍有区分度的通用基准地图
+## 第 2 章：2026 年仍有区分度的通用基准地图
 
 到 2026-10，还能拉开前沿模型的通用基准不多，每个都有自己的口径陷阱。
 
@@ -90,7 +90,7 @@ GDPval（OpenAI，2025-09）有 1,320 个任务、44 种职业，开源 220 题�
 
 MMLU 和 GPQA Diamond 头部都在 90% 以上，AA 指数 v4.3 已不含 GPQA[[28]](https://artificialanalysis.ai/articles/artificial-analysis-intelligence-index-v4-3)；MATH Level 5 被 Epoch 判定为接近饱和[[29]](https://epoch.ai/benchmarks/about)；τ²-bench 电信领域已到 99.1%（第 9 章）；SWE-bench Verified 在 2026-02 被 OpenAI 停止报告[[30]](https://openai.com/index/why-we-no-longer-evaluate-swe-bench-verified/)。📎 展开阅读：「编程 Agent 实战」第 9 章（9.1 节）。
 
-## 第 3 章 · 人类偏好竞技场：LMArena 怎么读
+## 第 3 章 人类偏好竞技场：LMArena 怎么读
 
 竞技场回答的是“用户在两份匿名回答之间更喜欢哪份”，不是“谁答对得更多”。它是唯一大规模反映对话体验的公开信号，读法要同时看分数、置信区间、票数和排名区间。
 
@@ -121,7 +121,7 @@ GPT-6 Astra 在 ARC-AGI-2、Scale 的 HLE 榜和 FrontierMath Tiers 1–3 v2 上
 
 > 💡 **常见误区**：只引用名次，不写分数、票数、排名区间和“初步”标记；把差十几分说成“明显更好”；用文本总榜给编程或 Agent 场景选型。
 
-## 第 4 章 · 竞技场的暗面：私测、实验版、利益冲突与谄媚
+## 第 4 章 竞技场的暗面：私测、实验版、利益冲突与谄媚
 
 竞技场的问题出在规则：“谁能测几次、能否撤回、谁掏钱”会系统性地影响排名，投票本身未必有假。下面把争议双方的证据并排列出。
 
@@ -151,7 +151,7 @@ LMSYS 在 2024-08 引入风格控制（style control）：在 Bradley–Terry �
 
 > 🔑 **本章要点**：私测和数据不对称的影响大小有争议，但存在是共识；引用竞技场成绩前确认是公开版本；默认看风格控制后的排名。
 
-## 第 5 章 · 聚合榜怎么读：AA、Epoch、LiveBench、Scale、HELM 与中文榜
+## 第 5 章 聚合榜怎么读：AA、Epoch、LiveBench、Scale、HELM 与中文榜
 
 聚合榜把多个基准合成一个总分，同时带来三个问题：权重谁定的，版本能不能比，数据新不新。同一模型在不同聚合榜上名次不同，往往只是权重和题目组合不同。
 
@@ -182,7 +182,7 @@ SuperCLUE 从数学推理、幻觉控制、科学推理、精确指令遵循、A
 
 同一个 Opus 5.5，在 AA 指数和 ECI 上第一[[28]](https://artificialanalysis.ai/articles/artificial-analysis-intelligence-index-v4-3)[[39]](https://epoch.ai/eci)，LiveBench 第二[[41]](https://livebench.ai/)，LMArena 区间第 2 到第 13[[3]](https://arena.ai/leaderboard/text/overall)。这四个名次都“对”，只是问题不同。
 
-## 第 6 章 · 数据污染与刷榜
+## 第 6 章：数据污染与刷榜
 
 数据污染（contamination）指测试题或答案进入了训练数据，模型靠记忆拿分。外部几乎无法可靠检测，实际防线是题库设计：私有、动态、留出。刷榜则更宽：任何针对榜单本身而非能力的优化，都属于古德哈特定律（指标成为目标后就不再是好指标）。
 
@@ -214,7 +214,7 @@ Scale AI 在 2024-05 按 GSM8k 的风格重新出了一套未公开的 GSM1k，�
 
 > 💡 **常见误区**：“有金丝雀串所以没污染”；“私有榜就不会被刷”（防不住针对评测框架的作弊）；“新题上没掉分说明处处干净”（只说明在这个分布上没有明显记忆）。
 
-## 第 7 章 · 自报分数与独立复测：五个口径变量
+## 第 7 章 自报分数与独立复测：五个口径变量
 
 厂商自报的分数通常没造假，只是在最有利的口径下测的。脚手架、工具、思考档位、尝试次数、评分器，任何一个不同，两个数字就不能直接比。
 
@@ -256,7 +256,7 @@ Terminal-Bench 2.1 官方榜上，Fable 5 用 Claude Code 是 83.8%、用通用�
 
 > 🔑 **本章要点**：把每个分数补全成“基准版本、子集、模型版本、思考档位、工具、脚手架、尝试次数、评分器、谁跑的、哪天跑的”，补不全的字段就是不能比的理由；厂商自报当作最有利口径下的上限；只在同榜同设置下比较。
 
-## 第 8 章 · 统计学：误差条、题量与评测成本
+## 第 8 章 统计学：误差条、题量与评测成本
 
 本章只回答读榜时最实际的两个问题：这个基准能分辨多大的差距；第三方榜单为什么总是慢、而且只跑一次。
 
@@ -291,7 +291,7 @@ Anthropic 的 Evan Miller 在 2024-11 给出五条建议[[55]](https://arxiv.org
 
 第三方榜单慢、每个配置通常只跑一次，根本原因是成本：ARC-AGI-3 上 GPT-6 Astra 跑一个配置要 17,332–49,791 美元[[7]](https://arcprize.org/blog/astra)；Terminal-Bench 2.1 跑一轮 552.67–2,059.19 美元[[49]](https://www.tbench.ai/leaderboard)；METR 测一个模型约 1,000 次运行、1–2 周[[56]](https://metr.org/time-horizons/)。所以新模型发布当天，往往只有厂商自报的数字。
 
-## 第 9 章 · Agent 与长程任务基准
+## 第 9 章：Agent 与长程任务基准
 
 📎 延伸阅读：BrowseComp 等搜索 Agent 基准怎么读，见 [LLM-38｜工程｜Deep Research 与搜索 Agent：检索、核验与评测](./38-deep-research.md)。
 
@@ -301,8 +301,8 @@ Agent 基准测的是“能不能把一件事做完”，更接近工程实际�
 
 METR 在 2025-03 提出“50% 任务完成时间跨度”：模型有 50% 成功率的任务，人类专家需要花多久。Claude 3.7 Sonnet 约 50 分钟，2019 年以来约每 7 个月翻一倍[[57]](https://arxiv.org/abs/2503.14499)。此后的修订必须知道：
 
-- <b>TH1.1（2026-01-29）</b>：任务从 170 个增到 228 个；2023 年以后的翻倍时间是 131 天，2024 年以后是 89 天[[58]](https://metr.substack.com/p/2026-1-29-time-horizon-1-1)。
-- <b>拟合修正（2026-03）</b>：修正一个正则化错误后，近期模型的 50% 时间跨度最多下降 20%；换用其他合理拟合，最多再变化 -35%。Opus 4.6 约 12 小时，压力测试下为 9 小时[[59]](https://metr.org/notes/2026-03-20-impact-of-modelling-assumptions-on-time-horizon-results/)。
+- **TH1.1（2026-01-29）**：任务从 170 个增到 228 个；2023 年以后的翻倍时间是 131 天，2024 年以后是 89 天[[58]](https://metr.substack.com/p/2026-1-29-time-horizon-1-1)。
+- **拟合修正（2026-03）**：修正一个正则化错误后，近期模型的 50% 时间跨度最多下降 20%；换用其他合理拟合，最多再变化 -35%。Opus 4.6 约 12 小时，压力测试下为 9 小时[[59]](https://metr.org/notes/2026-03-20-impact-of-modelling-assumptions-on-time-horizon-results/)。
 - **测量上限**：页面注明超过 16 小时的测量不可靠，并在 2026-09-08 停止更新[[56]](https://metr.org/time-horizons/)。
 
 FAQ 给出的 GPT-5 时间跨度约 2 小时 17 分钟；每个任务跑 6 次，并逐条检查奖励作弊[[56]](https://metr.org/time-horizons/)。
@@ -327,7 +327,7 @@ GDPval 是最接近真实交付物的 Agent 类评测，代价是依赖专家评
 
 📎 展开阅读：「Agent 协议与工具链」第 9 章（9.4 节，怎么看编程 Agent 基准）；「编程 Agent 实战」第 9 章（SWE-bench 系列在 2026 年的状态）；「Computer use 与浏览器 Agent」第 6–7 章（GUI Agent 基准地图与读法）。
 
-## 第 10 章 · 实战：从公开榜单到自有数据验证
+## 第 10 章 实战：从公开榜单到自有数据验证
 
 公开榜单只负责第一步：把几十个模型缩到 3–5 个候选。之后在自己的数据上用同一套脚手架配对比较，最后写出能被别人复核的结论。
 

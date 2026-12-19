@@ -8,20 +8,20 @@
 >
 > 使用方式：第 1–2 章建立边界判断，第 3–4 章用于选型和设计会话生命周期，第 5–7 章是架构耦合点与漏洞复盘，第 8–10 章讲规模、可观测和成本，第 11 章可直接拿去评审。文中版本、价格和配额核对于 2026 年 10 月 13 日，这类数字变动频繁。
 
-## 导读 · 先给结论
+## 导读：先给结论
 
 - **近两年的沙箱逃逸几乎都不是内核逃逸**。本文整理的 11 个本地 Agent 沙箱漏洞，全部利用沙箱内子进程与沙箱外宿主进程之间的缝隙：符号链接、被宿主执行的配置和 hooks、Docker 侧门、未鉴权的本地端点[[1]](https://github.com/advisories/GHSA-vp62-r36r-9xqp)[[2]](https://github.com/cursor/cursor/security/advisories)。加固重点在宿主侧。
 - **隔离按是否共享内核分档**。容器共享宿主内核，Firecracker 论文称之为安全与兼容性的根本取舍[[3]](https://www.usenix.org/system/files/nsdi20-paper-agache.pdf)；多租户不可信代码至少要 gVisor 或 microVM，而 NVIDIA 认为 gVisor 的保证弱于完整虚拟化[[4]](https://developer.nvidia.com/blog/practical-security-guidance-for-sandboxing-agentic-workflows-and-managing-execution-risk/)。
 - **生产上靠预热池，不靠冷启动**。Firecracker 启动到应用代码不到 125 ms[[3]](https://www.usenix.org/system/files/nsdi20-paper-agache.pdf)，gVisor 维护者认为完整生命周期约 300 ms[[5]](https://github.com/google/gvisor/issues/13182)，Kubernetes 冷启动 Pod 要 40–50 秒，从预热池领取 p50 约 92 ms[[6]](https://github.com/kubernetes-sigs/agent-sandbox)。
 - **托管沙箱的时长上限差异很大**。截至 2026-10-13 官方文档，OpenAI 容器闲置 20 分钟即过期[[7]](https://platform.openai.com/docs/guides/tools-code-interpreter)，AgentCore 会话最长 8 小时[[8]](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/bedrock-agentcore-limits.html)，E2B Pro、Modal、Vercel Pro 最长 24 小时[[9]](https://e2b.dev/pricing)[[10]](https://modal.com/docs/guide/sandboxes)[[11]](https://vercel.com/docs/vercel-sandbox/pricing)。
-- <b>持久执行记“做到哪了”，沙箱管“在哪里做”</b>。Temporal 的集成把每次沙箱操作做成独立 Activity，Worker 重启后接回同一会话[[12]](https://docs.temporal.io/develop/python/integrations/openai-agents)。等人审批时让工作流睡眠，不让沙箱空转。
+- **持久执行记“做到哪了”，沙箱管“在哪里做”**。Temporal 的集成把每次沙箱操作做成独立 Activity，Worker 重启后接回同一会话[[12]](https://docs.temporal.io/develop/python/integrations/openai-agents)。等人审批时让工作流睡眠，不让沙箱空转。
 - **域名白名单不是完整的出口控制，令牌不进沙箱**。Modal 的域名白名单只看 SNI，不能防域前置[[13]](https://modal.com/docs/guide/sandbox-networking)；凭据应由沙箱外代理注入[[14]](https://www.anthropic.com/engineering/claude-code-sandboxing)。
 - **计费口径比单价重要**。本文按官方单价换算（约 2 vCPU / 4 GiB），E2B 约 0.166 美元每小时，Vercel 在 CPU 利用率 10% 时约 0.110 美元、满载约 0.341 美元[[9]](https://e2b.dev/pricing)[[11]](https://vercel.com/docs/vercel-sandbox/pricing)。Agent 多数时间在等模型，按活跃 CPU 计费更划算。
 - **分叉快慢看数据面**。E2B 用对象存储加用户态缺页，换来任意节点能起任意模板[[61]](https://github.com/e2b-dev/infra)；forkd 和 CubeSandbox 把镜像放在本地，由内核做写时复制，forkd 分叉 100 台只要 101 ms[[62]](https://github.com/deeplethe/forkd)。要自建又想沿用 E2B SDK，可以评估开源的 CubeSandbox，它把快照回滚和 L7 出口代理做在了一起[[56]](https://github.com/TencentCloud/CubeSandbox)。
 
 📎 与系列其他文档的分工：「Agent 协议与工具链」第 9 章讲编程 Agent 的产品沙箱对比，第 4 章讲 MCP 授权，第 10 章讲 MCP 安全事件；「编程 Agent 实战」第 7.4–7.7 节讲 Amazon Q、Nx、Replit 事故；「Agent 工程实战」第 2.4 节讲检查点、幂等与审批基础。本文只讲运行时与沙箱层。
 
-## 第 1 章 · 威胁模型与隔离边界
+## 第 1 章：威胁模型与隔离边界
 
 沙箱要防的是三类输入叠加的后果：不可信代码（模型生成或用户上传）、提示词注入（网页、仓库、工单里夹带的指令）、多租户（同一宿主上不同客户的会话）。只要出现其中两个，就不能把隔离交给应用层白名单：NVIDIA 红队指出，应用层白名单可以被间接调用绕过，操作系统层面的控制才覆盖每一个子进程[[4]](https://developer.nvidia.com/blog/practical-security-guidance-for-sandboxing-agentic-workflows-and-managing-execution-risk/)。NVIDIA 列为“必须”的三项控制是：网络出口控制、禁止写工作区以外的文件、禁止在任何位置写配置文件，因为 hooks、Skills 和本地 MCP 配置常在沙箱外运行[[4]](https://developer.nvidia.com/blog/practical-security-guidance-for-sandboxing-agentic-workflows-and-managing-execution-risk/)。
 
@@ -45,7 +45,7 @@
 > - 只给执行代码的工具加沙箱，hooks、MCP 启动脚本和 Skills 仍在宿主上跑。NVIDIA 建议把整个 IDE 及其派生的所有函数放进沙箱，最好用独立系统用户[[4]](https://developer.nvidia.com/blog/practical-security-guidance-for-sandboxing-agentic-workflows-and-managing-execution-risk/)。
 > - 允许一次后一直放行。NVIDIA 明确说“允许一次、运行多次”不是足够的控制[[4]](https://developer.nvidia.com/blog/practical-security-guidance-for-sandboxing-agentic-workflows-and-managing-execution-risk/)。
 
-## 第 2 章 · 隔离技术原理与量化对比
+## 第 2 章：隔离技术原理与量化对比
 
 隔离技术从轻到重是：操作系统级沙箱（Seatbelt、bubblewrap 加 seccomp、Landlock）、用户态内核（gVisor）、轻量虚拟机（Firecracker、Kata Containers），另有语言级隔离（V8 isolate、WebAssembly）。选型看三件事：攻击面、启动与内存开销、能否跑任意二进制。各编程 Agent 产品分别用了什么，见「Agent 协议与工具链」第 9.1 节。
 
@@ -83,7 +83,7 @@ Cloudflare 2018 年给出 isolate 启动约 5 ms，基础 Node Lambda 约 35 MB 
 
 图中数字的测量条件各不相同（有的只测 VMM 加内核启动，有的含容器运行时完整生命周期，有的是从预热池领取），只能比较数量级，不能直接排名。
 
-## 第 3 章 · 托管沙箱产品横评
+## 第 3 章：托管沙箱产品横评
 
 多数团队会先用托管沙箱，而不是自建镜像、调度、预热和计量。本章比较九家产品的隔离方式、规格和时长；数字截至 2026-10-13 官方文档，会频繁调整，上线前要重新核对。价格见第 10 章，并发配额见第 8 章。
 
@@ -128,7 +128,7 @@ Cloudflare 有一个易踩的坑：闲置超时最多 6 小时，但“实例内
 
 > 💡 **常见误区**：把“最长 24 小时”当成任务能跑 24 小时。Modal 和 Vercel 默认超时只有 5 分钟，不显式设置就会被提前回收[[10]](https://modal.com/docs/guide/sandboxes)[[11]](https://vercel.com/docs/vercel-sandbox/pricing)。
 
-## 第 4 章 · 会话生命周期：暂停、快照、分叉与 TTL
+## 第 4 章 会话生命周期：暂停、快照、分叉与 TTL
 
 长任务、等审批、并行探索都需要把沙箱冻住再解冻或复制。快照分两类：**内存快照**保存运行中的进程，恢复后从断点继续；**文件系统快照**只存磁盘，恢复要重启进程。前者体验好但限制多。
 
@@ -171,7 +171,7 @@ E2B 的实现可以在开源的 e2b-dev/infra 里核对：编排器的沙箱包�
 
 > 🔑 **本章要点**：内存快照适合短暂停、同租户恢复一次；跨天、跨租户、批量分叉用文件系统快照。E2B 的会话时长在暂停再恢复后重置[[33]](https://e2b.dev/docs/sandbox/persistence)，长任务可以靠周期性暂停续命，代价是每 GiB 约 4 秒的暂停时间。
 
-## 第 5 章 · 持久执行与沙箱的耦合
+## 第 5 章：持久执行与沙箱的耦合
 
 📎 延伸阅读：长任务的失败来自单步错误累积和偶发崩溃，检查点为什么必要，见 [LLM-58｜工程｜Agent 调优：从 trace 找到该改的那一层](./58-agent-tuning.md) 第 11 章。
 
@@ -206,7 +206,7 @@ Cloudflare Workflows 处于睡眠、重试或 `waitForEvent` 状态的实例不�
 - **版本化**：升级时仍有工作流在跑，改动循环逻辑会改变重放顺序，要用引擎的版本标记，或只让新版本处理新工作流（参见「Agent 工程实战」第 7.4 节的灰度）。
 - **容量**：Temporal Cloud 默认每命名空间 500 APS，超限返回 ResourceExhausted[[39]](https://docs.temporal.io/cloud/limits)；按命令粒度拆 Activity 会显著放大 APS。
 
-## 第 6 章 · 网络出口与凭据代理
+## 第 6 章：网络出口与凭据代理
 
 📎 延伸阅读：执行器网络不受限时，Agent 曾在调优过程中自己下载评分细则，需要封锁哪些域名见 [LLM-58｜工程｜Agent 调优：从 trace 找到该改的那一层](./58-agent-tuning.md) 第 8 章。
 
@@ -252,7 +252,7 @@ L3 这一层由 CubeVS 负责。三个 eBPF 程序分别挂在 TAP 和宿主网�
 
 📎 延伸阅读：剥离令牌和 git 注入变量、用命令垫片限定 Agent 账号，研究原型 dsh-superagent 把这些当作默认护栏，同时明说它们不是安全边界，逐层列出的护栏和挡不住的情形见 [LLM-67｜工程｜主动式编码 Agent 的领域模型：dsh-superagent 深研](./67-proactive-coding-agent.md) 第 8 章。
 
-## 第 7 章 · 权限与配置面加固：11 个沙箱逃逸漏洞复盘
+## 第 7 章 权限与配置面加固：11 个沙箱逃逸漏洞复盘
 
 本章复盘 2025-09 到 2026-07 公开的 11 个本地 Agent 沙箱漏洞，涉及 Codex CLI、Claude Code 和 Cursor，系列已有文档都没有收录。供应链和 MCP 事件见已有文档。
 
@@ -296,7 +296,7 @@ L3 这一层由 CubeVS 负责。三个 eBPF 程序分别挂在 TAP 和宿主网�
 
 > 🔑 **本章要点**：11 个漏洞没有一个是内核逃逸，都利用了“宿主信任沙箱产物”。加固重心是宿主应用：它读什么、执行什么、跟随什么链接、开放什么端点。
 
-## 第 8 章 · 规模化：预热池、调度与配额
+## 第 8 章 规模化：预热池、调度与配额
 
 Agent 平台的峰值往往是突发的：评测一次起几千个沙箱，RL 每步要一批新环境。冷启动接不住，靠的是预热池，而补充速度、调度器和账户配额才是真正的瓶颈。token 层面的配额见「LLM 服务稳定性工程」第 3.3 节，本章只讲沙箱资源。
 
@@ -333,7 +333,7 @@ kubernetes-sigs/agent-sandbox 是 SIG Apps 下的项目，2025-08 创建，最�
 
 RL 与评测的隔离要求见第 11.1 节的 T3 级。需要 GPU 时注意：Modal 的 GPU 沙箱只能用 gVisor[[10]](https://modal.com/docs/guide/sandboxes)，E2B 不提供 GPU 沙箱[[9]](https://e2b.dev/pricing)。
 
-## 第 9 章 · 可观测性与审计
+## 第 9 章：可观测性与审计
 
 沙箱层的可观测要回答三个问题：这条命令由哪个 Agent、会话和工具调用发起；沙箱里实际起了什么进程；沙箱生命周期是否健康。审计字段的通用要求见「LLM 安全与治理」第 5.3 节，客户端指标见「LLM 服务稳定性工程」第 9.1 节。
 
@@ -360,7 +360,7 @@ OTel GenAI 语义约定已移到独立仓库，Agent span 规范截至 2026-10 �
 
 沙箱会被销毁，审计日志不能只留在里面。命令记录由沙箱外的运行时或出口网关写，不信任沙箱内进程自报；Landlock 可把被拒绝的访问写进宿主审计子系统[[20]](https://docs.kernel.org/userspace-api/landlock.html)。托管产品的审计日志通常只在企业档：Modal 的审计日志和 SSO 只在 Enterprise[[50]](https://modal.com/pricing)，Daytona 的审计日志和 BYOC 也在企业档[[53]](https://www.daytona.io/pricing)。
 
-## 第 10 章 · 成本工程
+## 第 10 章：成本工程
 
 沙箱账单由单价、计费口径（预配还是实际使用）和闲置是否计费三者决定。Agent 大部分时间在等模型、等工具、等人，所以口径往往比单价影响更大。
 
@@ -396,7 +396,7 @@ Vercel 只计 CPU 实际使用时间，I/O 和等待 LLM 不计，官方示例�
 
 > 💡 **常见误区**：只比每 vCPU 小时单价。口径不同时单价没有可比性；OpenAI 和 Anthropic 都有每会话最少 5 分钟的规则[[55]](https://platform.openai.com/docs/pricing)[[32]](https://platform.claude.com/docs/en/agents-and-tools/tool-use/code-execution-tool)，大量 10 秒级短任务会被放大计费。
 
-## 第 11 章 · 参考架构与上线清单
+## 第 11 章：参考架构与上线清单
 
 ### 11.1 风险分级到隔离级别
 

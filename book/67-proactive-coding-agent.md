@@ -4,7 +4,7 @@
 >
 > 使用方式：只想知道它先进在哪、该不该照着做的读导读、1.2 节和第 11 章；设计主动式 Agent 授权和准入的读第 2 至 4 章；做执行层、消息和持久化的读第 5 至 7 章；要上线的读第 8 和第 10 章。文中版本、价格和基准分数核对于 2026 年 11 月 2 日。
 
-## 导读 · 先给结论
+## 导读：先给结论
 
 - **它往前走的一步是自己找活，整套设计从“少占人的注意力”推出来**。常见的编码 Agent 要人指派或点名才开工[[52]](https://github.blog/news-insights/product-news/github-copilot-meet-the-new-coding-agent/)[[53]](https://code.claude.com/docs/en/github-actions)，dsh-superagent 按团队写下的规则从 Issue、CI 和群聊里自己接活。能替团队干活也就能浪费团队的注意力，所以每条消息、每个设置、每个面板元素都要证明它给的价值大于占用的注意力，否则删掉[[1]](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/6337fc823ce20251c8de8085948165c81aaa701e/docs/000-philosophy.md)。对比和学术脉络见 1.2 节。
 - **授权写进领域模型，提示词管不到**。谁能开工由 gate、准入表和 Mandate 在代码里判定，消息、评论和引用文档只是判断的输入，改不了权限[[2]](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/6337fc823ce20251c8de8085948165c81aaa701e/docs/002-authorization.md)。
@@ -18,7 +18,7 @@
 
 📎 与系列其他文档的分工：沙箱威胁模型和网络出口见 [LLM-41｜工程｜Agent 运行时与沙箱：隔离、持久执行与规模化](./41-agent-runtime-sandbox.md) 第 1 章和第 6 章；单 Agent 还是多 Agent、编排模式见 [LLM-45｜工程｜多 Agent 系统：编排、通信、归因与评测](./45-multi-agent.md) 第 2 章和第 3 章；执行环境底座见 [LLM-57｜工程｜全平台 Agent 沙盒实践：用一套 K8s 调度四种操作系统的虚拟机](./57-agent-sandbox-k8s.md) 第 1 章；外壳的 trace 和按模型调优见 [LLM-58｜工程｜Agent 调优：从 trace 找到该改的那一层](./58-agent-tuning.md) 第 3 章和第 10 章。本文把 Router 加 Worker 当作案例，只讲 dsh-superagent 自己的取舍。
 
-## 第 1 章 · 注意力是瓶颈：主动式 Agent 先定边界
+## 第 1 章 注意力是瓶颈：主动式 Agent 先定边界
 
 主动式编码 Agent 难在没人叫的时候判断该不该动。dsh-superagent 把这个判断的代价记在人的注意力上，后面所有机制都从这里推出来。
 
@@ -72,7 +72,7 @@ docs/000 的最后一节是写给部署者的。Agent 用团队每天看到的�
 
 > 🔑 **本章要点**：dsh-superagent 的主动体现在自己读消息、自己研判，开不开工、说不说话都卡得很紧。没有成文规则的活一律不接，有规则的活默认也只记录它本来会接，不真正开工。
 
-## 第 2 章 · 领域模型：概念少，规则写在概念上
+## 第 2 章 领域模型：概念少，规则写在概念上
 
 dsh-superagent 的代码、工具、面板和文档只用 docs/001 定义的一组术语。每个业务需求要么成为某个概念的属性，要么写成提示词，不新增概念[[16]](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/6337fc823ce20251c8de8085948165c81aaa701e/docs/001-domain.md)。
 
@@ -106,17 +106,17 @@ docs/001 有一句很硬的话：人不是领域概念。Trigger 只带 Source �
 docs/001 末尾列了 12 个被否决的概念和理由，这张表比概念表更有参考价值[[18]](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/6337fc823ce20251c8de8085948165c81aaa701e/docs/001-domain.md#L45-L60)。挑几条和常见做法冲突最明显的：
 
 - **每个 Thread 至多一张活跃 Ticket**。被否决，一个 Thread 可以承载几件独立的事，去重交给研判阶段看 Ticket 列表。
-- <b>“追加到 Ticket”这种 Decision</b>。被否决，追加就是 Subscription 扇出，不需要 Eval。
+- **“追加到 Ticket”这种 Decision**。被否决，追加就是 Subscription 扇出，不需要 Eval。
 - **Eval 自己调度延时 Trigger**。被否决，需要等待的条件是一个普通 Source，Eval 从不反向依赖 Source。“无人认领超过 N 小时”应该写成一个会自己回头检查的 Source。
 - **Policy 变化时取消运行中的 Ticket**。被否决，取消会留下半截工作；改为记录变化并通知受影响的 Ticket。
-- <b>Executor 声明“有人让我停”</b>。被否决，结束的强度只由 Eval 判。
-- <b>从汇报的自由文本推断“在等人”</b>。被否决，分类需要结构化事实，Executor 通过结构化字段提问。
+- **Executor 声明“有人让我停”**。被否决，结束的强度只由 Eval 判。
+- **从汇报的自由文本推断“在等人”**。被否决，分类需要结构化事实，Executor 通过结构化字段提问。
 
 这几条的共同点是不让模型的自由文本改变状态机。停不停、等不等人、算不算新活，都落在结构化字段或独立的判定环节上。
 
 > 🔑 **本章要点**：业务需求要么成为已有概念的属性，要么写成提示词。等待做成 Source，追加做成订阅，身份映射写成技能，停不停、等不等人只看结构化字段。概念表短，状态机才查得清。
 
-## 第 3 章 · 授权分两条路：开新活走 Eval，接着干走订阅
+## 第 3 章 授权分两条路：开新活走 Eval，接着干走订阅
 
 宿主在代码里执行允许名单、规则和 Mandate，消息内容只是判断的输入。一条 Trigger 要么进 Eval 决定是否开新活，要么经订阅送到已有 Ticket，两条路的权限来源不同[[2]](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/6337fc823ce20251c8de8085948165c81aaa701e/docs/002-authorization.md)。
 
@@ -162,7 +162,7 @@ Policy 版本是规则、accept mode 和各 Source 的 Policy 一起算出的哈
 
 > 💡 **常见误区**：Policy 收紧就立刻杀掉在跑的 Ticket。dsh-superagent 把取消列为被否决概念，改为通知加恢复前校验。半截工作留在仓库里的代价，往往比让它跑完这一轮更高。
 
-## 第 4 章 · Eval 研判协议：让模型逐条交代理由
+## 第 4 章 Eval 研判协议：让模型逐条交代理由
 
 主动接单的风险集中在研判这一步。dsh-superagent 把研判写成一份带硬校验的协议：输入怎么批、模型必须交哪些字段、什么情况只记录、超时怎么办，都在代码里定死[[22]](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/6337fc823ce20251c8de8085948165c81aaa701e/src/core/evals.ts#L90-L112)。
 
@@ -205,7 +205,7 @@ unavailable 和 ignore 分得很清。提示词要求：读不到证据是工具
 
 > 💡 **常见误区**：只让模型输出“接或不接”加一段理由。没有逐规则的布尔判定和意图证据，事后既没法审计，也没法在 observe 阶段比较规则的命中率。dsh-superagent 让宿主从这些布尔值里推出命中列表，模型写的理由只作记录。
 
-## 第 5 章 · 执行层：一张 Ticket 一个 Worker，槽位先让给人
+## 第 5 章 执行层：一张 Ticket 一个 Worker，槽位先让给人
 
 Ticket 被接下后交给 Executor。dsh-superagent 的执行层只有两个文件 838 行，规则却很细：会话怎么命名、长命令怎么不堵住新消息、并发满了谁先走、重启后怎么接着干[[25]](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/6337fc823ce20251c8de8085948165c81aaa701e/docs/003-execution.md)。
 
@@ -237,7 +237,7 @@ Ticket 的阶段由它在等什么决定，按表从上往下取第一条命中�
 
 > 💡 **常见误区**：并发池一视同仁地排队。主动式 Agent 的新活来源多、量大，平等排队的结果是人追问一句要等前面几张自动 Ticket 跑完。给人的消息预留槽位、唤醒优先于启动，成本只是偶尔多跑一个 Worker。
 
-## 第 6 章 · 消息预算：每条消息都有用途和上限
+## 第 6 章 消息预算：每条消息都有用途和上限
 
 第 1 章的原则在消息上落得最实。dsh-superagent 不允许 Agent 随便往会话里写字，每条外发消息必须声明用途，用途决定发到哪、什么时候能发，长度由宿主计数，超了直接拒绝[[30]](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/6337fc823ce20251c8de8085948165c81aaa701e/src/core/replies.ts#L10-L47)。
 
@@ -265,7 +265,7 @@ text.ts 用 Intl.Segmenter 按词切分中英文混排文本，只数类词片�
 
 > 💡 **常见误区**：靠提示词里的“请简洁”控制消息长度。模型在长任务尾声很容易写出一大段总结。dsh-superagent 在发件箱入口计数并抛错，错误信息本身就是给模型的改写指令，比提示词可靠得多。
 
-## 第 7 章 · 持久化：一个 SQLite 文件扛住全部一致性
+## 第 7 章 持久化：一个 SQLite 文件扛住全部一致性
 
 主动式 Agent 最怕两件事：重启后把发过的评论再发一遍，或者状态写了一半、副作用已经出去了。dsh-superagent 用一个 SQLite 文件、一个写入口和一张副作用表解决这两件事，没有引入消息队列或外部数据库[[32]](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/6337fc823ce20251c8de8085948165c81aaa701e/docs/007-architecture.md#L450-L486)。
 
@@ -310,7 +310,7 @@ Outbox 在 Effects 之上管消息回执。send 在一个事务里写回执并�
 
 > 💡 **常见误区**：在事务里直接调外部 API，或者提交后用内存回调发消息。前者回滚时外部动作收不回来，后者进程崩溃时消息就丢了。副作用先作为一行数据和状态一起提交，再由独立循环投递，配合确定性 id 去重，重启时既不丢也不重。
 
-## 第 8 章 · 运行时与安全：护栏是默认值，隔离另想办法
+## 第 8 章 运行时与安全：护栏是默认值，隔离另想办法
 
 dsh-superagent 对自己的安全边界说得很坦白：命令包装和目录只是默认值，不构成安全边界[[8]](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/6337fc823ce20251c8de8085948165c81aaa701e/docs/003-execution.md#L76-L80)。本章把它实际做了的护栏列清楚，再说清它没做什么。
 
@@ -351,7 +351,7 @@ gh、git、lark-cli 三个命令通过状态目录下的垫片目录解析。gh 
 
 > 💡 **常见误区**：看到禁用命令名单和专用账号 CLI，就以为 Agent 被关进了沙箱。dsh-superagent 的文档两处明说不是安全边界。生产部署至少要换成专用系统账号，更稳妥的做法是放进 [LLM-41｜工程｜Agent 运行时与沙箱：隔离、持久执行与规模化](./41-agent-runtime-sandbox.md) 讲的隔离环境里。
 
-## 第 9 章 · 提示词即配置：团队写段落，宿主管装配
+## 第 9 章 提示词即配置：团队写段落，宿主管装配
 
 dsh-superagent 把团队的行为偏好放进提示词，把权限放进代码。提示词有版本、有装配顺序、有优先级，改提示词改不动 gate、Mandate 和工具校验[[17]](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/6337fc823ce20251c8de8085948165c81aaa701e/docs/004-prompts.md)。
 
@@ -389,7 +389,7 @@ Worker 另外读 Harness 的编码提示词和仓库的 AGENTS.md，主 Session 
 
 > 💡 **常见误区**：在提示词里写“只有维护者能让你开工”。这类规则模型可以被说服绕过。dsh-superagent 把它放在优先级第 1 级，由 gate 和工具校验执行，提示词里只写团队偏好。
 
-## 第 10 章 · 面板与运维：只显示需要人的东西
+## 第 10 章 面板与运维：只显示需要人的东西
 
 面板和运维脚本是注意力原则的最后一环。面板先回答“现在有没有事要我管”，运维脚本用退出码区分“重启能修”和“重启修不了”[[47]](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/6337fc823ce20251c8de8085948165c81aaa701e/docs/005-panel.md)。
 
@@ -423,7 +423,7 @@ start 在 tmux 里拉起专用 profile，至多等一分钟到就绪或报出缺
 
 对一个大部分工程由编码 Agent 完成的项目，这些测试把第 1 章的“文档按顺序读”和第 9 章的提示词约束变成了回归检查。测试和源码行数接近一比一，也说明这套写法的维护成本主要花在守卫上。
 
-## 第 11 章 · 怎么选与上线清单
+## 第 11 章：怎么选与上线清单
 
 dsh-superagent 是研究原型，不建议直接拿去生产。它的价值在于把主动式编码 Agent 的一组难题写成了可核对的规则，团队可以按需抄走其中几块[[48]](https://github.com/deepseek-ai/dsh-superagent-prototype)。
 

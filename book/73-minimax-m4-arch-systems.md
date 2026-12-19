@@ -4,7 +4,7 @@
 >
 > **阅读地图**：做推理引擎与 KV 存储的读第 2、3、4 章；做大规模多模态预训练与低精度优化的读第 1、5 章；做后训练算法与 Agent RL 平台的读第 6、7 章；想横向判断与 DeepSeek-V4、Kimi K3、Evolving Infra 的工程差异与开源现状的直接看第 8 章与诚实清单。文中性能数字均标注作者实测口径，截至 2026-12-12，MiniMax-M4 仅开放技术报告与 MSA2/MFlashKV 内核仓库，模型权重尚未发布，vLLM、SGLang、llama.cpp 上游亦无合并的模型实现，本文不编造任何未验证的部署命令。
 
-## 导读 · 先给结论
+## 导读：先给结论
 
 - **架构改动由硬件约束倒推，每层设计都为下一层消掉瓶颈**。面对异构加速器 HBM 容量偏小、单卡算力偏弱和多集群算力分散三道约束，MiniMax-M4 把注意力 KV 压到每 token 17.0 KiB、按 4 KiB NVMe 页对齐、用功耗感知调优对抗持续预填充降频，再把 RL 拆到多集群训练 28 个专家后收束，四层环环相扣[[1]](https://arxiv.org/abs/2612.11484)。
 - **MSA2 用 128:1 共享 KV 与无旋转 Value，让 16-token 块刚好等于 4 KiB SSD 页**。128 个查询头共享 1 个 KV 头，256 维压缩向量中 64 维做 RoPE、192 维直接作无旋转 Value，避开 DeepSeek-V4 VO-RoPE 在 BF16/FP8 下的逆旋转舍入误差；每块 16 个 token 在 FP8 下占 4,096 字节，与 NVMe 页 1:1 对齐实现零读放大，SM100 内核较 MSA 在 FP8 解码提速 8.00×、BF16 前向提速 3.98×[[1]](https://arxiv.org/abs/2612.11484)[[2]](https://github.com/MiniMax-AI/MSA)。
@@ -16,7 +16,7 @@
 
 📎 与系列其他文档的分工：长上下文注意力基础（MHA/GQA/MLA、DSA、CSA/HCA）见 [LLM-31｜地基｜长上下文与注意力：从 MHA 到稀疏与线性注意力](./31-attention-long-context.md)；MoE 路由与专家并行基础见 [LLM-33｜地基｜MoE 混合专家：路由、负载均衡、训练与推理](./33-moe.md)；KV Cache 外置分层与复用总览见 [LLM-70｜系统｜KV Cache 装不进显存：分层、复用、压缩与外置系统的工程账](./70-kv-cache-offload.md)；Agent 负载下的 PD 分离与 Evolving Infra 见 [LLM-71｜系统｜当 Agent 流量吃掉推理：PD 分离的三件套与 8 种方案的分野](./71-agent-pd-disagg.md)；异步 RL 训练系统总览见 [LLM-55｜系统｜RL 训练系统：rollout 与训练分离、异步与 Agent 环境](./55-rl-systems.md)；工业技术报告索引见 [LLM-15｜索引｜LLM 必读论文清单与速查卡](./15-papers.md)。本篇只解剖 MiniMax-M4 引入的新架构与系统机制。
 
-## 第 1 章 · 模型几何与系统协同总账：算力受限如何倒逼四层重设计
+## 第 1 章 模型几何与系统协同总账：算力受限如何倒逼四层重设计
 
 传统旗舰模型演进默认有一池同构、HBM 宽裕的顶配 GPU，算法团队先定参数量和注意力结构，基础设施团队再想办法塞进集群。MiniMax-M4 的出发点恰好相反：可用算力分散在多型号加速器（包含昇腾 950DT 这类 HBM 容量与带宽只有 NVIDIA GB300 的 0.50×、FP4 峰值算力只有 0.13× 的国产超节点）以及多个地理分散的训练集群上。要把总参数推到 2.74T、上下文拉到 1M 且维持原生多模态与长程 Agent 能力，每一层模型几何都必须替下一层系统减负。
 
@@ -49,7 +49,7 @@ MiniMax-M4 的主干是一个 68 层原生多模态 MoE Transformer，关键参�
 
 > 🧭 **回到主线**：硬件约束决定了 MiniMax-M4 必须先解决百万上下文的 KV 体积与块对齐问题——下一章拆解 MSA2 怎样把 128 个查询头压缩成每块 4 KiB 的稀疏 KV，并靠双层前瞻为 SSD 卸载腾出隐藏窗口。
 
-## 第 2 章 · MSA2 稀疏注意力：128:1 共享 KV、无旋转 Value 与 4 KiB 块对齐
+## 第 2 章 MSA2 稀疏注意力：128:1 共享 KV、无旋转 Value 与 4 KiB 块对齐
 
 长上下文稀疏注意力在 2025–2026 年迅速分化：DeepSeek-V3.2 引入 DSA，DeepSeek-V4 演进为 CSA/HCA（带 VO-RoPE），MiniMax-M1 用闪电线性注意力。到了 MiniMax-M4，团队推出 **MSA2（MiniMax Sparse Attention 2）**，核心目标很具体：把单 token KV 体积压到足够小、把稀疏选择粒度对齐到 4 KiB 存储页、同时把索引计算和 KV 读取藏进前两层的计算中[[1]](https://arxiv.org/abs/2612.11484)[[2]](https://github.com/MiniMax-AI/MSA)。
 
@@ -102,7 +102,7 @@ MSA2 在每一层配置 $`H_q = 128`$ 个查询头，但全部共享 **1 个 KV 
 
 > 🧭 **回到主线**：MSA2 把单块 KV 精确锁成 4 KiB 并提前 2 层给出块号，但若仍走操作系统文件系统和 CPU 线程去读 SSD，延迟抖动立刻会打穿 2 层前瞻窗口——下一章看 MFlashKV 如何把控制面彻底交到加速器自己手里。
 
-## 第 3 章 · MFlashKV：加速器直驱的 4 KiB NVMe SSD KV 存储
+## 第 3 章 MFlashKV：加速器直驱的 4 KiB NVMe SSD KV 存储
 
 在 [LLM-70](./70-kv-cache-offload.md) 里我们梳理过 LMCache、HiCache、Mooncake 等分层卸载系统，它们大多围绕「GPU HBM ↔ host DRAM ↔ RDMA/分布式缓存 ↔ SSD」展开，I/O 调度仍绕不开主机 CPU 线程或文件系统的页缓存。MiniMax-M4 同期以 MIT 协议开源的 **MFlashKV** 选了一条更彻底的底层路径：直接把 NVMe SSD 的 I/O 队列对暴露给 GPU warp 或昇腾 AIV，让加速器核函数在原生流上读写 4 KiB 裸块[[1]](https://arxiv.org/abs/2612.11484)[[3]](https://github.com/MiniMax-AI/MFlashKV)。
 
@@ -135,7 +135,7 @@ MFlashKV 的核心由主机侧内核模块与加速器侧发起端两部分构�
 
 > 🧭 **回到主线**：MFlashKV 解决了 1M 上下文「装不下」的问题，但把 2.74T 模型部署到异构超节点和高密度 GPU 集群时，吞吐和延迟还会撞上另外两堵墙：MoE 并行拐点与芯片 TDP 功耗墙——下一章算清这两笔账。
 
-## 第 4 章 · 异构推理、AFD 与功耗墙编程：当 Roofline 不再由峰值算力决定
+## 第 4 章 异构推理、AFD 与功耗墙编程：当 Roofline 不再由峰值算力决定
 
 过去做推理优化，大家习惯把 Roofline 简化成「HBM 带宽屋顶 + 峰值算力屋顶」。MiniMax-M4 报告 §3.3 给出的生产实测打破了这个惯性：在昇腾 950DT 这类异构超节点上要靠 Attention-FFN 分离（AFD）与精准 EP 配比卡进算力通信交点；在持续预填充负载上，芯片先撞上的不是理论算力上限，而是 **TDP 功耗墙引发的跨算子频率拖累**[[1]](https://arxiv.org/abs/2612.11484)。
 
@@ -184,7 +184,7 @@ P_{\text{dyn}} \propto f^{\kappa} \quad (\kappa > 2), \qquad E_{\text{op}} \prop
 
 > 🧭 **回到主线**：推理侧靠 MSA2、MFlashKV、AFD 与功耗墙协同跑通了 2.74T/1M 的在线服务，但模型本身要在 1M 多模态与低精度下稳定收敛、且训练与推理精度口径不撕裂，还要看训练侧的架构与优化器设计——下一章进入多模态 MoE、10 步 Muon 与全链路 QAT。
 
-## 第 5 章 · 多模态 MoE 均衡、10 步 Muon 与全链路低精度训练
+## 第 5 章：多模态 MoE 均衡、10 步 Muon 与全链路低精度训练
 
 把 2.74T 参数、384 路由专家、631M ViT-H 视觉前端和 1M 上下文塞进同一条训练流水线，三个老问题会同时爆发：图像 patch 扎堆挤爆少数专家、Muon 在部分早晚层奇异值衰减导致更新幅值掉档、以及训练用 BF16 推理换 FP4 带来的长程 RL 精度失配。MiniMax-M4 在报告 §2.2–§2.4 及 §4–§5 中对架构、优化器和量化策略逐一给出定向解法[[1]](https://arxiv.org/abs/2612.11484)。
 
@@ -197,7 +197,7 @@ P_{\text{dyn}} \propto f^{\kappa} \quad (\kappa > 2), \qquad E_{\text{op}} \prop
 MiniMax-M4 采取**模态分离负载均衡**：
 
 - **文本 token**：保留无辅助损失的偏置路由（bias routing），搭配有界带符号不均衡计数器（bounded signed imbalance counter）平滑调整路由偏置，严格保持因果性；
-- **视觉 token**：改用**块级 Expert-Choice（block-wise Expert-Choice）**路由——在每个视觉块 $`B`$ 内由每个专家反选得分最高的视觉 token，单专家容量上限按块大小设为：
+- **视觉 token**：改用**块级 Expert-Choice（block-wise Expert-Choice）** 路由——在每个视觉块 $`B`$ 内由每个专家反选得分最高的视觉 token，单专家容量上限按块大小设为：
 
 ```math
 c_B = \min\left(\left\lceil \frac{k |B|}{E} \right\rceil,\; |B|\right)
@@ -231,7 +231,7 @@ X_k = a_k X_{k-1} + b_k (X_{k-1} X_{k-1}^{\top}) X_{k-1} + c_k (X_{k-1} X_{k-1}^
 
 > 🧭 **回到主线**：底座能力与 1M 低精度训练推理口径对齐之后，真正拉开复杂编程、科学计算与真实电脑操控差距的是投入 21% 预训练算力的后训练阶段——下一章看 MiniMax-M4 如何用 28 个专家与多教师在线蒸馏突破单集群 RL 上限。
 
-## 第 6 章 · 先扩后收的后训练：MSynth、28 专家 RL 与多教师在线蒸馏（MOPD）
+## 第 6 章 先扩后收的后训练：MSynth、28 专家 RL 与多教师在线蒸馏（MOPD）
 
 多领域 Agent RL 有一个公认的工程死结：把代码、芯片设计、金融建模、GUI 操控、科学研究全部塞进同一个巨型集群联合训练，不仅不同任务的沙箱耗时相差百倍、奖励尺度互相打架，而且跨地域多集群也无法跑同步梯度聚合。MiniMax-M4 的答案是 **Scale-Out-Then-Scale-In（先扩后收）**：先把算力摊开到多个集群，联合领域专家并行练出 **28 个领域 RL 专家**，再通过 **MOPD（Multi-Teacher On-Policy Distillation，多教师在线策略蒸馏）** 收束回单一旗舰模型[[1]](https://arxiv.org/abs/2612.11484)。
 
@@ -265,7 +265,7 @@ MOPD 给出三项极干净的工程与数学突破：
 
 > 🧭 **回到主线**：28 个专家轮流充当教师、百万上下文多模态长尾轨迹并行 rollout，没有一套专门面向万亿 MoE 的弹性 RL 引擎根本跑不起来——下一章看 Forge V2.0 与 AFlow 怎样把这套后训练算法变成工程现实。
 
-## 第 7 章 · Forge V2.0 与 AFlow：面向万亿多模态 RL 的弹性底座
+## 第 7 章 Forge V2.0 与 AFlow：面向万亿多模态 RL 的弹性底座
 
 在 [LLM-55](./55-rl-systems.md) 里，我们已经分析过第一代解耦式 RL 系统（如 verl、AReaL、初代 Forge）如何拆开 rollout 与训练。到了 2.74T 参数、原生多模态、28 个教师频繁切换的规模下，静态划分 P/D 配比、整模型重加载专家权重、以及超长尾 Agent 轨迹的过期度都会把集群利用率打穿。报告 §6.4 披露的 **Forge V2.0** 连同外部代理网关 **AFlow** 针对这四个瓶颈逐一重写[[1]](https://arxiv.org/abs/2612.11484)。
 
@@ -296,7 +296,7 @@ Forge V2.0 抓住一个关键结构事实：**全部 28 个领域专家均从同
 
 > 🧭 **回到主线**：拆完四层架构、推理、训练与 RL 底座后，最后一步是把 MiniMax-M4 放回 2026 年末的工业全景里对照坐标，分清哪些已经开源可直接复用、哪些受限于未发权重尚待验证。
 
-## 第 8 章 · 与业界同期方案对照及开源落地边界
+## 第 8 章：与业界同期方案对照及开源落地边界
 
 把 MiniMax-M4 与同期公开的旗舰模型和系统论文并排对照，能清楚看出 2026 年末大模型系统的三条分化趋势：注意力进一步向硬件页大小靠拢、KV 卸载走向加速器直连、后训练全面进入「多专家并行 RL + 在线蒸馏收束」。
 

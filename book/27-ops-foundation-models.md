@@ -4,11 +4,11 @@
 >
 > 使用方式：只想知道“要不要上”，读导读和第 11 章；做选型评审，重点读第 5–7 章和第 10 章。文中版本、许可证和基准分数核对于 2026 年 10 月 11 日；GIFT-Eval 与 fev-bench 的排名是按官方原始结果文件重算的快照，和网页上显示的值可能有小幅出入。
 
-## 导读 · 先给结论
+## 导读：先给结论
 
 - **时序预测上，基础模型的优势是真实的，但有上限**。在 GIFT-Eval 上，最好的零样本模型 TimesFM-3 的 MASE 是 0.667、CRPS 是 0.456，即归一化后的聚合比值比季节性朴素基线（=1）低约 33%（MASE）和 54%（CRPS）；这是跨任务几何平均意义上的比值，不等于每条序列的误差都降了这么多[[1]](https://huggingface.co/spaces/Salesforce/GIFT-Eval)。但排名前十的基础模型之间，CRPS 只差 0.02–0.03，换哪个差别不大[[1]](https://huggingface.co/spaces/Salesforce/GIFT-Eval)。
-- <b>“把大语言模型改造成预测器”这条路基本被证伪</b>。NeurIPS 2024 的一篇论文把 Time-LLM 等三种方法里的大语言模型去掉或换成一层注意力，效果不降反升；Time-LLM 有 6642M 参数、训练 3003 分钟，去掉大语言模型后只剩 0.245M 参数、2.17 分钟[[2]](https://arxiv.org/abs/2406.16964)。这条批评针对的是改造通用大语言模型的方法，不针对 Chronos、TimesFM 这类原生时序模型。
-- <b>异常检测上，基础模型目前约等于“一行代码”</b>。ICLR 2026 的研究发现，MOMENT、Chronos、TimesFM、Time-MoE 等在 TSB-AD-U 上与滑动窗口方差、平方差这类一行代码的基线没有显著差别[[3]](https://openreview.net/forum?id=H27kvyG4qf)。TSB-AD 的总表里排第一的是子序列 PCA（VUS-PR 0.42），TimesFM 只有 0.30[[4]](https://proceedings.neurips.cc/paper_files/paper/2024/hash/c3f3c690b7a99fba16d0efd35cb83b2c-Abstract.html)。
+- **“把大语言模型改造成预测器”这条路基本被证伪**。NeurIPS 2024 的一篇论文把 Time-LLM 等三种方法里的大语言模型去掉或换成一层注意力，效果不降反升；Time-LLM 有 6642M 参数、训练 3003 分钟，去掉大语言模型后只剩 0.245M 参数、2.17 分钟[[2]](https://arxiv.org/abs/2406.16964)。这条批评针对的是改造通用大语言模型的方法，不针对 Chronos、TimesFM 这类原生时序模型。
+- **异常检测上，基础模型目前约等于“一行代码”**。ICLR 2026 的研究发现，MOMENT、Chronos、TimesFM、Time-MoE 等在 TSB-AD-U 上与滑动窗口方差、平方差这类一行代码的基线没有显著差别[[3]](https://openreview.net/forum?id=H27kvyG4qf)。TSB-AD 的总表里排第一的是子序列 PCA（VUS-PR 0.42），TimesFM 只有 0.30[[4]](https://proceedings.neurips.cc/paper_files/paper/2024/hash/c3f3c690b7a99fba16d0efd35cb83b2c-Abstract.html)。
 - **2025–2026 年进步最大的是多变量和协变量**。Chronos-2 的组注意力、TimesFM-3 的变量注意力、Toto 的交替注意力，都是为了同时看 CPU、内存、I/O 这类联动的指标[[5]](https://arxiv.org/abs/2510.15821)[[6]](https://research.google/blog/timesfm-3-a-zero-shot-foundation-model-for-multivariate-forecasting/)[[7]](https://arxiv.org/abs/2505.14766)。这正是运维数据的形态。
 - **日志解析已经可以“LLM 加缓存”上生产**。LILAC 在 Loghub-2.0 上 FTA 达到 81.0%，比最好的基线高 69.5%，靠解析缓存把 LLM 调用次数降低了几个数量级[[8]](https://arxiv.org/abs/2310.01796)。而 HDFS 上的日志异常检测 F1 已经到 0.997，这个数据集已经饱和，看不出方法差距[[9]](https://arxiv.org/abs/2411.08561)。
 - **上线前先查许可证**。TimesFM 3.0 的权重是非商用许可，自托管不能用于商业生产，只能通过 BigQuery 商用；Moirai 全系是 CC-BY-NC-4.0[[10]](https://github.com/google-research/timesfm)[[11]](https://arxiv.org/abs/2511.11698)。Chronos、Toto、TiRex-2、Timer-S1 是 Apache-2.0[[12]](https://github.com/amazon-science/chronos-forecasting)[[13]](https://arxiv.org/abs/2605.20119)[[14]](https://huggingface.co/NX-AI/TiRex-2)[[15]](https://huggingface.co/bytedance-research/Timer-S1)。
@@ -16,7 +16,7 @@
 
 📎 与系列其他文档的分工：「LLM 在运维与容灾中的落地」讲 LLM 在事故生命周期各阶段的分工、自主等级和护栏；「AIOps Agent 落地细化」讲根因分析 Agent、运维基准（OpenRCA、ITBench、RCAEval 等）和回放评测。本文只讲另一条线：不靠对话、直接吃指标、日志、Trace 数据的专用模型，以及它们和传统算法的对比。
 
-## 第 1 章 · 运维数据有什么特别：为什么需要“非聊天”的基础模型
+## 第 1 章 运维数据有什么特别：为什么需要“非聊天”的基础模型
 
 运维数据里，指标是数值时序，日志是半结构化文本，Trace 是带时延的调用图。通用大语言模型擅长文本，不擅长长串数字：数字被切成 token 后，模型对数值大小和周期并没有天然的感知。于是 2024 年以后出现了一批直接以数值序列训练的时序基础模型，它们和聊天模型只共享“大规模预训练、零样本可用”这一点。
 
@@ -35,16 +35,16 @@
 
 > 💡 **常见误区**：把“时序基础模型”和“让 ChatGPT 看曲线”当成一回事。前者以数值序列为输入、输出分位数，可以批量跑；后者把数字当文本处理，第 6 章会看到它的证据很弱。
 
-## 第 2 章 · 时序基础模型谱系：把数字变成 token 的几种做法
+## 第 2 章 时序基础模型谱系：把数字变成 token 的几种做法
 
 第一代模型的核心分歧是“怎么把连续数值喂给 Transformer”：量化成离散词表、切成补丁（patch），或者干脆不用 Transformer。
 
 ### 2.1 四条路线
 
-- <b>量化即分词（Chronos）</b>：先对序列做缩放，再把数值量化到固定大小的词表里，然后直接用 T5 语言模型结构和交叉熵损失训练。参数从 20M 到 710M，训练语料约 89 万条单变量序列、约 840 亿个观测点，另加高斯过程合成数据（KernelSynth），Apache-2.0 许可[[20]](https://arxiv.org/abs/2403.07815)。
-- <b>补丁解码（TimesFM）</b>：仅解码器结构，把输入切成补丁，每个补丁算一个 token。论文示例里输入补丁长 32、输出补丁长 128，输出比输入长，生成长预测时步数更少。TimesFM 1.0 有 200M 参数，预训练用了约千亿个时间点，发表于 ICML 2024[[21]](https://arxiv.org/abs/2310.10688)。
-- <b>掩码编码器（Moirai）</b>：用多种补丁尺寸的投影适配不同采样频率，用任意变量注意力处理多变量，输出混合分布。预训练语料 LOTSA 有超过 270 亿个观测点、覆盖 9 个领域；S、B、L 三个尺寸分别是 14M、91M、311M，许可是 CC-BY-NC-4.0[[22]](https://arxiv.org/abs/2402.02592)。
-- <b>滞后特征（Lag-Llama）</b>：仅解码器，把滞后值当协变量，只做单变量概率预测，训练数据约 3.52 亿个数据窗口[[23]](https://arxiv.org/abs/2310.08278)。它只有约 2.45M 参数，在今天的 GIFT-Eval 上 MASE 是 1.228，比季节性朴素预测还差[[1]](https://huggingface.co/spaces/Salesforce/GIFT-Eval)。
+- **量化即分词（Chronos）**：先对序列做缩放，再把数值量化到固定大小的词表里，然后直接用 T5 语言模型结构和交叉熵损失训练。参数从 20M 到 710M，训练语料约 89 万条单变量序列、约 840 亿个观测点，另加高斯过程合成数据（KernelSynth），Apache-2.0 许可[[20]](https://arxiv.org/abs/2403.07815)。
+- **补丁解码（TimesFM）**：仅解码器结构，把输入切成补丁，每个补丁算一个 token。论文示例里输入补丁长 32、输出补丁长 128，输出比输入长，生成长预测时步数更少。TimesFM 1.0 有 200M 参数，预训练用了约千亿个时间点，发表于 ICML 2024[[21]](https://arxiv.org/abs/2310.10688)。
+- **掩码编码器（Moirai）**：用多种补丁尺寸的投影适配不同采样频率，用任意变量注意力处理多变量，输出混合分布。预训练语料 LOTSA 有超过 270 亿个观测点、覆盖 9 个领域；S、B、L 三个尺寸分别是 14M、91M、311M，许可是 CC-BY-NC-4.0[[22]](https://arxiv.org/abs/2402.02592)。
+- **滞后特征（Lag-Llama）**：仅解码器，把滞后值当协变量，只做单变量概率预测，训练数据约 3.52 亿个数据窗口[[23]](https://arxiv.org/abs/2310.08278)。它只有约 2.45M 参数，在今天的 GIFT-Eval 上 MASE 是 1.228，比季节性朴素预测还差[[1]](https://huggingface.co/spaces/Salesforce/GIFT-Eval)。
 
 ### 2.2 扩展规模的尝试
 
@@ -56,7 +56,7 @@
 
 > 🔑 **小结**：第一代模型的经验是，离散分词能跑通但慢，补丁加直接多步输出又快又准；参数做大并没有带来同比例的收益。Moirai 2.0 论文明确写到，性能“随参数增加而进入平台期，并在更长的预测范围上下降”[[11]](https://arxiv.org/abs/2511.11698)。下一章的新模型大多选择了补丁加单次解码。
 
-## 第 3 章 · 2025–2026 新一代：多变量、协变量与单次解码
+## 第 3 章 2025–2026 新一代：多变量、协变量与单次解码
 
 2025–2026 年的新模型有三个共同变化：原生支持多变量和协变量；单次解码，一次输出整个预测范围的分位数；上下文拉长到数千甚至上万个点。对运维来说第一条最重要，多指标联动和发布、节假日协变量正是容量预测的日常需求。
 
@@ -82,7 +82,7 @@ TimesFM 3.0（2026-08）有 330M 参数，在超过 1 万亿个真实加合成�
 
 ![预训练语料：从十亿到五万亿个点](assets/27-ops-foundation-models/fig-02.jpg)
 
-## 第 4 章 · 可观测性原生模型：Datadog Toto 与 BOOM 基准
+## 第 4 章 可观测性原生模型：Datadog Toto 与 BOOM 基准
 
 Datadog 的 Toto 以可观测性数据为主训练，并配套发布了可观测性基准，是最值得 SRE 关注的开源时序模型；它的结论也最需要分清哪些是厂商自报。
 
@@ -113,9 +113,9 @@ Toto 2.0（2026-04）有 4M、22M、313M、1B、2.5B 五个尺寸，基础权重
 - **BOOM 是 Datadog 自己的数据**，Toto 也是在 Datadog 的可观测性数据上训练的，两者来自同一家公司的同类指标，“主场优势”很难排除；自己复测之前，不要把 BOOM 的领先当成你的收益。
 - **Toto 2.0 暂不支持微调和外生变量**，这两项目前只有 Toto 1.0 有[[13]](https://arxiv.org/abs/2605.20119)。要把发布事件、节假日当协变量的场景，现在用 Toto 2.0 不方便。
 - **论文自己承认了经典方法的长处**：经典方法在简单信号上外推干净，在模型设定正确时预测区间会随预测范围合理变宽，遇到分布外样本时行为可预期。这三点基础模型目前还不具备[[13]](https://arxiv.org/abs/2605.20119)。
-- <b>“生产在用”没有公开证据</b>。Datadog 提出的覆盖指标、Trace、日志、拓扑和变更的“可观测性世界模型”是愿景，不是已上线的产品[[30]](https://www.datadoghq.com/blog/ai/toto-2/)；它文档里的异常监控算法仍是经典方法（见第 10 章）[[17]](https://docs.datadoghq.com/monitors/types/anomaly/)。
+- **“生产在用”没有公开证据**。Datadog 提出的覆盖指标、Trace、日志、拓扑和变更的“可观测性世界模型”是愿景，不是已上线的产品[[30]](https://www.datadoghq.com/blog/ai/toto-2/)；它文档里的异常监控算法仍是经典方法（见第 10 章）[[17]](https://docs.datadoghq.com/monitors/types/anomaly/)。
 
-## 第 5 章 · 怎么读榜：GIFT-Eval、fev-bench 与快照陷阱
+## 第 5 章 怎么读榜：GIFT-Eval、fev-bench 与快照陷阱
 
 时序基础模型的论文几乎都自称“第一”，因为榜单、版本和对比池都不同。本章用两个主流榜单的官方原始结果重算快照，结论是：前排模型之间差距很小，和经典基线差距很大。
 
@@ -165,7 +165,7 @@ fev-bench 由 AWS 的 AutoGluon 团队发布，100 个任务覆盖 7 个领域�
 
 📎 展开阅读：「LLM 应用评测与可观测」第 5 章（分数差多少才算真差：置信区间与显著性）。
 
-## 第 6 章 · 冷水篇：语言模型做时序预测真的有用吗
+## 第 6 章 冷水篇：语言模型做时序预测真的有用吗
 
 现有证据的答案分两半：把通用大语言模型改造成预测器，基本没有用；专门用时序数据预训练的模型，在概率预测上确实有效，它们和大语言模型只是共用 Transformer 结构。
 
@@ -196,11 +196,11 @@ Tan 等人的论文（NeurIPS 2024 Spotlight）对 Time-LLM、OneFitsAll（GPT4T
 经典方法指季节性朴素预测、ETS（指数平滑）和 ARIMA、STL（季节趋势分解）加稳健统计量三类，要分开看：
 
 - **季节性朴素预测必须有**。它是 GIFT-Eval、fev-bench、BOOM 共同的归一化基准，任何模型都要先证明赢过它[[18]](https://arxiv.org/abs/2410.10393)[[19]](https://arxiv.org/abs/2509.26468)[[7]](https://arxiv.org/abs/2505.14766)。
-- <b>AutoETS 和 AutoARIMA 不是可靠的“更强基线”</b>。在 fev-bench 上 AutoETS 的技能分为负[[31]](https://huggingface.co/spaces/autogluon/fev-leaderboard)，在 GIFT-Eval 上它的 CRPS 被几次发散拉到 7.489[[1]](https://huggingface.co/spaces/Salesforce/GIFT-Eval)。批量自动调参时偶尔会发散，要有兜底。
+- **AutoETS 和 AutoARIMA 不是可靠的“更强基线”**。在 fev-bench 上 AutoETS 的技能分为负[[31]](https://huggingface.co/spaces/autogluon/fev-leaderboard)，在 GIFT-Eval 上它的 CRPS 被几次发散拉到 7.489[[1]](https://huggingface.co/spaces/Salesforce/GIFT-Eval)。批量自动调参时偶尔会发散，要有兜底。
 
 > 💡 **常见误区**：看到“某某 LLM 做时序预测达到 SOTA”就去接入。先问三个问题：它是改造通用大语言模型，还是原生时序模型？去掉大语言模型的消融做了没有？比较的基线里有没有季节性朴素预测？有一个答不上来就不值得投入。
 
-## 第 7 章 · 异常检测：基准缺陷、VUS-PR 与“一行代码”
+## 第 7 章 异常检测：基准缺陷、VUS-PR 与“一行代码”
 
 异常检测是 SRE 最想交给模型、证据却最让人失望的任务：公开基准长期高估了复杂方法；换用可靠的基准和指标后，基础模型在单变量序列上大致等于一行代码，只在点异常上有些优势。
 
@@ -225,7 +225,7 @@ TSB-AD（NeurIPS 2024 数据集与基准赛道）从 40 个数据集里精选了
 两篇后续工作更进一步：
 
 - **TSB-AutoAD**（VLDB 2025）发现，超过一半的自动选模型方案在统计上不比随机选好；声称“一个模型适用所有场景”的基础模型“还没有兑现”。候选里最好的基础模型，单变量是 TimesFM，多变量是 OFA[[36]](https://www.paparrizos.org/papers/LiuVLDB25a.pdf)。
-- <b>“When Foundation Models are One-Liners”</b>（ICLR 2026）在 TSB-AD-U 的 350 条序列上用 VUS-PR 评测了 MOMENT、Chronos、TimesFM、Time-MoE 和 TSPulse，结果与滑动窗口方差、平方差这两种一行代码的基线**没有显著差别**[[3]](https://openreview.net/forum?id=H27kvyG4qf)。作者的诊断是：对这些模型来说，异常点并不总是更难预测或更难重建，所以“预测误差大就是异常”这个假设不成立[[3]](https://openreview.net/forum?id=H27kvyG4qf)。
+- **“When Foundation Models are One-Liners”**（ICLR 2026）在 TSB-AD-U 的 350 条序列上用 VUS-PR 评测了 MOMENT、Chronos、TimesFM、Time-MoE 和 TSPulse，结果与滑动窗口方差、平方差这两种一行代码的基线**没有显著差别**[[3]](https://openreview.net/forum?id=H27kvyG4qf)。作者的诊断是：对这些模型来说，异常点并不总是更难预测或更难重建，所以“预测误差大就是异常”这个假设不成立[[3]](https://openreview.net/forum?id=H27kvyG4qf)。
 
 ### 7.4 生产上的经典做法
 
@@ -237,7 +237,7 @@ TSB-AD（NeurIPS 2024 数据集与基准赛道）从 40 个数据集里精选了
 > - 单变量指标先用 STL 加稳健 z 分数（残差减中位数，再除以 MAD）；多变量、有明确联动关系的指标再考虑神经网络。
 > - 基础模型适合做点异常打分，或生成“正常区间”供下游规则使用；不要指望它替代序列异常的检测。
 
-## 第 8 章 · 日志解析：从 Drain 到“大语言模型加缓存”
+## 第 8 章 日志解析：从 Drain 到“大语言模型加缓存”
 
 日志解析是把原始日志行拆成模板和参数，是日志聚合、计数和异常检测的前提。这是大语言模型在运维数据上证据最扎实的一块：新基准上 LLM 方法明显好于传统解析器，成本问题也有了缓存和批处理这样的解法。
 
@@ -268,7 +268,7 @@ LogBatcher 论文给了一个估算：如果对 1 亿行日志逐行调用 LLM �
 
 > 💡 **常见误区**：只看 Loghub-2k 上的 GA 就下结论。GA 被高频模板主导，2k 子集又太小；评测要在 Loghub-2.0 上报告 FGA 和 FTA，或者在自己的日志上按模板抽样标注后计算[[39]](https://arxiv.org/abs/2308.10828)。
 
-## 第 9 章 · 日志异常检测与 Trace：饱和的数据集和刚起步的多模态
+## 第 9 章 日志异常检测与 Trace：饱和的数据集和刚起步的多模态
 
 日志异常检测的主要数据集已经饱和，高分说明不了生产价值。Trace 和多源遥测上，最新进展是“时序模型加视觉语言模型”回答事故问题，离可用还有距离。
 
@@ -306,13 +306,13 @@ HDFS 上除 LogBERT 外都在 0.9 以上，拉不开差距；BGL 和 Thunderbird
 
 > 🔑 **小结**：日志异常检测不缺高分方法，缺的是可信的评测。HDFS 已经饱和，比较时看 BGL、Thunderbird，并坚持按时间切分。Trace 和多源根因分析上，时序基础模型还没有成为主力，现阶段用它把指标压缩成摘要或分位数区间，再交给规则或 Agent，比直接让它定位根因更现实。
 
-## 第 10 章 · 生产落地：托管服务、真实算法、许可证与推理成本
+## 第 10 章 生产落地：托管服务、真实算法、许可证与推理成本
 
 生产上有两条路：用云厂商的托管服务，或者自己部署开源权重；后者要先过许可证这一关。另外，Datadog 自己的告警算法至今仍是经典方法。
 
 ### 10.1 托管服务
 
-- **Google BigQuery ML 的 **<b>`AI.FORECAST`</b>：支持 TimesFM 2.5（默认）和 TimesFM 3.0（预览）。2.5 的预测范围是 1 到 10,000 步，上下文窗口从 64 到 15,360；3.0 的预测范围是 1 到 1,024 步，上下文必须是 32 的 n 倍（n 在 2 到 64 之间），即最多 2,048 个点[[47]](https://cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-ai-forecast)。3.0 在 BigQuery 里可以商用，虽然下载的权重是非商用许可；3.0 的上线在 2026-09 完成[[10]](https://github.com/google-research/timesfm)。
+- **Google BigQuery ML 的 ****`AI.FORECAST`**：支持 TimesFM 2.5（默认）和 TimesFM 3.0（预览）。2.5 的预测范围是 1 到 10,000 步，上下文窗口从 64 到 15,360；3.0 的预测范围是 1 到 1,024 步，上下文必须是 32 的 n 倍（n 在 2 到 64 之间），即最多 2,048 个点[[47]](https://cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-ai-forecast)。3.0 在 BigQuery 里可以商用，虽然下载的权重是非商用许可；3.0 的上线在 2026-09 完成[[10]](https://github.com/google-research/timesfm)。
 - **AWS**：Chronos 的官方仓库推荐用 Amazon SageMaker 部署 Chronos-2，有两种方式：AutoGluon-Cloud（2026-06-05 加入，支持实时、无服务器和批量推理）和 SageMaker JumpStart（2025-12-30 加入，CPU 或 GPU 端点）[[12]](https://github.com/amazon-science/chronos-forecasting)。
 
 托管服务的上下文长度限制值得留意：BigQuery 里 TimesFM 3.0 最多只能看 2,048 个点[[47]](https://cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-ai-forecast)。按 5 分钟粒度只有约 7 天，要看更长历史就得降采样或改用 2.5。
@@ -348,7 +348,7 @@ GIFT-Eval 第一名的 TimesFM-3 和 Moirai 全系都不能自托管商用。如
 
 > 💡 **常见误区**：看到 TimesFM 3.0 或 Moirai 的权重能下载，就直接部署到生产。能下载不等于能商用。
 
-## 第 11 章 · 怎么选与上线清单
+## 第 11 章：怎么选与上线清单
 
 概率预测和多指标联动的场景，基础模型值得一试；告警阈值、单变量异常检测、简单趋势外推，经典方法通常就够了。无论哪种，都要先在自己的数据上赢过季节性朴素预测。
 

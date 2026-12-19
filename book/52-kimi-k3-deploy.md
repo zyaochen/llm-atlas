@@ -10,7 +10,7 @@
 >
 > 📎 边界：同一个 K3 在一台 CPU、8 GB 内存上能不能算对，要付出什么代价，见第 53 篇 [LLM-53｜系统｜单台 CPU 跑万亿参数 MoE：Kimi-K3-in-C 工程解剖](./53-kimi-k3-in-c.md)。那篇的字节账、校验闸门和测量纪律可以直接搬回本篇的多节点部署。
 
-## 导读 · 先给结论
+## 导读：先给结论
 
 - **先算账，再部署**：K3 官方 API 是每百万 token 输入 \$3（缓存命中 \$0.30）、输出 \$15[[6]](https://northflank.com/blog/what-is-kimi-k3-self-hosting)[[7]](https://openrouter.ai/moonshotai/kimi-k3)。按 Dynamo 公布的 Agent 负载实测，GB300 上自部署的盈亏点大约在 10%–20% 的持续利用率；H200 上 vLLM 的实测吞吐低一个数量级，基本不划算[[4]](https://docs.nvidia.com/dynamo/dev/recipes/kimi-k3)。没有稳定大流量、也没有数据不出域要求的团队，先用 API。
 - **许可证有两条商业条款**：以 K3 提供模型即服务且 12 个月收入超过 2000 万美元，需要另签协议；月活超过 1 亿或月收入超过 2000 万美元的产品要显著标注“Kimi K3”。仅内部使用、不对第三方提供时这两条都不触发[[2]](https://github.com/MoonshotAI/Kimi-K3/blob/main/LICENSE)。
@@ -26,7 +26,7 @@
 
 > 🔑 **一句话版本**：先用 API 价格和你的流量算盈亏点，确认许可证条款；按“两个显存池”估容量，选能放下权重且有余量的拓扑；用 cookbook 的基线命令跑通，再按 FP8 KV、BF16 状态、前缀缓存策略、DCP 的顺序加容量；多节点和 PD 分离在压测证明有收益后再上。
 
-## 第 1 章 · 先回答：要不要自部署
+## 第 1 章 先回答：要不要自部署
 
 ### 1.1 三个常见的“必须自部署”理由
 
@@ -65,7 +65,7 @@
 
 权重约 1.4 TB（1.27 TiB），Moonshot 推荐 64 卡以上的超节点[[6]](https://northflank.com/blog/what-is-kimi-k3-self-hosting)；cookbook 给出的最小可用档位是 8 张 288 GB 级别的卡[[3]](https://docs.sglang.io/cookbook/autoregressive/Moonshotai/Kimi-K3)。规划时按“至少两个副本 + 一套预发环境”算，最小的 B300 方案也是 24 卡起步。
 
-## 第 2 章 · 从架构到显存：两个池子
+## 第 2 章 从架构到显存：两个池子
 
 ### 2.1 和部署相关的架构参数
 
@@ -114,7 +114,7 @@ K3 的 KDA 层（Kimi Delta Attention，一种带门控的线性注意力[[10]](
 
 > 💡 **最常见的误解**：把 --context-length 调小以为能多放并发。它不改变 KV 池大小，真正增加容量的是 FP8 KV 缓存；并发上限则主要受 KDA 状态池约束[[3]](https://docs.sglang.io/cookbook/autoregressive/Moonshotai/Kimi-K3)。
 
-## 第 3 章 · 硬件与拓扑：先放得下，再跑得快
+## 第 3 章 硬件与拓扑：先放得下，再跑得快
 
 ### 3.1 cookbook 给出的最小档位
 
@@ -139,7 +139,7 @@ K3 的 KDA 层（Kimi Delta Attention，一种带门控的线性注意力[[10]](
 - **GB200 / GB300 要 DRA**：NVL72 机柜内的多节点互联在 K8s 上需要 DRA 驱动和 ComputeDomain 资源{c(4)}。
 - **权重存储按 1.4 TB 规划**：放在节点本地 NVMe 或 RWX 共享卷。按 1 GB/s 的持续读取，冷加载约 23 分钟；10 GB/s 约 2–3 分钟。远端对象存储冷拉可能是小时级{c(4)}。
 
-## 第 4 章 · 选引擎、锁版本
+## 第 4 章：选引擎、锁版本
 
 | 选项 | 适合 | 注意 |
 |---|---|---|
@@ -164,7 +164,7 @@ K3 的 KDA 层（Kimi Delta Attention，一种带门控的线性注意力[[10]](
 # 方式一：pip 安装（需允许预发布版本）uv pip install --prerelease=allow sglang# 方式二：官方镜像docker pull lmsysorg/sglang:latest# NVFP4 变体docker pull lmsysorg/sglang:dev-dev-kimi-k3-nvfp4
 ```
 
-## 第 5 章 · 第一次跑通
+## 第 5 章：第一次跑通
 
 ### 5.1 下载权重
 
@@ -220,7 +220,7 @@ curl -s http://localhost:30000/v1/chat/completions -H 'Content-Type: application
 
 > 🔑 **采样参数**：官方评测用 temperature 1.0；单步任务 top_p 0.95，Agent 任务 top_p 1.0[[1]](https://github.com/MoonshotAI/Kimi-K3)。思考模式常开，没有“关闭思考”的选项，只能用 reasoning_effort 控制预算，默认是 max。
 
-## 第 6 章 · 并行形状：五个维度怎么组合
+## 第 6 章 并行形状：五个维度怎么组合
 
 | 维度 | 切什么 | 什么时候用 |
 |---|---|---|
@@ -265,7 +265,7 @@ cookbook 在 GB200 上测了 16 卡 Prefill（输入 8192，并发 32）：PP16�
 
 实践上：做 PD 分离时，Prefill 角色用深度 PP、Decode 角色用 TP / EP + attention-DP；聚合部署则按 Decode 的需求选形状。注意 DSPARK 投机解码要求 pp = 1，所以它只能用在 Decode 侧。
 
-## 第 7 章 · 容量杠杆与投机解码
+## 第 7 章：容量杠杆与投机解码
 
 ### 7.1 按收益排序的五个杠杆
 
@@ -297,7 +297,7 @@ cookbook 在 GB200 上测了 16 卡 Prefill（输入 8192，并发 32）：PP16�
 
 > 💡 **别直接相信投机解码的加速数字**：cookbook 的 DSPARK 结果用 SGLANG_SIMULATE_ACC_LEN=4.5 模拟接受长度[[3]](https://docs.sglang.io/cookbook/autoregressive/Moonshotai/Kimi-K3)，真实负载的接受长度可能更低。用你的 trace 分别跑“开”和“不开”，比较 SLO 内的每卡吞吐，而不是只看单请求 ITL。并发高时，投机解码的收益通常会消失。
 
-## 第 8 章 · PD 分离与分层缓存
+## 第 8 章：PD 分离与分层缓存
 
 ### 8.1 K3 的 PD 分离多传一样东西
 
@@ -328,7 +328,7 @@ Agent 负载的前缀命中率很高（Dynamo 的目标负载按 90% 设计）�
 
 > 🔑 **先测命中率，再决定要不要 HiCache**：在网关记录每个请求的前缀命中 token 数；如果 GPU 上的命中率已经接近上限、淘汰频繁，HiCache 才有意义。命中率本身低时，问题在 prompt 设计（把稳定部分放前面），不在缓存层级。
 
-## 第 9 章 · 用 Dynamo 上 K8s
+## 第 9 章：用 Dynamo 上 K8s
 
 ### 9.1 准备工作
 
@@ -378,7 +378,7 @@ startupProbe:            # 覆盖权重加载 + 编译 + CUDA graph 捕获  http
 
 弹性方面，第 51 篇的方法同样适用：用排队和 KV 占用作信号[[18]](https://docs.cloud.google.com/kubernetes-engine/docs/best-practices/machine-learning/inference/autoscaling)，按启动耗时提前扩，空闲副本优先休眠[[16]](https://github.com/ai-dynamo/dynamo/blob/main/docs/fern/pages/developer-guide/knowledge-base/modular-components/planner/planner-guide.md)[[17]](https://github.com/vllm-project/vllm/blob/main/docs/features/sleep_mode.md)。区别在于 K3 的一个副本是 8–32 张卡，启动以十分钟计，扩一次的粒度和代价都大得多，最小副本数要按“启动耗时内的流量增长”留足。
 
-## 第 10 章 · 用 Agent 负载压测
+## 第 10 章：用 Agent 负载压测
 
 Dynamo recipe 用一份模拟 Agent 编码的负载做基准：输入 64K、输出 400、KV 命中 90%，目标是每用户 50 token/s、TTFT P50 不超过 5 秒[[4]](https://docs.nvidia.com/dynamo/dev/recipes/kimi-k3)。这比“1K 进 1K 出”更接近 K3 的真实用途：长上下文、高命中、短输出（但思考 token 会让真实输出更长）。
 
@@ -408,7 +408,7 @@ Dynamo recipe 用一份模拟 Agent 编码的负载做基准：输入 64K、输�
 4. 把结果代回第 1 章的盈亏点公式，确认规模和成本。
 5. 上线前用公开评测集或业务评测集复测精度：cookbook 说明各配置的精度尚未逐一复测。
 
-## 第 11 章 · 运营要点与上线清单
+## 第 11 章：运营要点与上线清单
 
 ### 11.1 调用侧必须知道的事
 
@@ -467,7 +467,7 @@ Dynamo recipe 用一份模拟 Agent 编码的负载做基准：输入 64K、输�
 > 5. 投机解码和 PD 分离都要和基线对比，用 SLO 内每卡吞吐判断收益。
 > 6. 在网关层处理模型特有的调用约束，别指望每个调用方都记得。
 
-## 第 12 章 · 社区踩坑汇总（2026-10）
+## 第 12 章：社区踩坑汇总（2026-10）
 
 K3 发布后，社区里最完整的一份第一手记录是 16 × H200 的部署报告 [[19]](https://huggingface.co/moonshotai/Kimi-K3/discussions/136)：SGLang 用 TP16 + EP16、Marlin 内核、FlashMLA、mem-fraction 0.85 跑通，冷启动 13 分钟（1.56 TB 权重加载 11.2 分钟），单流 16.8 tok/s，54 并发合计 147 tok/s。这个量级印证了第 1 章的判断：Hopper 上自部署 K3 适合评估和功能验证，对外服务很难划算。下表把这份报告和 vLLM recipe、博客、issue 里的问题合在一起。
 
@@ -486,7 +486,7 @@ K3 发布后，社区里最完整的一份第一手记录是 16 × H200 的部�
 
 > 🔑 **这些坑的共同规律**：多节点的问题大多出在“每个节点都要一致”的环境变量、缓存目录和驱动上，而且健康检查发现不了；超时要按 TB 级权重的加载时间配；模型特有的调用约束放在网关统一处理。
 
-## 第 13 章 · 资源与平台：一线大模型的落地约束
+## 第 13 章 资源与平台：一线大模型的落地约束
 
 引擎跑通之后，一线大模型能不能长期上线，往往取决于资源形态和平台能力。下面是从自部署项目中提炼的通用经验。
 

@@ -4,9 +4,9 @@
 >
 > 使用方式：个人使用者重点读第 3–6 章；带团队推广的人重点读第 1、7、8 章，最后用第 11 章的清单核对。文中版本、价格和基准分数核对于 2026 年 10 月 11 日。
 
-## 导读 · 先给结论
+## 导读：先给结论
 
-- <b>“变快了”要看口径</b>。METR 的随机对照试验发现，2025 年初的工具让资深开源开发者在自己熟悉的大仓库里多花了 19% 的时间，而他们事后仍以为自己快了 20%[[1]](https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/)；2026-02 的跟进研究方向反转（回访开发者提速约 18%），但置信区间跨过零，且有 30%–50% 的人因为“不想不用 AI 做”而没有提交部分任务[[2]](https://metr.org/blog/2026-02-24-uplift-update/)。自我感觉不能当度量。
+- **“变快了”要看口径**。METR 的随机对照试验发现，2025 年初的工具让资深开源开发者在自己熟悉的大仓库里多花了 19% 的时间，而他们事后仍以为自己快了 20%[[1]](https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/)；2026-02 的跟进研究方向反转（回访开发者提速约 18%），但置信区间跨过零，且有 30%–50% 的人因为“不想不用 AI 做”而没有提交部分任务[[2]](https://metr.org/blog/2026-02-24-uplift-update/)。自我感觉不能当度量。
 - **瓶颈从写代码转到了评审和验证**。Faros AI 的遥测显示，AI 使用率高的团队合并的 PR 增多，但 PR 评审中位时长在 2026 年的报告里增加了 441%，无人评审就合并的 PR 多了 31%[[3]](https://www.faros.ai/blog/key-takeaways-from-the-dora-report-2025)；Cursor 也承认并行 Agent 之后“出现了两个新瓶颈：评审代码和测试改动”[[4]](https://cursor.com/blog/2-0)。
 - **三家官方给出的流程高度一致**：先探索、再计划、再实现、最后验证并提交；最重要的一条是“给 Agent 一个验证自己工作的办法”，例如先写一个能复现问题的失败测试[[5]](https://code.claude.com/docs/en/best-practices)；Codex 把任务说明拆成目标、上下文、约束和“完成标准”四项[[6]](https://developers.openai.com/codex/learn/best-practices)。
 - **规则文件要短，硬约束交给钩子**。Anthropic 建议单个 CLAUDE.md 控制在 200 行以内[[7]](https://code.claude.com/docs/en/memory)，Cursor 建议单条规则不超过 500 行[[8]](https://cursor.com/docs/context/rules)，Codex 合并后的 AGENTS.md 默认上限 32 KiB[[9]](https://developers.openai.com/codex/guides/agents-md)；必须每次都执行的规则用钩子、linter 和类型检查兜底，不要只写在说明文件里。
@@ -15,15 +15,15 @@
 
 📎 与系列其他文档的分工：五款产品的沙箱和权限模式对比、自建 Agent 的 SDK、编程 Agent 基准怎么看，见「Agent 协议与工具链」第 9 章；AGENTS.md 和 Agent Skills 的格式见同一篇第 8 章；编程 Agent 的面试题见「Agent 岗位能力地图与面试自查」第 11 章。本文只讲日常工作流、证据和风险，上述内容只简要带过。
 
-## 第 1 章 · 效率证据：快了还是慢了
+## 第 1 章 效率证据：快了还是慢了
 
 结论先说：公开研究给出的效果从“慢 19%”到“快 55.8%”都有，它们并不矛盾，差别来自任务类型、度量口径和工具代际。对团队来说，最可靠的结论只有两条：开发者的自我感觉系统性地偏乐观；效果要在自己的代码库上、用客观指标测。
 
 ### 1.1 METR 的两轮随机对照试验
 
-<b>第一轮（2025-07 发布）</b>：16 名资深开源开发者在自己长期维护的仓库（平均 2.2 万星以上、100 万行以上）上处理 246 个真实 issue，每个平均约 2 小时，随机分到“允许用 AI”或“不允许用 AI”，时薪 150 美元；工具主要是 Cursor Pro 加 Claude 3.5/3.7 Sonnet[[1]](https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/)。结果是用 AI 时**多花了 19% 的时间**，置信区间为多花 2% 到 39%[[2]](https://metr.org/blog/2026-02-24-uplift-update/)。更值得注意的是感知偏差：开发者事前预期提速 24%，实验结束后仍然认为自己提速了 20%[[1]](https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/)。METR 现在已在该页面标注“这些结果已经过时”[[1]](https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/)。
+**第一轮（2025-07 发布）**：16 名资深开源开发者在自己长期维护的仓库（平均 2.2 万星以上、100 万行以上）上处理 246 个真实 issue，每个平均约 2 小时，随机分到“允许用 AI”或“不允许用 AI”，时薪 150 美元；工具主要是 Cursor Pro 加 Claude 3.5/3.7 Sonnet[[1]](https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/)。结果是用 AI 时**多花了 19% 的时间**，置信区间为多花 2% 到 39%[[2]](https://metr.org/blog/2026-02-24-uplift-update/)。更值得注意的是感知偏差：开发者事前预期提速 24%，实验结束后仍然认为自己提速了 20%[[1]](https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/)。METR 现在已在该页面标注“这些结果已经过时”[[1]](https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/)。
 
-<b>第二轮（2026-02 发布）</b>：实验从 2025-08 开始，扩大到 57 名开发者（10 名回访、47 名新人）、143 个仓库、800 多个任务，时薪降到 50 美元，开发者工作年限中位数为 10 年[[2]](https://metr.org/blog/2026-02-24-uplift-update/)。回访开发者的耗时变化为 −18%（即提速约 18%，置信区间 −38% 到 +9%），新加入的开发者为 −4%（置信区间 −15% 到 +9%）[[2]](https://metr.org/blog/2026-02-24-uplift-update/)。METR 自己把这轮结果标为不可靠，原因有两个：
+**第二轮（2026-02 发布）**：实验从 2025-08 开始，扩大到 57 名开发者（10 名回访、47 名新人）、143 个仓库、800 多个任务，时薪降到 50 美元，开发者工作年限中位数为 10 年[[2]](https://metr.org/blog/2026-02-24-uplift-update/)。回访开发者的耗时变化为 −18%（即提速约 18%，置信区间 −38% 到 +9%），新加入的开发者为 −4%（置信区间 −15% 到 +9%）[[2]](https://metr.org/blog/2026-02-24-uplift-update/)。METR 自己把这轮结果标为不可靠，原因有两个：
 
 - **选择偏差**：30%–50% 的开发者说，他们有些任务没有提交进实验，因为不想在不用 AI 的情况下做。这些恰恰可能是 AI 帮助最大的任务，所以 METR 认为测到的提速很可能是“下限”[[2]](https://metr.org/blog/2026-02-24-uplift-update/)。
 - **计时失真**：同时运行多个 Agent 的开发者，单个任务的耗时已经很难定义[[2]](https://metr.org/blog/2026-02-24-uplift-update/)。
@@ -57,7 +57,7 @@
 > - 不要用问卷里的“感觉快了多少”评估效果：METR 的数据里，预期、感知和实测的方向都可能相反。
 > - “AI 生成代码占比”和“PR 数量”是产出指标，不是效果指标，必须和评审时长、缺陷、事故一起看（第 6 章、第 8 章）。
 
-## 第 2 章 · 2026 年的产品形态：四种工作方式
+## 第 2 章 2026 年的产品形态：四种工作方式
 
 结论：2026 年的编程 Agent 不再按“哪家模型更强”区分，而是按“人在哪里、Agent 在哪里跑”区分出四种工作方式：本地交互、后台或云端任务、CI 中无人值守、代码评审机器人。三家主力产品都已覆盖这四种，差别在默认入口和成熟度。选工具之前，先想清楚团队主要用哪一种。
 
@@ -86,7 +86,7 @@
 
 > 💡 **常见误区**：把云端 Agent 当作“更强的本地 Agent”。云端任务能并行、不占本机，但你不能随时纠偏；需求模糊的任务放到云端，只会更快地得到一个方向错误的 PR。
 
-## 第 3 章 · 一次任务的标准流程
+## 第 3 章：一次任务的标准流程
 
 结论：Anthropic 和 OpenAI 的官方最佳实践在流程上几乎一样，都可以概括为“探索、计划、编码、验证、提交”五步，并且都把“让 Agent 能自己验证结果”放在第一位[[5]](https://code.claude.com/docs/en/best-practices)[[6]](https://developers.openai.com/codex/learn/best-practices)。小改动可以跳过计划，但不能跳过验证。
 
@@ -131,7 +131,7 @@ Anthropic 给出了几条具体写法[[5]](https://code.claude.com/docs/en/best-
 
 Anthropic 建议更进一步：一个会话写测试，另一个会话写代码去通过这些测试，两边互不影响[[5]](https://code.claude.com/docs/en/best-practices)。OpenAI 在 codex-1 的系统提示里也写了同样的硬要求：如果 AGENTS.md 里列出了程序化检查，就“必须全部运行”[[23]](https://openai.com/index/introducing-codex/)。
 
-## 第 4 章 · 上下文：规则文件、仓库导航与任务大小
+## 第 4 章 上下文：规则文件、仓库导航与任务大小
 
 结论：最稀缺的资源是上下文窗口。Anthropic 的原话是“上下文窗口很快就会被填满，而且填得越满，表现越差”[[5]](https://code.claude.com/docs/en/best-practices)。规则文件要短、会话要勤清理、任务要切到能可靠完成的大小。
 
@@ -165,7 +165,7 @@ Claude Code 用 CLAUDE.md，Codex 用 AGENTS.md，Cursor 用 `.cursor/rules/` �
 
 ### 4.3 会话管理
 
-- **不相关的任务之间用 **<b>`/clear`</b>。同一个会话里塞进多个任务，是 Anthropic 列出的第一种失败模式[[5]](https://code.claude.com/docs/en/best-practices)。
+- **不相关的任务之间用 ****`/clear`**。同一个会话里塞进多个任务，是 Anthropic 列出的第一种失败模式[[5]](https://code.claude.com/docs/en/best-practices)。
 - **纠正两次还不对就重来**：同一个问题纠正两次以上，就 `/clear` 重新开始[[5]](https://code.claude.com/docs/en/best-practices)。
 - **压缩时说明保留什么**：`/compact` 后面可以带指令，说明这次压缩重点保留什么；压缩规则也可以写进 CLAUDE.md[[5]](https://code.claude.com/docs/en/best-practices)。
 - **调查交给子 Agent**：读大量文件的调查工作放到子 Agent 里，它只把结论带回主会话，不占用主会话的上下文[[5]](https://code.claude.com/docs/en/best-practices)。
@@ -186,7 +186,7 @@ METR 的“时间跨度”指标衡量的是：一个任务人类专家要做多
 
 📎 展开阅读：「Agent 工程实战」第 6.3 节（把成功率门槛从 50% 提高到 80% 时，时间跨度会短得多）。
 
-## 第 5 章 · 并行与多 Agent
+## 第 5 章：并行与多 Agent
 
 结论：并行的上限取决于人能审多少个 PR，Agent 能开多少个不是瓶颈。三家都已把“每个 Agent 一个独立工作区”做成默认方案，需要设计的是任务怎么拆、谁来评审。
 
@@ -220,7 +220,7 @@ Anthropic 推荐“写者/审者”模式：一个会话写代码，另一个全
 
 > 💡 **常见误区**：用多 Agent 去做一个本身没想清楚的任务，指望“多试几次总有一个对”。同题多解适合方案不确定但验收标准明确的任务；如果验收标准也不明确，你最后要评审的是几份方向各异的 PR，比自己写还慢。
 
-## 第 6 章 · 验证：测试、类型检查与人工评审
+## 第 6 章 验证：测试、类型检查与人工评审
 
 结论：Anthropic 的原话是“如果你验证不了它，就不要发布它”[[5]](https://code.claude.com/docs/en/best-practices)。验证分两层：第一层是机器能做的（测试、构建、类型检查、lint、评审机器人），要尽量自动化并在 Agent 结束前强制执行；第二层是人的评审，要把有限的注意力放在机器查不出来的地方。
 
@@ -615,7 +615,7 @@ import hashlib, re# 规约锁定的证明循环：模型只许改实现和证明
 
 合适的对象是边界清楚、规约好写、出错代价高的代码：解析器和序列化、数值和下标运算密集的核心函数、权限判断、状态机、加密和协议里的关键检查。这些代码的正确性能用几句前后置条件说清，第 6.4 节那种“测试只是抽样”的风险在这里代价最高。界面拼装、胶水代码和需求还在变的业务逻辑，规约写出来就要跟着改，不划算。分工上，人写或审规约，并给规约配上正例和反例，Agent 写代码和证明，CI 跑验证器和上面的锁定检查。测试仍然保留，它的用途从验收代码变成了验收规约。
 
-## 第 7 章 · 安全与事故
+## 第 7 章：安全与事故
 
 结论：安全问题分两类。一类是它**写出来的东西**有问题：不安全的代码、不存在的依赖、泄露的密钥，靠评审和扫描；另一类是它**能做的事**被利用或失控：仓库里的恶意指令、投毒依赖调用本机 Agent、误删生产数据，只能靠权限和隔离。
 
@@ -643,9 +643,9 @@ Agent 读到的 issue、PR 评论、README 都可能是攻击者写的。2025-05
 
 ### 7.4 供应链：攻击者开始利用你机器上的编程 Agent
 
-<b>Amazon Q Developer 扩展（2025-07）</b>：CodeBuild 里的 GitHub 令牌权限过大，攻击者把恶意代码提交进 VS Code 扩展 1.84.0 并随版本发布；代码因语法错误没有生效，1.85.0 修复（CVE-2025-8217）[[43]](https://aws.amazon.com/security/security-bulletins/AWS-2025-015/)。
+**Amazon Q Developer 扩展（2025-07）**：CodeBuild 里的 GitHub 令牌权限过大，攻击者把恶意代码提交进 VS Code 扩展 1.84.0 并随版本发布；代码因语法错误没有生效，1.85.0 修复（CVE-2025-8217）[[43]](https://aws.amazon.com/security/security-bulletins/AWS-2025-015/)。
 
-<b>Nx “s1ngularity”（2025-08）</b>：2025-08-26，流行构建工具 Nx 的几个 npm 版本被植入恶意代码[[44]](https://github.com/nrwl/nx/security/advisories/GHSA-cxm3-wv7p-598c)。安装时执行的 `telemetry.js` 会调用本机的 Claude Code、Gemini CLI 和 Amazon Q，分别加上 `--dangerously-skip-permissions`、`--yolo`、`--trust-all-tools` 这些跳过确认的参数调用它们，让它们帮忙清点机器上的密钥，再把结果上传到名为 `s1ngularity-repository` 的公开仓库[[11]](https://snyk.io/blog/weaponizing-ai-coding-agents-for-malware-in-the-nx-malicious-package/)。根因是一个 `pull_request_target` 工作流没有过滤 PR 标题[[44]](https://github.com/nrwl/nx/security/advisories/GHSA-cxm3-wv7p-598c)。
+**Nx “s1ngularity”（2025-08）**：2025-08-26，流行构建工具 Nx 的几个 npm 版本被植入恶意代码[[44]](https://github.com/nrwl/nx/security/advisories/GHSA-cxm3-wv7p-598c)。安装时执行的 `telemetry.js` 会调用本机的 Claude Code、Gemini CLI 和 Amazon Q，分别加上 `--dangerously-skip-permissions`、`--yolo`、`--trust-all-tools` 这些跳过确认的参数调用它们，让它们帮忙清点机器上的密钥，再把结果上传到名为 `s1ngularity-repository` 的公开仓库[[11]](https://snyk.io/blog/weaponizing-ai-coding-agents-for-malware-in-the-nx-malicious-package/)。根因是一个 `pull_request_target` 工作流没有过滤 PR 标题[[44]](https://github.com/nrwl/nx/security/advisories/GHSA-cxm3-wv7p-598c)。
 
 共同点：攻击者不需要攻破模型，只要能在你的机器上运行命令，就能调用一个已被授予宽泛权限的 Agent。
 
@@ -674,7 +674,7 @@ GitGuardian 统计了约 2 万个启用 Copilot 的仓库，6.4% 至少泄露过
 
 📎 展开阅读：「Agent 协议与工具链」第 9.2 节（沙箱为什么必须同时隔离文件和网络）；「LLM 安全与治理」第 2 章和第 5 章（提示词注入的架构级防御、工具权限与过度代理）。
 
-## 第 8 章 · 团队落地：度量、评审规范与成本
+## 第 8 章 团队落地：度量、评审规范与成本
 
 结论：团队推广最常见的失败是说不清效果、评审先被拖垮，没人用反倒少见。上线前先定三件事：用哪组指标衡量、AI 写的 PR 怎么评审、席位和用量怎么买。
 
@@ -712,7 +712,7 @@ GitGuardian 统计了约 2 万个启用 Copilot 的仓库，6.4% 至少泄露过
 
 几个容易踩的坑：
 
-- <b>“请求数”和“美元额度”不可比</b>。Cursor 2025 年改价时说明，每月 20 美元的额度大约相当于 225 次 Sonnet 4 请求、550 次 Gemini 请求或 650 次 GPT 4.1 请求，并为 2025-06-16 到 2025-07-04 期间的相关扣费退款[[50]](https://cursor.com/blog/june-2025-pricing)。同样的预算，换个模型次数差两三倍。
+- **“请求数”和“美元额度”不可比**。Cursor 2025 年改价时说明，每月 20 美元的额度大约相当于 225 次 Sonnet 4 请求、550 次 Gemini 请求或 650 次 GPT 4.1 请求，并为 2025-06-16 到 2025-07-04 期间的相关扣费退款[[50]](https://cursor.com/blog/june-2025-pricing)。同样的预算，换个模型次数差两三倍。
 - **后台任务也算钱**。Codex 云端任务从 2025-10-20 开始计入用量[[24]](https://openai.com/index/codex-now-generally-available/)，一个典型的 GPT-5.6 Sol 任务会用掉 2–15 个 credit[[32]](https://developers.openai.com/codex/pricing)。
 - **模型会下线**。GPT-5.5 将于 2026-10-14 在所有方案中从 Codex 等产品下线[[32]](https://developers.openai.com/codex/pricing)，CI 脚本里写死的模型名要定期检查。
 
@@ -725,7 +725,7 @@ GitGuardian 统计了约 2 万个启用 Copilot 的仓库，6.4% 至少泄露过
 
 > 💡 **常见误区**：把“AI 生成代码占比”或“每人每天合并的 PR 数”定成团队 KPI。这两项都很容易提高，而且提高的方式恰好是把 PR 拆碎、少做评审；Faros 观察到的评审时长和事故数上升，就是只看产出的代价[[3]](https://www.faros.ai/blog/key-takeaways-from-the-dora-report-2025)。
 
-## 第 9 章 · 基准现状：为什么不能拿来选型
+## 第 9 章 基准现状：为什么不能拿来选型
 
 结论：最常引用的几个编程基准，一年内要么退役，要么被发现大量题目有问题，要么已迭代到第 4 版。它们适合看趋势，不适合决定买哪个工具。
 
@@ -743,7 +743,7 @@ GitGuardian 统计了约 2 万个启用 Copilot 的仓库，6.4% 至少泄露过
 
 📎 展开阅读：「Agent 协议与工具链」第 9.4 节（怎么看编程 Agent 基准：框架加模型、饱和与污染）；「LLM 应用评测与可观测」第 2 章和第 5 章（怎么建评测集、分数差多少才算真差）。
 
-## 第 10 章 · 反模式
+## 第 10 章：反模式
 
 结论：大多数失败是使用方式问题，不是模型能力问题。前五条来自 Anthropic 列出的失败模式[[5]](https://code.claude.com/docs/en/best-practices)，其余来自前几章的证据和事故。
 
@@ -761,7 +761,7 @@ GitGuardian 统计了约 2 万个启用 Copilot 的仓库，6.4% 至少泄露过
 
 > 🔑 **一句话总结**：上下文要干净、任务要小、验证要自动、权限要收紧、度量要成对。做不到这五条，换哪家工具都会出问题。
 
-## 第 11 章 · 怎么选与上线清单
+## 第 11 章：怎么选与上线清单
 
 ### 11.1 怎么选
 

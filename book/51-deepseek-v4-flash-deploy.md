@@ -8,9 +8,9 @@
 >
 > 📎 上一档：想先在自己的 4090 / 5090 上把显存账、量化选择和压测方法练熟，见第 50 篇 [LLM-50｜系统｜消费级单卡自部署：Qwen3.8-27B 跑在 4090 / 5090 上](./50-consumer-gpu-deploy.md)。本篇是自部署三档里的第二档（单机数据中心卡）。
 
-## 导读 · 先给结论
+## 导读：先给结论
 
-- <b>Flash 是 2026 年最适合练手的“真大模型”</b>：权重约 160 GB（FP4 专家 + FP8 其余参数），4 张 B200 / B300 / H200 就能单机跑满 1M 上下文[[1]](https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash)[[3]](https://github.com/bsmr/vllm-project---recipes/blob/main/models/deepseek-ai/DeepSeek-V4-Flash.yaml)。它有 MoE、混合压缩注意力、MTP 投机解码、三档推理模式，生产里会碰到的问题基本都会碰到。
+- **Flash 是 2026 年最适合练手的“真大模型”**：权重约 160 GB（FP4 专家 + FP8 其余参数），4 张 B200 / B300 / H200 就能单机跑满 1M 上下文[[1]](https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash)[[3]](https://github.com/bsmr/vllm-project---recipes/blob/main/models/deepseek-ai/DeepSeek-V4-Flash.yaml)。它有 MoE、混合压缩注意力、MTP 投机解码、三档推理模式，生产里会碰到的问题基本都会碰到。
 - **先跑官方 recipe，再改参数**：vLLM、SGLang、Dynamo 都给了逐硬件验证过的命令[[3]](https://github.com/bsmr/vllm-project---recipes/blob/main/models/deepseek-ai/DeepSeek-V4-Flash.yaml)[[4]](https://lmsysorg.mintlify.app/cookbook/autoregressive/DeepSeek/DeepSeek-V4)[[5]](https://docs.nvidia.com/dynamo/dev/recipes/deepseek-v4-flash)。第一次部署最常见的失败不是性能，而是版本、解析器和超时配置不对。
 - **压测先找拐点，不要只看峰值吞吐**：按并发扫描，画出吞吐和 TTFT、ITL 的曲线，取满足 SLO 的最大并发作为单副本容量。这个数决定了副本数和成本。
 - **调参的收益排序大致是**：并行策略（TEP / TP / DEP）→ 前缀缓存命中率 → MTP 档位 → 批大小与 chunked prefill → 算子级开关。前两项通常比后三项加起来还大。
@@ -24,7 +24,7 @@
 
 > 🔑 **一句话版本**：先写下 SLO 和流量画像，用官方 recipe 在最小档位跑通，压测找拐点得到单副本容量，按收益顺序调参，把启动时间拆段压缩，再用排队信号加提前量做弹性；多机和 PD 分离是最后一步，不是第一步。
 
-## 第 1 章 · 先定目标：SLO、流量画像与成本线
+## 第 1 章 先定目标：SLO、流量画像与成本线
 
 ### 1.1 先写下三个数
 
@@ -51,7 +51,7 @@
 
 自部署的单 token 成本 = 每小时持有成本 ÷ 每小时实际产出的 token。分母不是压测峰值，而是线上真实产出，它受峰均比、弹性效率和缓存命中率影响，常常只有压测值的几分之一。详细算法见 [LLM-13｜系统｜自建推理成本与 GPU 选型：算账手册](./13-inference-cost-gpu.md)。粗略判断：如果日均流量填不满一个最小副本（Flash 是 4 张卡）的三分之一，直接用官方或第三方 API 通常更便宜；需要数据不出域、定制采样或微调权重时，再另算。
 
-## 第 2 章 · 定档位：硬件、精度与显存账
+## 第 2 章 定档位：硬件、精度与显存账
 
 ### 2.1 Flash 的几个关键数
 
@@ -86,21 +86,21 @@ vLLM recipe 的建议是：不做 PD 分离时，任何支持的硬件上都用�
 
 ![显存账：4×H200 能放多少 KV](assets/51-deepseek-v4-flash-deploy/fig-02.jpg)
 
-以 4×H200（每卡 141 GB）为例做个容量边界的量级估计（注意：下面按 FP4 索引缓存计，而 4.3 节说明本文 H200 配置没有 FP4 索引缓存，所以这只是容量上界估算，不对应所列 H200 命令）。按 90% 的显存利用率，可用约 508 GB；减去 160 GB 权重和每卡约 8 GB 开销，剩约 316 GB 给 KV。按 vLLM 给的数，FP8 注意力缓存加 FP4 索引缓存后每 token 约 4.8 KB（1M 上下文时每序列约 4.8 GiB），316 GB 大约能放 6400 万 token：相当于约 60 条 1M 上下文的请求，或约 1000 条 64K 的请求。B200 每卡 180 GB，同样 4 卡能放约 9000 万 token。
+以 4×H200（每卡 141 GB）为例做个容量边界的量级估计（注意：下面按 FP4 索引缓存计，而 4.3 节说明本文 H200 配置没有 FP4 索引缓存，所以这只是容量上界估算，不对应所列 H200 命令）。按 90% 的显存利用率，可用约 508 GB；减去 160 GB 权重和每卡约 8 GB 开销，剩约 316 GB 给 KV。按 vLLM 给的数，FP8 注意力缓存加 FP4 索引缓存后每 token 约 4.8 KB（1M 上下文时每序列约 4.8 GiB），316 GB 大约能放 64M token：相当于约 60 条 1M 上下文的请求，或约 1000 条 64K 的请求。B200 每卡 180 GB，同样 4 卡能放约 90M token。
 
 > 💡 **注意**：上面是按权重和 KV 公式粗算的上限，实际可用量以引擎启动日志里打印的 KV 块数为准。真正的并发上限往往由 Decode 计算和 SLO 决定，而不是 KV 容量；所以要靠第 5 章的压测来定，不要拿这个数直接配 max-num-seqs。
 
 ### 2.4 精度选择
 
-- <b>Blackwell（B200 / B300 / GB200 / GB300）</b>：直接用原生 FP4 + FP8 权重。B200 上 Dynamo 还提供 NVIDIA 量化的 NVFP4 权重，配 FlashInfer TRT-LLM 后端[[5]](https://docs.nvidia.com/dynamo/dev/recipes/deepseek-v4-flash)。
-- <b>Hopper（H100 / H200）</b>：没有 FP4 张量核。两条路：一是继续用原生 FP4 权重，专家走 W4A16 内核（Marlin 或 FlashInfer SM90），FlashInfer 0.6.18 起也可以选 W4A8；二是改用社区转好的 FP8 权重 sgl-project/DeepSeek-V4-Flash-FP8，配 MegaMoE 后端，长上下文和大批 Decode 吞吐更高[[4]](https://lmsysorg.mintlify.app/cookbook/autoregressive/DeepSeek/DeepSeek-V4)。
+- **Blackwell（B200 / B300 / GB200 / GB300）**：直接用原生 FP4 + FP8 权重。B200 上 Dynamo 还提供 NVIDIA 量化的 NVFP4 权重，配 FlashInfer TRT-LLM 后端[[5]](https://docs.nvidia.com/dynamo/dev/recipes/deepseek-v4-flash)。
+- **Hopper（H100 / H200）**：没有 FP4 张量核。两条路：一是继续用原生 FP4 权重，专家走 W4A16 内核（Marlin 或 FlashInfer SM90），FlashInfer 0.6.18 起也可以选 W4A8；二是改用社区转好的 FP8 权重 sgl-project/DeepSeek-V4-Flash-FP8，配 MegaMoE 后端，长上下文和大批 Decode 吞吐更高[[4]](https://lmsysorg.mintlify.app/cookbook/autoregressive/DeepSeek/DeepSeek-V4)。
 - **KV 精度**：各家 recipe 都默认 FP8 KV，配合 256 的块大小。没有特殊理由不要改回 bf16，它会让 KV 容量减半。
 
 ### 2.5 推理模式与上下文长度
 
 Flash 有三档：Non-think 直接回答；Think High 先输出思维链；Think Max 用最大推理预算，要求 max-model-len 至少 393216（384K），否则会被截断[[3]](https://github.com/bsmr/vllm-project---recipes/blob/main/models/deepseek-ai/DeepSeek-V4-Flash.yaml)。档位差距很大：HLE 上 Non-think 是 8.1，Max 是 34.8[[1]](https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash)。官方推荐采样参数 temperature 1.0、top_p 1.0。部署时要决定默认档位：默认开 Max，输出 token 和时延都会成倍增加；常见做法是服务端默认 Non-think 或 High，由调用方按请求切换。
 
-## 第 3 章 · 选引擎与锁版本
+## 第 3 章：选引擎与锁版本
 
 ### 3.1 三条路
 
@@ -136,7 +136,7 @@ DeepSeek-V4 这类新模型，引擎支持是逐版本补齐的。vLLM 要求至
 
 > 💡 **容易踩的坑**：DeepSeek-V4 没有 Jinja 格式的 chat template，要用官方的 encoding_dsv4 编码；vLLM 里对应 --tokenizer-mode deepseek_v4。用通用模板拼 prompt，模型能输出，但思考模式、工具调用会出各种怪问题。
 
-## 第 4 章 · 第一次跑通
+## 第 4 章：第一次跑通
 
 ### 4.1 先把权重放到本地盘
 
@@ -162,9 +162,9 @@ docker run --gpus all --ipc=host -p 8000:8000 \  -v ~/.cache/huggingface:/root/.
 
 逐项说明：
 
-- <b>--kv-cache-dtype fp8 --block-size 256</b>：FP8 KV，逻辑块固定 256 个 token。vLLM 为 V4 的多种压缩层统一用 256 作为块单位，前缀缓存命中也落在 256 的边界上，这两个参数不要改。
-- <b>--enable-expert-parallel --data-parallel-size 4</b>：注意力按 DP 切成 4 份，专家按 EP 分到 4 张卡。这是吞吐优先的 DEP 配置。
-- <b>--attention_config.use_fp4_indexer_cache=True</b>：稀疏注意力的索引缓存用 FP4，Blackwell 专用。
+- **--kv-cache-dtype fp8 --block-size 256**：FP8 KV，逻辑块固定 256 个 token。vLLM 为 V4 的多种压缩层统一用 256 作为块单位，前缀缓存命中也落在 256 的边界上，这两个参数不要改。
+- **--enable-expert-parallel --data-parallel-size 4**：注意力按 DP 切成 4 份，专家按 EP 分到 4 张卡。这是吞吐优先的 DEP 配置。
+- **--attention_config.use_fp4_indexer_cache=True**：稀疏注意力的索引缓存用 FP4，Blackwell 专用。
 - **三个 deepseek_v4 解析器**：分别负责编码、工具调用解析和思维链拆分。少了 reasoning-parser，思维链会混在 content 里返回。
 
 ### 4.3 vLLM：Hopper 单机
@@ -230,7 +230,7 @@ from openai import OpenAIcli = OpenAI(base_url="http://localhost:8000/v1", api_k
 | 工具调用格式乱 | 用了通用 chat template | --tokenizer-mode deepseek_v4，不要自己拼模板 |
 | 多卡通信卡住或很慢 | 容器没给共享内存 | docker 加 --ipc=host 或 --shm-size 32g；K8s 挂 /dev/shm |
 
-## 第 5 章 · 压测：先找到拐点
+## 第 5 章 压测：先找到拐点
 
 ### 5.1 测什么
 
@@ -272,7 +272,7 @@ vLLM 自带 vllm bench serve，支持随机数据、前缀复用数据集、按�
 
 公开数字口径各不相同，只能用来判断自己的结果有没有“差一个数量级”。DeepSeek 公开的 V3/R1 线上数据是每台 8×H800 节点 Prefill 约 73.7k 输入 tok/s（含缓存命中）、Decode 约 14.8k 输出 tok/s[[18]](https://github.com/deepseek-ai/open-infra-index/blob/main/202502OpenSourceWeek/day_6_one_more_thing_deepseekV3R1_inference_system_overview.md)；LMSYS 在 96 张 H100 上做 PD 分离加大规模 EP，2000 token 输入时每节点 52.3k 输入、22.3k 输出 tok/s[[19]](https://www.lmsys.org/blog/2025-05-05-large-scale-ep/)。Flash 激活参数只有 13B，同等硬件下吞吐应明显高于 V3/R1，如果你测出来比这些数还低很多，先回头查并行策略和通信。
 
-## 第 6 章 · 调参：从默认值到可上线
+## 第 6 章 调参：从默认值到可上线
 
 调参按收益从大到小做，每次只动一个变量，每次都重跑第 5 章的扫描。
 
@@ -304,8 +304,8 @@ Agent 负载里，前缀缓存命中率是最值钱的一个数：命中的 toke
 
 ### 6.4 批大小与 chunked prefill
 
-- <b>--max-num-seqs</b>：同时 Decode 的请求上限。按第 5 章拐点处的并发设，再留 10% 到 20% 余量。
-- <b>--max-num-batched-tokens</b>：每步处理的 token 上限，决定长 Prefill 被切成多大的块。调大提高 Prefill 吞吐，但会让同批 Decode 请求的 ITL 抖动；长输入负载下通常 8K 到 16K 起调。
+- **--max-num-seqs**：同时 Decode 的请求上限。按第 5 章拐点处的并发设，再留 10% 到 20% 余量。
+- **--max-num-batched-tokens**：每步处理的 token 上限，决定长 Prefill 被切成多大的块。调大提高 Prefill 吞吐，但会让同批 Decode 请求的 ITL 抖动；长输入负载下通常 8K 到 16K 起调。
 - **SGLang 的 --enforce-shared-experts-fusion**：把共享专家融合进 MoE 计算，cookbook 报告 TTFT 降低 13% 到 21%[[4]](https://lmsysorg.mintlify.app/cookbook/autoregressive/DeepSeek/DeepSeek-V4)。
 - **Hopper 上的 chunked prefill**：FP8 + MegaMoE 配置推荐 --chunked-prefill-size 4096[[4]](https://lmsysorg.mintlify.app/cookbook/autoregressive/DeepSeek/DeepSeek-V4)。
 
@@ -320,7 +320,7 @@ Agent 负载里，前缀缓存命中率是最值钱的一个数：命中的 toke
 | 5 | 算子开关（MegaMoE、共享专家融合、FP4 索引） | 个位到十几个百分点 | 吞吐、TTFT |
 | 6 | max-model-len 与推理档位默认值 | KV 预留与输出长度 | KV 占用、平均输出 token |
 
-## 第 7 章 · 上 Kubernetes：存储、探针与启动四段
+## 第 7 章 上 Kubernetes：存储、探针与启动四段
 
 ### 7.1 用 Dynamo recipe 部署
 
@@ -365,7 +365,7 @@ containers:- name: vllm  image: vllm/vllm-openai@sha256:<digest>  args: ["deepse
 
 大模型服务一个常见事故是“健康的 Pod 被 K8s 反复重启”：一次 100K token 的 Prefill 可能占住引擎好几秒，这时 /health 或探活请求超时，liveness 判定失败，Pod 被杀，正在处理的请求全部失败，新 Pod 又要等很久才能起来。处理原则：liveness 的超时和失败次数要远大于最长 Prefill 的耗时；能区分“进程活着”和“能接新请求”的，分别交给 liveness 和 readiness；编排层自带的探活请求，要确认其超时设置。
 
-## 第 8 章 · 弹性：信号、提前量与休眠池
+## 第 8 章 弹性：信号、提前量与休眠池
 
 ### 8.1 不要按 GPU 利用率扩缩
 
@@ -407,7 +407,7 @@ vLLM 的 Sleep Mode 让空闲副本释放显存但保留进程：Level 1 把权�
 
 Dynamo 对 Flash 的说明里有一句很实用的结论：聚合（AGG）部署要扩容，就加独立的单副本推理图；用 KV 感知路由把多个 AGG 副本拼在一起，并不能提高每卡吞吐[[5]](https://docs.nvidia.com/dynamo/dev/recipes/deepseek-v4-flash)。也就是说，路由的价值在于提高缓存命中、降低 TTFT，而不是提高单卡产出。请求级的副本间重平衡也有研究，Llumnix 在实例间热迁移请求，同等尾延迟下最多省 36% 成本[[15]](https://arxiv.org/abs/2406.03243)。
 
-## 第 9 章 · 多机与 PD 分离
+## 第 9 章：多机与 PD 分离
 
 ### 9.1 什么时候需要
 
@@ -431,7 +431,7 @@ vLLM recipe 给了单机 PD 的完整命令：GPU 0–3 做 Prefill，4–7 做 
 ### 9.3 集群 PD
 
 - **Dynamo**：disagg-b200 用 12 张 B200 组成 2P1D，disagg-h200 用 28 张 H200 组成 4P3D，KV 通过 NIXL 走 GPU Direct RDMA。必须在清单里设置 VLLM_GPU_NIC_PCIE_MAPPING，把每个 rank 映射到与之亲和的网卡[[5]](https://docs.nvidia.com/dynamo/dev/recipes/deepseek-v4-flash)。
-- <b>GB200 PD 集群（vLLM recipe）</b>：每个角色一个 4 卡托盘，环境变量 VLLM_USE_NCCL_SYMM_MEM、NCCL_CUMEM_ENABLE、NCCL_MNNVL_ENABLE、NCCL_NVLS_ENABLE 都设为 1；Prefill 8 条、65536 token，Decode 1536 条[[3]](https://github.com/bsmr/vllm-project---recipes/blob/main/models/deepseek-ai/DeepSeek-V4-Flash.yaml)。
+- **GB200 PD 集群（vLLM recipe）**：每个角色一个 4 卡托盘，环境变量 VLLM_USE_NCCL_SYMM_MEM、NCCL_CUMEM_ENABLE、NCCL_MNNVL_ENABLE、NCCL_NVLS_ENABLE 都设为 1；Prefill 8 条、65536 token，Decode 1536 条[[3]](https://github.com/bsmr/vllm-project---recipes/blob/main/models/deepseek-ai/DeepSeek-V4-Flash.yaml)。
 - **DeepSeek 官方的做法**：V3/R1 线上 Prefill 用 4 节点 EP32，Decode 用 18 节点 EP144，两段都用双 micro-batch 让通信和计算重叠[[18]](https://github.com/deepseek-ai/open-infra-index/blob/main/202502OpenSourceWeek/day_6_one_more_thing_deepseekV3R1_inference_system_overview.md)。这是更大规模的参照，Flash 一般用不到这么大的 EP。
 
 ### 9.4 RDMA 检查清单
@@ -445,7 +445,7 @@ vLLM recipe 给了单机 PD 的完整命令：GPU 0–3 做 Prefill，4–7 做 
 # 容器必须有的参数（三选一组合，按集群安全策略选）docker run --network host --ulimit memlock=-1:-1 --cap-add IPC_LOCK --device /dev/infiniband ...docker run --privileged --ulimit memlock=-1 ...# 容器内检查ibv_devinfo | grep -E 'hca_id|state'        # 能看到 HCA 且 PORT_ACTIVEulimit -l                                    # 应为 unlimitedNCCL_DEBUG=INFO <启动命令> 2>&1 | grep -E 'NET/IB|NET/Socket'#   出现 NET/IB 正常；只有 NET/Socket 说明退回了 TCP
 ```
 
-## 第 10 章 · 可观测、排障与上线清单
+## 第 10 章：可观测、排障与上线清单
 
 ### 10.1 一块够用的看板
 
@@ -493,7 +493,7 @@ DeepSeek-V4 系列发布后，引擎每隔几周就会有针对性的优化（�
 > 5. 启动拆四段分别量和压；弹性用排队与 KV 信号加提前量，空闲副本优先休眠。
 > 6. 多机和 PD 分离最后上，上之前先做 RDMA 自检。
 
-## 第 11 章 · 社区踩坑汇总（2026-10）
+## 第 11 章：社区踩坑汇总（2026-10）
 
 前面各章的踩坑表主要来自官方 recipe。这一章补充社区用户在 GitHub issue、讨论区和论坛里报告的问题，按“现象 → 原因 → 处理”整理。这些报告对应具体的版本和硬件，引擎更新后可能已经修复，遇到类似现象时先回到原帖核对版本。
 
@@ -512,7 +512,7 @@ DeepSeek-V4 系列发布后，引擎每隔几周就会有针对性的优化（�
 > 2. 新变体、新硬件先查社区 issue，再决定引擎和版本；同一份负载在两个引擎上各压一遍。
 > 3. 工具调用的格式问题迟早会遇到，网关层的校验、重试和回退比等引擎修复更可靠。
 
-## 第 12 章 · 线上运营经验：从一个 Agent 网关项目里提炼
+## 第 12 章 线上运营经验：从一个 Agent 网关项目里提炼
 
 本章把一个为 Coding / Agent 场景提供开源大模型的自部署项目里遇到的问题，整理成和具体平台无关的经验。数字和平台细节已去掉，只保留做法。
 

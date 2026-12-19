@@ -4,7 +4,7 @@
 >
 > 使用方式：只做选型的读者看导读、第 7 章和第 12 章；自己搭 Agent 的读者重点看第 3、4、8、10 章。厂商自报分数与独立榜单分开写，不同测评框架（harness）下的分数不能直接比较。文中版本、价格和基准分数核对于 2026 年 10 月 11 日。
 
-## 导读 · 先给结论
+## 导读：先给结论
 
 - **分数涨得快，口径也在变**。Claude 3.5 Sonnet 在 2024-10 的 OSWorld 只有 14.9%[[1]](https://www.anthropic.com/news/3-5-models-and-computer-use)；2026-02 Sonnet 4.6 在 OSWorld-Verified 上自报 72.5%[[2]](https://www-cdn.anthropic.com/78073f739564e986ff3e28522761a7a0b4484f84.pdf)，与人类的 72.36% 相当[[3]](https://arxiv.org/abs/2404.07972)。2026-05 Anthropic 修正测评框架后自报 83.4%，并说明不能与旧分数直接比较[[4]](https://www.anthropic.com/claude-opus-4-8-system-card)。独立榜单上截至 2026-10-11 最高是一个 Agent 框架的 90.19%[[5]](https://os-world.github.io/static/data/osworld_verified_results.xlsx)。
 - **公开基准高估真实成功率**。人工评判的 Online-Mind2Web 上 Operator 只有 61.3%[[6]](https://arxiv.org/abs/2504.01382)；同一个模型换一套测评框架，WebVoyager 可以从 87.0% 掉到 61.0%[[7]](https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-2-5-Computer-Use-Model-Card.pdf)。
@@ -15,7 +15,7 @@
 
 📎 与系列其他文档的分工：「Agent 工程实战」讲 Agent 循环、工具设计和可靠性；「Agent 协议与工具链」讲 MCP 与沙箱；「LLM 安全与治理」讲提示词注入的一般防御。本文只讲界面操作特有的部分。
 
-## 第 1 章 · 定义、边界与时间线
+## 第 1 章：定义、边界与时间线
 
 ### 1.1 什么算 computer use
 
@@ -46,7 +46,7 @@
 
 > 💡 **常见误区**：把“模型支持 computer use”理解成可以替代 RPA 或接口集成。首发时的弱项是滚动、拖拽和缩放[[1]](https://www.anthropic.com/news/3-5-models-and-computer-use)；两年后 Anthropic 文档仍提醒它可能比人直接操作慢，建议用于后台任务和测试[[8]](https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool)。
 
-## 第 2 章 · 产品与模型全景
+## 第 2 章：产品与模型全景
 
 截至 2026-10，闭源一侧是 Anthropic 的 computer use 工具与 Claude for Chrome、OpenAI API 的 `computer` 工具与代码执行模式、Gemini 内置的 computer use；开源一侧是字节 UI-TARS 和微软 Fara。OpenAI 的 Atlas 已停止服务。
 
@@ -56,9 +56,9 @@ computer use 公测同时在 Anthropic API、Amazon Bedrock 和 Vertex AI 上线
 
 ### 2.2 OpenAI：四种形态
 
-- <b>Operator（2025-01）</b>：美国 Pro 用户的研究预览[[15]](https://openai.com/index/computer-using-agent/)。
-- <b>ChatGPT agent（2025-07）</b>：视觉浏览器、文本浏览器、终端、直接 API 和连接器；发布文现已标为过时[[19]](https://openai.com/index/introducing-chatgpt-agent/)。
-- <b>ChatGPT Atlas（2025-10）</b>：macOS 浏览器，Agent 不能执行代码、下载文件、安装扩展或访问文件系统[[23]](https://openai.com/index/introducing-chatgpt-atlas/)。**2026-07-09 宣布停止，2026-08-09 起停止服务**，浏览器 Agent 能力迁到 ChatGPT 桌面应用（多标签页、下载、登录）和 Codex，Chrome 用户改用 ChatGPT 扩展；理由是“浏览器需要持续的安全维护”[[13]](https://help.openai.com/en/articles/20001371-evolving-atlas-into-chatgpt-for-browser-based-agentic-work)。
+- **Operator（2025-01）**：美国 Pro 用户的研究预览[[15]](https://openai.com/index/computer-using-agent/)。
+- **ChatGPT agent（2025-07）**：视觉浏览器、文本浏览器、终端、直接 API 和连接器；发布文现已标为过时[[19]](https://openai.com/index/introducing-chatgpt-agent/)。
+- **ChatGPT Atlas（2025-10）**：macOS 浏览器，Agent 不能执行代码、下载文件、安装扩展或访问文件系统[[23]](https://openai.com/index/introducing-chatgpt-atlas/)。**2026-07-09 宣布停止，2026-08-09 起停止服务**，浏览器 Agent 能力迁到 ChatGPT 桌面应用（多标签页、下载、登录）和 Codex，Chrome 用户改用 ChatGPT 扩展；理由是“浏览器需要持续的安全维护”[[13]](https://help.openai.com/en/articles/20001371-evolving-atlas-into-chatgpt-for-browser-based-agentic-work)。
 - **GPT-5.4（2026-03）与 API**：既能写 Playwright 或 PyAutoGUI 代码，也能按截图发鼠标键盘动作[[25]](https://openai.com/index/introducing-gpt-5-4/)；API 文档写明“对 GPT-6 Astra 推荐代码执行”，`computer` 工具继续支持[[10]](https://developers.openai.com/api/docs/guides/tools-computer-use)。
 
 ### 2.3 Google
@@ -67,11 +67,11 @@ Project Mariner 被训练成优先听从用户指令、而不是第三方网页�
 
 ### 2.4 开源模型与榜单新面孔
 
-- <b>UI-TARS 系列（字节 Seed）</b>：纯截图端到端模型[[18]](https://arxiv.org/abs/2501.12326)；1.5 开源 7B 版本[[30]](https://seed-tars.com/1.5)；2 代用多轮强化学习[[14]](https://arxiv.org/abs/2509.02544)。
-- <b>Fara 系列（微软）</b>：Fara-7B 截图输入、绝对坐标输出[[24]](https://arxiv.org/abs/2511.19663)；Fara1.5 基于 Qwen3.5，开放权重[[27]](https://github.com/microsoft/fara)。
+- **UI-TARS 系列（字节 Seed）**：纯截图端到端模型[[18]](https://arxiv.org/abs/2501.12326)；1.5 开源 7B 版本[[30]](https://seed-tars.com/1.5)；2 代用多轮强化学习[[14]](https://arxiv.org/abs/2509.02544)。
+- **Fara 系列（微软）**：Fara-7B 截图输入、绝对坐标输出[[24]](https://arxiv.org/abs/2511.19663)；Fara1.5 基于 Qwen3.5，开放权重[[27]](https://github.com/microsoft/fara)。
 - **榜单上的其他新面孔**：H Company 的专用模型 Holo3-35B-A3B、Meta 的 Muse Spark 1.1、Qwen 3.7 Plus 73.3%、Kimi K2.6 73.06%、美团 EvoCUA 56.73%[[5]](https://os-world.github.io/static/data/osworld_verified_results.xlsx)。
 
-## 第 3 章 · 观察方式：截图、无障碍树与 DOM
+## 第 3 章 观察方式：截图、无障碍树与 DOM
 
 Agent 怎么“看”界面，决定了覆盖面、每步 token 和动作能否复现。结论：浏览器内优先用无障碍树或 DOM，跨应用的桌面任务才用截图；榜单前列的系统大多是混合的。
 
@@ -106,7 +106,7 @@ Set-of-Mark（SoM）把元素边框画到截图上并编号，模型只需回答
 
 > 💡 **常见误区**：认为纯视觉更先进、结构化观察只是过渡。从榜单和厂商文档看方向相反：能拿到结构就用结构，能写脚本就写脚本，截图留给剩下的部分。
 
-## 第 4 章 · 动作空间与定位
+## 第 4 章：动作空间与定位
 
 动作空间（action space）各家已经趋同；定位（grounding），即把“点提交按钮”落到具体坐标，仍是截图路线最大的误差来源。
 
@@ -134,7 +134,7 @@ OSWorld 把“Agent 框架”定义为通常由 GPT 系列规划器加专门定�
 
 首发时 Claude 的弱项是滚动、拖拽和缩放[[1]](https://www.anthropic.com/news/3-5-models-and-computer-use)，现在文档仍把滚动、表格单元格选择和编造坐标列为已知问题[[8]](https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool)；OpenAI CUA 的文字编辑不精确，在 html5editor 上 10 次成功 4 次[[15]](https://openai.com/index/computer-using-agent/)；Fara1.5 的训练数据专门留了 0.8% 的拖拽和 8.8% 的定位数据[[27]](https://github.com/microsoft/fara)。流程设计时尽量避开这些动作，或在其后强制截图核对。
 
-## 第 5 章 · 训练路线：原生模型、合成轨迹与强化学习
+## 第 5 章 训练路线：原生模型、合成轨迹与强化学习
 
 开源进展来自两条路线：UI-TARS 走“原生端到端模型加多轮强化学习”，Fara 走“强模型合成轨迹再蒸馏到小模型”。结论是小模型在网页任务上已接近大模型的 SoM 基线，单任务成本低一到两个数量级，但桌面和长程任务差距仍明显。
 
@@ -165,7 +165,7 @@ Fara1.5（2026-07）有 4B、9B、27B 三个尺寸，约 200 万条样本：网�
 
 GUI 训练特有的难点是环境：真实网站会变、会封机器人，所以两条路线都在补合成环境和统一沙箱，合成数据也必须先验证任务真的完成。
 
-## 第 6 章 · 基准地图：测什么、最高分是多少
+## 第 6 章 基准地图：测什么、最高分是多少
 
 基准按环境分三类：桌面（OSWorld）、网页（WebArena、WebVoyager、Online-Mind2Web、BrowseComp）、手机（AndroidWorld），外加专测定位的 ScreenSpot-Pro。**下表“较高分数”一栏里，厂商自报和独立榜单是两种来源，不能放在一起排名**。
 
@@ -194,7 +194,7 @@ GUI 训练特有的难点是环境：真实网站会变、会封机器人，所�
 
 📎 展开阅读：「LLM 应用评测与可观测」第 5 章（分数差多少才算真差）。
 
-## 第 7 章 · 读懂分数：测评框架、步数、自报与基准老化
+## 第 7 章 读懂分数：测评框架、步数、自报与基准老化
 
 一个“OSWorld 80%”在你的任务上意味着什么？意味着得不多。分数至少受测评框架、步数预算、由谁来跑、基准是否老化四个因素影响，而公开基准普遍偏易。
 
@@ -239,7 +239,7 @@ OSWorld-Verified 发布时，o3 的成绩随步数预算在 9.1% 到 23.0% 之�
 
 > 💡 **常见误区**：拿 WebVoyager 九十分以上的数字估算业务成功率。真实业务更接近 Online-Mind2Web 的中等和困难任务。
 
-## 第 8 章 · 真实成功率、成本、时延与长程失败
+## 第 8 章：真实成功率、成本、时延与长程失败
 
 结论：熟悉的短流程能做到接近 100%，陌生界面会掉到三成左右；每任务成本从几美分到约 1 美元，差距主要来自步数和截图数量。
 
@@ -283,7 +283,7 @@ OSWorld 论文认为定位和操作知识不足是主要失败原因[[3]](https:
 
 > 🔑 **小结**：用“每个成功任务的成本”估算，按自己任务的步数分布估成功率。最便宜的优化通常是减少步数，用不着换模型：用结构化观察、写脚本、拆短流程。
 
-## 第 9 章 · 网页里的提示词注入：数据与案例
+## 第 9 章 网页里的提示词注入：数据与案例
 
 📎 延伸阅读：搜索与 Deep Research Agent 上的同类攻击与防御，见 [LLM-38｜工程｜Deep Research 与搜索 Agent：检索、核验与评测](./38-deep-research.md)。
 
@@ -306,10 +306,10 @@ Brave 的判断是：Agent 以用户权限行动时，同源策略和 CORS“实
 
 以下都是厂商自报，测试集和口径各不相同，**只看同一家前后变化，不跨厂商比较**。
 
-- <b>Claude for Chrome（2025-08）</b>：123 个用例、29 种场景，全部在自主模式下运行，成功率从 23.6% 降到 11.2%；4 类浏览器特有攻击（隐藏 DOM 表单字段、URL 文本、标签页标题等）从 35.7% 降到 0%[[22]](https://www.anthropic.com/news/claude-for-chrome)。
-- <b>Opus 4.5（2025-11）</b>：每个环境尝试 100 次的自适应 Best-of-N 攻击者下约 1%，Anthropic 称“仍然代表着有意义的风险”[[11]](https://www.anthropic.com/research/prompt-injection-defenses)。
-- <b>Opus 4.8（2026-05）</b>：129 个未参与训练的浏览器环境，带思考时按场景 / 按尝试计从 62.8% / 31.5% 降到 3.9% / 0.5%，不带思考时从 46.5% / 17.8% 降到 0%；Sonnet 4.6 加防护后仍有 46.5% / 23.6%[[4]](https://www.anthropic.com/claude-opus-4-8-system-card)。
-- <b>ChatGPT agent（2025-07）</b>：系统卡给的是抵御率，视觉浏览器上无关指令 95%、上下文内数据外泄 78%、主动数据外泄 67%；Operator（o3）为 89%、80%、75%[[38]](https://cdn.openai.com/pdf/839e66fc-602c-48bf-81d3-b21eacc3459d/chatgpt_agent_system_card.pdf)。
+- **Claude for Chrome（2025-08）**：123 个用例、29 种场景，全部在自主模式下运行，成功率从 23.6% 降到 11.2%；4 类浏览器特有攻击（隐藏 DOM 表单字段、URL 文本、标签页标题等）从 35.7% 降到 0%[[22]](https://www.anthropic.com/news/claude-for-chrome)。
+- **Opus 4.5（2025-11）**：每个环境尝试 100 次的自适应 Best-of-N 攻击者下约 1%，Anthropic 称“仍然代表着有意义的风险”[[11]](https://www.anthropic.com/research/prompt-injection-defenses)。
+- **Opus 4.8（2026-05）**：129 个未参与训练的浏览器环境，带思考时按场景 / 按尝试计从 62.8% / 31.5% 降到 3.9% / 0.5%，不带思考时从 46.5% / 17.8% 降到 0%；Sonnet 4.6 加防护后仍有 46.5% / 23.6%[[4]](https://www.anthropic.com/claude-opus-4-8-system-card)。
+- **ChatGPT agent（2025-07）**：系统卡给的是抵御率，视觉浏览器上无关指令 95%、上下文内数据外泄 78%、主动数据外泄 67%；Operator（o3）为 89%、80%、75%[[38]](https://cdn.openai.com/pdf/839e66fc-602c-48bf-81d3-b21eacc3459d/chatgpt_agent_system_card.pdf)。
 
 ![加防护后注入成功率下降，但没有归零](assets/28-computer-use/fig-07.jpg)
 
@@ -319,7 +319,7 @@ OpenAI 2026-07 公布的自博弈红队模型 GPT-Red，在复现的间接注入
 
 ### 9.3 学术基准：被劫持不等于造成危害
 
-- <b>WASP（Meta FAIR）</b>：攻击者只控制页面特定元素。中间步骤被劫持 17%–86%，端到端达成目标“最多 16%”，作者称之为“因无能而安全”[[40]](https://arxiv.org/abs/2504.18575)。
+- **WASP（Meta FAIR）**：攻击者只控制页面特定元素。中间步骤被劫持 17%–86%，端到端达成目标“最多 16%”，作者称之为“因无能而安全”[[40]](https://arxiv.org/abs/2504.18575)。
 - **Agent Security Bench**：一般工具型 Agent，13 个基座模型，最高平均攻击成功率 84.30%，现有防御效果有限[[41]](https://arxiv.org/abs/2410.02644)。
 - **VPI-Bench**：306 个视觉注入用例。Claude 3.7 Sonnet computer use 在 Amazon 上尝试执行 47.78%、成功 31.67%，BBC 上 19.44% / 16.67%；浏览器 Agent 在 Amazon、Booking、BBC 上尝试执行接近 100%；系统提示层防御不可靠[[42]](https://arxiv.org/abs/2506.02456)。
 
@@ -329,7 +329,7 @@ OpenAI 2026-07 公布的自博弈红队模型 GPT-Red，在复现的间接注入
 
 > 💡 **常见误区**：看到“0%”或“约 1%”就放开权限。这些数字来自特定测试集和攻击者，Brave 的案例也说明修复后仍可能被绕过[[12]](https://brave.com/blog/comet-prompt-injection/)。每次升级模型都要重跑自己的注入用例。
 
-## 第 10 章 · 纵深防御：各家怎么限制界面 Agent
+## 第 10 章 纵深防御：各家怎么限制界面 Agent
 
 单靠模型抵御注入不够。各家实际叠加了一组控制：敏感动作确认、敏感站点有人看、默认不登录、凭据不给模型、站点白名单、独立分类器。
 
@@ -368,7 +368,7 @@ OpenAI 文档有一句容易忽略的话：“在表单里输入敏感信息也�
 
 验证码是网站所有者在表达“不欢迎自动化”。流程常撞上验证码，应该去找网站的 API 或合作渠道，而不是在 Agent 侧绕过。
 
-## 第 11 章 · 什么时候该用 API/MCP，而不是界面操作
+## 第 11 章：什么时候该用 API/MCP，而不是界面操作
 
 结论：按“API 或 MCP、DOM 或代码执行、截图像素”的顺序选，界面操作只用于没有接口的长尾。这是厂商文档和模型作者自己的建议。
 
@@ -416,7 +416,7 @@ RPA 厂商把界面 Agent 收进了自己的平台。UiPath 的 Screen Agent（�
 
 📎 Browserbase 这类服务只提供浏览器。Agent 要操作完整的 Windows、macOS 或 Android 桌面时，可以自建一组桌面 VM，桌面经 Guacamole 转 RDP 或 VNC，Android 走 ADB 截图和输入注入。怎么用一套 Kubernetes 把它们管起来，见第 57 篇 [LLM-57｜工程｜全平台 Agent 沙盒实践：用一套 K8s 调度四种操作系统的虚拟机](./57-agent-sandbox-k8s.md)。
 
-## 第 12 章 · 怎么选与上线清单
+## 第 12 章：怎么选与上线清单
 
 ### 12.1 选型三问
 

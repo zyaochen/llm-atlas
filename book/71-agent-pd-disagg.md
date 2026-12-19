@@ -4,7 +4,7 @@
 >
 > 使用方式：做 Agent serving 平台的读第 2、4、7、11 章，按现有栈对号；做推理引擎内核的读第 3、5、6、8 章，对照源码；做容量规划与 SLO 的读第 2.4 节和第 9、10 章。论文作者口径的性能数字均显式标注，厂商自报数字按区间引用，不取「up to」的最大值。上游源码以 2026-11 核对的 Dynamo v1.5.1、SGLang f4de6abee6 与 Arrow 重实现为准，vLLM c2320e37f1、LMCache f93cafe6 的结论核对于 2026-11-11。
 
-## 导读 · 先给结论
+## 导读：先给结论
 
 - **Agent 负载下，一块 KV 该不该留、一次 prefill 有多重，只有 harness 知道**。推理系统只看访问时间、输入长度和前缀匹配率，这三个代理在 Agent 流量下全部失准。Evolving Infra 的做法是把 phase 与 KV 解耦，再把 harness 的分支信号接进基础设施[[3]](https://arxiv.org/abs/2611.12304)。
 - **失效的是四个隐含假设，它们同时失效**。请求彼此独立、KV 生命周期等于请求生命周期、上下文短且形态稳定、容量按 QPS 公式规划，这四条从未写进文档，却是所有推理系统默认行为的地基。Agent 流量让一次任务串起数十次调用，会话 KV 贯穿工具等待，控制面元数据最高占上下文 84.3%，容量耗尽表现为「准入悬崖」[[2]](https://arxiv.org/abs/2608.15127)。
@@ -16,7 +16,7 @@
 
 📎 与系列其他文档的分工：PD 分离、KV Cache 与推理引擎的基础见 [LLM-08｜系统｜大模型推理系统：全栈学习手册](./08-inference-systems.md)；KV Cache 外置、复用与压缩的论文路线见 [LLM-70｜系统｜KV Cache 装不进显存：分层、复用、压缩与外置系统的工程账](./70-kv-cache-offload.md)；KV Cache 被共享后的泄露面与防御见 [LLM-68｜系统｜KV Cache 的信任边界：共享、分层与三种泄露面](./68-kv-cache-trust.md)；K8s 上的多机编排与 LWS、llm-d 服务栈见 [LLM-69｜系统｜K8s 上的 GPU 与推理负载：从设备插件到队列调度](./69-k8s-gpu-inference.md)；MiniMax-M4 的 EPD/AFD 分离与 Forge V2.0 原地 5–10 秒 P/D 热切换见 [LLM-73｜系统｜MiniMax-M4 架构与系统全解剖：从 MSA2 与功耗墙到多教师蒸馏](./73-minimax-m4-arch-systems.md)。本文只讲 Agent 负载下基础设施怎样读懂 harness。
 
-## 第 1 章 · Agent 负载让 Chat 时代的四个隐含假设一起失效
+## 第 1 章：Agent 负载让 Chat 时代的四个隐含假设一起失效
 
 推理系统对负载的假设从来没写进文档，它们散落在调度与缓存代码的默认参数里。Chat 时代这些假设成立得太自然，没人需要为它们辩护。本章先用两组数据说明流量的驱动力已经换了，再列出被打破的四个假设，最后给出全文从假设到方案的因果链。
 
@@ -38,7 +38,7 @@ Agent 流量的杀伤力来自分布的形状，token 变多只是表象。Chat 
 
 后文沿一条因果链推进，每一章只回答链上的一环。第 2 章把四个假设失效翻译成四类系统症状。第 3 章用论文的动机实验量化现有系统的三个缺陷，并归到两个根因。第 4 至 6 章讲 Evolving Infra 怎样逐个补上根因：第 4 章给三件套的总图，第 5 章拆 branch count 目录，第 6 章拆 planner 用的迭代时间模型。第 7、8 章把它放回业界，对照 8 种方案与上游 SGLang 的现状。第 9、10 章讲数字口径与适用边界，第 11 章给选型与上线清单。
 
-## 第 2 章 · 四个连锁症状：假设失效之后，系统在哪里出血
+## 第 2 章 四个连锁症状：假设失效之后，系统在哪里出血
 
 每个假设失效都对应一类可观测的症状，它们在任何一次真实 Agent 负载下都能看到。下图是论文从 Claude Code 真实 trace 里归纳的三个动态：负载间差异、构成漂移、复用与时间近因脱钩。三者叠加，静态 split 和 LRU 怎么选都错。本章按 KV、调度、路由、容量四个面展开。
 
@@ -66,11 +66,11 @@ Agent 流量进入队列后，调度器看到的是两类请求的混合。一�
 
 ### 2.4 容量公式失效：「QPS × 平均时长」少了三个变量
 
-Chat 的容量公式是 `并发数 = QPS × 平均请求时长`。Agent 场景下决定显存的还有三个变量：并发会话数、会话 KV 的增长速率、命中率。命中率又取决于任务类型的组合，一批编码 Agent 和一批客服 Agent 的 KV 增长曲线完全不同，按平均数规划的容量会在任务类型切换时震荡。
+Chat 的容量公式是 并发数 = QPS × 平均请求时长。Agent 场景下决定显存的还有三个变量：并发会话数、会话 KV 的增长速率、命中率。命中率又取决于任务类型的组合，一批编码 Agent 和一批客服 Agent 的 KV 增长曲线完全不同，按平均数规划的容量会在任务类型切换时震荡。
 
 另有两个特征让容量问题变成悬崖。会话占空比（活跃请求与会话数之比）由会话的串行属性决定，不随规模改善，加卡之后占空比不变，叠加能力反而下降。容量耗尽时出现的是准入悬崖：队列打满后再叠加突发的长 prefill，新会话会被直接拒绝，所有人一起变慢的平滑退化不会出现。
 
-## 第 3 章 · 现有系统的三个缺陷，归到两个根因
+## 第 3 章：现有系统的三个缺陷，归到两个根因
 
 上一章的症状可以在现有系统上量化。Evolving Infra 的动机实验用 9 节点 4×GB300、GLM-5.2 TP4、90 个并发 agent 回放 Claude Code trace，测出三个缺陷[[3]](https://arxiv.org/abs/2611.12304)。本章逐个拆开，再把它们归到两个根因，三件套正是针对这两个根因设计的。
 
@@ -98,7 +98,7 @@ Chat 的容量公式是 `并发数 = QPS × 平均请求时长`。Agent 场景�
 
 > 💡 **常见误区**：把 Agent 负载的问题归结为「token 更多」，于是加卡、加显存。会话占空比不随规模改善，LRU 和 planner 的代理也不会因为资源变多而变准，资源只能推迟准入悬崖出现的时间。
 
-## 第 4 章 · 三件套总图：把 phase 与 KV 解开，把 harness 信号接进来
+## 第 4 章 三件套总图：把 phase 与 KV 解开，把 harness 信号接进来
 
 三件套是同一个结构的三个面，各自对着第 3 章的一个缺陷。对称引擎让换 phase 变成路由改一下请求类型，补的是换 phase 代价高；共享 L2 池把 KV 从某台节点的私有物变成集群资产，补的是切换后 KV 不可达；branch count 目录把 KV 的生死从时间换成引用，补的是驱逐判反。前两件拆第一个根因，第三件拆第二个根因。下图是三件套的总体结构。
 
@@ -116,7 +116,7 @@ planner 换 split 时，router 只改变发给某个节点的请求类型，节�
 
 全部节点的 host memory（HiCache 语义里的 L2）被池化成集群级 KV 池[[8]](https://docs.sglang.io/docs/advanced_features/hicache_design)。和上游的关键差别在取数路径。上游 HiCache 经 L3（Mooncake Store）中转，路径是 L2 → L3 → L2'，跨节点取 KV 要在第三个节点做一次副本，还要走 master RPC。Evolving Infra 让 prefill 节点用 RDMA 直读对端的 L2，省掉第三节点副本与 RPC。fetch 在请求排队期间整批做完：拉到本节点 L2、装入 L1、广播到节点内各 GPU，prefill 开始时零等待。
 
-decode 节点只写不读。decode 从 host 取数会停住整批，上游 SGLang 的这类停顿让 GPU 空闲 58.7%，所以 decode 需要的 KV 一律由 prefill 节点经 GPU 直送。MLA 的 KV 不被 TP 切分，节点内四个 rank 去重后每份只存一份，L2 的有效容量变成 L1 的四倍。以 GLM-5.2 为例，FP8 下约 50 KB/token，1 TB host 约能装 2,000 万 token。
+decode 节点只写不读。decode 从 host 取数会停住整批，上游 SGLang 的这类停顿让 GPU 空闲 58.7%，所以 decode 需要的 KV 一律由 prefill 节点经 GPU 直送。MLA 的 KV 不被 TP 切分，节点内四个 rank 去重后每份只存一份，L2 的有效容量变成 L1 的四倍。以 GLM-5.2 为例，FP8 下约 50 KB/token，1 TB host 约能装 2,0k token。
 
 ### 4.3 Branch count 目录：驱逐的依据从时间换成引用
 
@@ -124,7 +124,7 @@ decode 节点只写不读。decode 从 host 取数会停住整批，上游 SGLan
 
 计数为零的副本就是没有任何活跃分支会再引用的 KV，驱逐时最先清走。它们包括被 compaction 替换的历史、已结束 sub-agent 的上下文、同 phase 搬移后留下的源副本[[3]](https://arxiv.org/abs/2611.12304)。计数怎么加减由四条规则决定，下一章逐条拆开。
 
-## 第 5 章 · Branch count 目录：四条计数规则对应四种 harness 事件
+## 第 5 章 Branch count 目录：四条计数规则对应四种 harness 事件
 
 目录是三件套里唯一需要 harness 配合的部分，也是 Evolving Infra 与纯引擎方案拉开差距的地方。四条规则各对应一种 harness 事件，前两条管分支内部，后两条管 KV 在节点间搬移。想在自己系统里做类似机制，需要的就是这四条。
 
@@ -150,7 +150,7 @@ decode 节点只写不读。decode 从 host 取数会停住整批，上游 SGLan
 
 > 💡 **常见误区**：以为给 LRU 加长 TTL 就能保住等待中的分支。359 秒后回来的 sub-agent 仍要复用 98% 的前缀，刚被 compaction 替换的历史却只剩 14% 可复用；时间维度上两者分不开，只有引用计数能区分。
 
-## 第 6 章 · 迭代时间模型：把已缓存与未缓存 token 分开算
+## 第 6 章 迭代时间模型：把已缓存与未缓存 token 分开算
 
 目录解决了驱逐，planner 还需要一把准的尺子。第 3.2 节两个 planner 都把已缓存前缀算成了工作量，Evolving Infra 的迭代时间模型把已缓存前缀 t_c 与未缓存 token t_uc 分开建模，这是它估得比 Dynamo、Arrow 准的原因。下图是 prefill 与 decode 两组分解。
 
@@ -174,7 +174,7 @@ planner 在每个 600 秒窗口结束时，用窗口内请求的平均工作 w̄
 
 > 🔑 **本章要点**：planner 估错的根源是把已缓存前缀当成了工作量。t_c 与 t_uc 分开建模、用窗口平均工作评估、再加显著性门槛，三者合起来让 split 既跟得上负载变化，又不被 sub-agent 的短 burst 带偏。三件套到此讲完，下一章把它放回业界方案中对照。
 
-## 第 7 章 · 8 种方案的分野：同一组维度下 Evolving Infra 的稀缺组合
+## 第 7 章 8 种方案的分野：同一组维度下 Evolving Infra 的稀缺组合
 
 三件套单看每一件都有先例，稀缺的是组合。把 PD 适配方案放进同一组维度对照，这一点就看得清楚。下图覆盖论文 §A.1、§A.4 盘点过的方案，外加 AI-fundamentals 仓库补充的 KVTether[[6]](https://github.com/ForceInjection/AI-fundamentals/tree/main/09_inference_system/agent_serving)，维度是换 phase 方式、换后 KV 状态、分配信号与 agent 信号。
 
@@ -192,7 +192,7 @@ agent 信号一栏此前几乎是空白。8 种方案里只有 KVTether 与 Evol
 
 ThunderAgent[11] 与 Continuum 假设上下文只增不减，让暂停中的 agent 保住 KV。KVTether 用生命周期状态机管理 KV[[10]](https://arxiv.org/abs/2609.39819)。它们都看到了 harness 信号的价值，但只用上了一部分。Evolving Infra 把信号补齐成 branch ID、fork/finish 事件、compaction 版本号三类字段，并让三件套互为前提，这是它与 ThunderAgent、KVTether 的区别所在。
 
-## 第 8 章 · 上游走到哪一步：SGLang PR #28403 的边界
+## 第 8 章 上游走到哪一步：SGLang PR #28403 的边界
 
 对照完业界方案，再看上游离论文有多远。SGLang 在 2026-09-18 合入了 runtime role switch（PR #28403），这是上游离 Evolving Infra 最近的一步[[5]](https://github.com/sgl-project/sglang/pull/28403)。AI-fundamentals 仓库在本地 HEAD `f4de6abee6` 上核对了它的代码，结论是：它做到了不重启，没有做到不丢 KV、不排空整个实例、跟着 agent 信号走[[6]](https://github.com/ForceInjection/AI-fundamentals/tree/main/09_inference_system/agent_serving)。下图逐项对照两者。
 
@@ -220,7 +220,7 @@ SGLang 与 vLLM 是否会吸收 branch 信号。SGLang radix 树的 extra_key �
 
 Evolving Infra 是否开源。论文发布时已公开 trace 数据集，代码是下一个自然动作。对读者而言，这决定三件套能直接拿来用，还是要自己重新写一遍。
 
-## 第 9 章 · 数字怎么读：区间、口径与不利面
+## 第 9 章 数字怎么读：区间、口径与不利面
 
 前面引用的性能数字全部是作者方自报，作者单位横跨 NVIDIA、OpenAI、Georgia Tech、UIUC 等。引用之前要分清最好设置与区间，带上论文自己披露的不利面，并区分哪些结论只对重实现成立。
 
@@ -256,7 +256,7 @@ AI-fundamentals 仓库下载了论文公开的 CC trace 数据集（mit-han-lab/
 
 sub-agent 冷启动这一条揭示了设计动机里的一个隐藏变量：spawn 产生的都是还没算过的 KV，目录只需要给已经算过的 KV 维护计数。
 
-## 第 10 章 · 适用边界：硬件代际、harness 契约与论文未答的问题
+## 第 10 章 适用边界：硬件代际、harness 契约与论文未答的问题
 
 三件套有前提。落地之前先确认三件事：硬件撑得起共享池和对称引擎，团队付得起 harness 打点的成本，以及论文没有回答的问题不会落在你的负载上。
 
@@ -278,7 +278,7 @@ sub-agent 冷启动这一条揭示了设计动机里的一个隐藏变量：spaw
 
 对照组是受限的。用 NVIDIA 自家的 Dynamo 做 baseline 增加了可信度，但有两个 baseline 被排除：SGLang 的 runtime role switch 因不支持投机解码被排除，Llumnix 因 GB300 的 Arm CPU 无法运行被排除。理由成立，读者仍要知道这是受限的对照。
 
-## 第 11 章 · 怎么选与上线清单
+## 第 11 章：怎么选与上线清单
 
 全文的判断落到选型上只有一条：先看你的负载里 KV 的生死是否由 harness 决定，再看你的栈缺的是哪一件。本章按现有栈对号，再给上线前的核对清单。
 

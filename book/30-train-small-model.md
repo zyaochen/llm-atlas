@@ -4,20 +4,20 @@
 >
 > 使用方式：先读第 1、2 章算清预算、选定路线，再按第 3 章到第 10 章的顺序动手，遇到问题查第 11 章的排错清单。原理部分只用一两句带过，并指向系列里展开讲的文档。文中版本、价格和基准分数核对于 2026 年 10 月 11 日；GPU 时租价格波动大，开机前请以官网为准。
 
-## 导读 · 先给结论
+## 导读：先给结论
 
 - **训练一个 GPT-2 级别的模型已经很便宜**。OpenAI 在 2019 年训练 GPT-2 约花 43,000 美元；nanochat 在 2026-01 用一台 8×H100 约 3 小时、约 73 美元达到同等的 CORE 分数，Karpathy 估计这项成本每年降到前一年的约 40%[[1]](https://github.com/karpathy/nanochat/discussions/481)。截至 2026-03-14，排行榜纪录是 1.65 小时[[2]](https://github.com/karpathy/nanochat)。
 - **预算有限就走 A 线**。minimind-3（64M 参数）在单张 3090 上预训练加一轮 SFT 约 2.31 小时、约 3 元人民币，作者标明这是估算值[[3]](https://github.com/jingyaogong/minimind)。它学不出 GPT-2 的知识量，但能让你完整走一遍每个环节。
 - **B 线得到的是一个能聊天、会做简单题的模型，但能力仍然很弱**。nanochat 2025-10 的 d20 模型经过 SFT 后 GSM8K 只有 4.55%，强化学习后 7.58%；Karpathy 自己形容 speedrun 模型“像在跟幼儿园小朋友聊天”[[4]](https://github.com/karpathy/nanochat/discussions/1)[[2]](https://github.com/karpathy/nanochat)。期望要放对。
 - **小模型上最该看的指标是 bits per byte（bpb）和 CORE**，不是 MMLU。bpb 与分词器无关，nanochat 和 minimind 都推荐用它比较模型[[2]](https://github.com/karpathy/nanochat)[[3]](https://github.com/jingyaogong/minimind)；CORE 由 DCLM 提出，选的是小规模下也有低方差信号的 22 个任务[[5]](https://arxiv.org/abs/2406.11794)。
 - **2026 年的变化要留意**：nanochat 的默认数据在 2026-03 换成了 NVIDIA ClimbMix，许可是 CC BY-NC 4.0，只能非商业使用[[6]](https://huggingface.co/datasets/nvidia/Nemotron-ClimbMix)；单独的中期训练（midtraining）脚本已经不在 2026 年的文件树里[[2]](https://github.com/karpathy/nanochat)；GPU 按需价格比 2025 年中还高[[7]](https://lambda.ai/pricing)[[8]](https://stanford-cs336.github.io/spring2025/)。
-- <b>速通（speedrun）社区是最好的“技巧来源”</b>。modded-nanogpt 把 124M 模型达到同一验证损失的时间从 45 分钟压到了 0.665 分钟，Muon 优化器就是在这里出现的[[9]](https://github.com/KellerJordan/modded-nanogpt)。照抄技巧之前，要先在自己的小模型上做消融。
+- **速通（speedrun）社区是最好的“技巧来源”**。modded-nanogpt 把 124M 模型达到同一验证损失的时间从 45 分钟压到了 0.665 分钟，Muon 优化器就是在这里出现的[[9]](https://github.com/KellerJordan/modded-nanogpt)。照抄技巧之前，要先在自己的小模型上做消融。
 
 ![$](assets/30-train-small-model/fig-01.jpg)
 
 📎 与系列其他文档的分工：原理看「LLM 基础」和「LLM 数学补课」；SFT、LoRA、偏好优化和 RLVR 的方法与配方看「后训练实战」；万卡集群上的数据工程、故障和检查点看「训练工程」；量化和端侧部署看「模型压缩与端侧部署」。本文只讲“在一台机器上把流程跑通”需要的操作和判断。
 
-## 第 1 章 · 先算账：6ND、配比、MFU 与 2026 年的 GPU 价格
+## 第 1 章 先算账：6ND、配比、MFU 与 2026 年的 GPU 价格
 
 动手之前先用纸笔算三件事：这个模型要多少训练算力，按自己能拿到的硬件效率要跑多久，按当前价格要花多少钱。这一章不用开机，花费为零。
 
@@ -87,7 +87,7 @@ MFU（Model FLOPs Utilization，模型算力利用率）是实际有效算力除
 > - 把 README 里的美元数当成自己的账单。nanochat 首页的“约 48 美元”按 3 美元每卡小时计算，还提到用竞价实例（spot）可能接近 15 美元[[2]](https://github.com/karpathy/nanochat)；你的实际价格取决于当天的供应商和档位。
 > - 用 MFU 的乐观值估时长，也不算下载数据、调试和失败重跑。单卡、未调优代码的 MFU 可能只有 13% 左右[[11]](https://github.com/karpathy/llm.c/discussions/677)。
 
-## 第 2 章 · 选路线和项目
+## 第 2 章：选路线和项目
 
 这一章的目标是选定一条路线和一个主项目，并在机器上把环境装好。花费：A 线在本地或最便宜的卡上装环境，基本为零；B 线建议先在单卡上装好、跑通小配置，再租整机，避免整机按小时计费时还在装依赖。
 
@@ -123,7 +123,7 @@ nanochat 用 uv 管理依赖，CUDA 机器上执行 `uv sync --extra gpu`，然�
 
 装完先确认 `torch.cuda.is_available()` 返回真，再下载数据[[3]](https://github.com/jingyaogong/minimind)。精度方面，nanochat 在 A100、H100 这类 SM80 以上的卡上默认用 bf16；V100、T4 默认 fp32，可选 fp16；CPU 和 MPS 默认 fp32。强化学习阶段目前不支持 fp16 的梯度缩放（GradScaler）[[2]](https://github.com/karpathy/nanochat)。
 
-## 第 3 章 · 分词器：训练、评估与“要不要自己训”
+## 第 3 章 分词器：训练、评估与“要不要自己训”
 
 目标：训练（或复用）一个分词器，测出它的压缩率，并理解分词器会怎样影响后面的损失和评测。BPE 的原理只需要记住一句话：从单个字节出发，反复合并语料里最常见的相邻片段，直到词表达到目标大小。
 
@@ -159,7 +159,7 @@ nanochat 的命令出自 2025-10 的发布帖[[4]](https://github.com/karpathy/n
 > - 用困惑度比较 minimind 和 nanochat。两者词表差 10 倍，只能用 bpb 比。
 > - 以为词表越小越省。嵌入层确实变小了，但同样的文本要更多 token，训练和推理的序列都会变长。
 
-## 第 4 章 · 数据：选数据集、看许可、准备分片
+## 第 4 章 数据：选数据集、看许可、准备分片
 
 目标：下载预训练和 SFT 要用的数据，确认许可允许你的用途，并知道数据选择对结果的影响有多大。花费：A 线在 CPU 上下载和预处理，主要成本是带宽和 1–3 小时的时间；B 线让数据下载和分词器训练并行，不单独占整机时间。
 
@@ -194,7 +194,7 @@ FineWeb 论文还有两个对小实验有用的结论：教育分类器的阈值
 > - 数据不够就让模型重复看同几个分片。小实验宁可把模型调小，也要保证训练 token 数达到项目默认的配比；优先用官方提供的打乱版本或采样子集。
 > - 改数据管线时破坏了 BOS 对齐，导致损失变好看、生成质量反而变差。
 
-## 第 5 章 · 预训练：跑起来，并读懂损失曲线
+## 第 5 章 预训练：跑起来，并读懂损失曲线
 
 目标：先用几分钟的小实验确认整条管线没问题，再跑一次完整的预训练，并能判断曲线是否正常。这是全篇最花钱的一章。
 
@@ -219,9 +219,9 @@ speedrun 的时长要分清几个说法：README 正文说脚本约 1.5 小时�
 
 nanochat 的 README 建议在 wandb 上看四类图[[2]](https://github.com/karpathy/nanochat)：
 
-- <b>`val_bpb`</b>：验证集的 bpb，分别对步数、训练时长和训练 FLOPs 作图。这是主指标。
-- <b>`core_metric`</b>：DCLM 的 CORE 分数，GPT-2 的目标线是 0.256525。
-- <b>`train/mfu`</b> 和 <b>`train/tok_per_sec`</b>：判断硬件有没有吃满。
+- **`val_bpb`**：验证集的 bpb，分别对步数、训练时长和训练 FLOPs 作图。这是主指标。
+- **`core_metric`**：DCLM 的 CORE 分数，GPT-2 的目标线是 0.256525。
+- **`train/mfu`** 和 **`train/tok_per_sec`**：判断硬件有没有吃满。
 - 显存占用：判断 batch 还能不能加大。
 
 正常曲线的参照数字：d20 的验证 bpb 从第 0 步的 3.3013 降到最终约 0.81，CORE 约 0.22[[4]](https://github.com/karpathy/nanochat/discussions/1)；2026-03 的纪录模型验证 bpb 约 0.718[[2]](https://github.com/karpathy/nanochat)。第 0 步的训练损失应约等于 ln(65536)，即约 11.09（见第 3.3 节）。学习率在训练后段线性降到 0，nanochat 2026 年把降温段的比例从 0.4 调到了 0.5[[1]](https://github.com/karpathy/nanochat/discussions/481)。
@@ -242,7 +242,7 @@ nanochat 的 README 建议在 wandb 上看四类图[[2]](https://github.com/karp
 > - 只看训练损失。小模型最该看验证 bpb，训练损失好看可能只是数据重复了。
 > - 中途改了总步数，学习率计划却还按原来的长度走，结果降温段没跑完就停了，或者早早降到 0。
 
-## 第 6 章 · 速通里学到的技巧：Muon 与其他
+## 第 6 章 速通里学到的技巧：Muon 与其他
 
 目标：了解近两年让小模型训练快了一个数量级的技巧，挑一两项在自己的小模型上做消融，亲眼看到它是否有效。花费：A 线在单卡上做 d8 或 d12 量级的消融，几小时、5 美元以内；B 线跑 5 次 d12，每次约 5 分钟，约 15 美元。
 
@@ -281,7 +281,7 @@ Muon 的全称是 MomentUm Orthogonalized by Newton-Schulz，只用于二维的�
 
 2026-01 的 d24 纪录模型（24 层、1536 维、12 个 128 维的头，总参数 1,384,124,976）用了这些结构：RoPE、无可学习参数的 RMSNorm、QK-norm、输入输出嵌入不共享、ReLU²、logit 软截断到 15、`SSSL` 滑动窗口（1024/2048）、value embeddings、每层残差缩放标量、FlashAttention 3[[1]](https://github.com/karpathy/nanochat/discussions/481)。注意总参数里有 603,979,776 个属于 value embeddings，Transformer 矩阵只有 679,481,856 个，所以“参数量”要看怎么数[[1]](https://github.com/karpathy/nanochat/discussions/481)。
 
-之后的纪录来自几类改动：总 batch 改到 100 万 token（2.76 小时）、换 ClimbMix 数据（2.02 小时）、两轮自动化研究（autoresearch，1.80 和 1.65 小时）[[2]](https://github.com/karpathy/nanochat)。
+之后的纪录来自几类改动：总 batch 改到 1M token（2.76 小时）、换 ClimbMix 数据（2.02 小时）、两轮自动化研究（autoresearch，1.80 和 1.65 小时）[[2]](https://github.com/karpathy/nanochat)。
 
 ### 6.4 怎么做消融
 
@@ -290,7 +290,7 @@ Muon 的全称是 MomentUm Orthogonalized by Newton-Schulz，只用于二维的�
 - nanochat 要求改动对任何 `--depth` 都成立；在 d12 上有效的改动，最好在 d16 上再确认一次[[2]](https://github.com/karpathy/nanochat)。
 - modded-nanogpt 的纪录只比 3.28 低约 0.001–0.002，并要求统计显著[[9]](https://github.com/KellerJordan/modded-nanogpt)。你的消融也要跑多个随机种子，差距太小就当作没有差别。
 
-## 第 7 章 · SFT：把基座模型变成能对话的模型
+## 第 7 章 SFT：把基座模型变成能对话的模型
 
 目标：在预训练好的基座上做监督微调（SFT），让模型学会对话格式、特殊 token 和选择题格式，然后用命令行和它聊天。SFT 的数据配方、损失掩码和超参选择是「后训练实战」的主题，这里只讲两个项目里怎么跑、该看到什么。
 
@@ -340,7 +340,7 @@ nanochat d20（2025-10）在中期训练和 SFT 之后的分数[[4]](https://git
 > - 评测时用错了特殊 token，导致分数接近零。先用命令行手动聊几轮，再跑自动评测。
 > - 指望 SFT 补知识。SFT 主要教格式和行为，知识量由预训练决定。
 
-## 第 8 章 · 小模型上的强化学习：GRPO、TinyZero 与 SimpleRL-Zoo
+## 第 8 章 小模型上的强化学习：GRPO、TinyZero 与 SimpleRL-Zoo
 
 目标：用可验证奖励（比如数学题答案对不对）在小模型上跑一次强化学习，看到 GSM8K 准确率上升，并理解小模型在这一步的天花板。GRPO 的推导、配方和常见坑在「后训练实战」里有专门两章，这里只讲实验怎么跑。
 
@@ -402,7 +402,7 @@ A 线用 TRL 或 Unsloth 跑 Qwen2.5 小模型时，时长取决于生成长度�
 > - 沿用 SFT 时的右侧填充。TRL 文档要求 GRPO 的分词器用左侧填充并设置 `pad_token`[[28]](https://huggingface.co/docs/trl/main/en/grpo_trainer)。
 > - 只看平均奖励上升就认为成功。要抽样看回答，排除只输出答案、格式投机这类钻空子的情况。
 
-## 第 9 章 · 评测：小模型该看哪些指标
+## 第 9 章 评测：小模型该看哪些指标
 
 目标：给自己的模型打出几项可信的分数，并知道哪些指标在小规模下有信号、哪些只是噪声。花费：A 线约半小时、不到 0.5 美元；B 线约 15 分钟，约 8 美元。
 
@@ -442,7 +442,7 @@ FineWeb-Edu 的教育分数阈值调高，有利于 MMLU 和 ARC，但会拉低 
 > - 用 MMLU 比较两个 100M 量级的模型。两者都贴着随机线，差别多半是噪声。
 > - 拿自己的模型和 SmolLM2 这类过度训练的模型直接比分数，得出“自己的流程有问题”的结论。先对齐训练算力再比较（见第 1.1 节）。
 
-## 第 10 章 · 导出与本地推理
+## 第 10 章：导出与本地推理
 
 目标：把训练好的模型导出成通用格式，在笔记本上用 llama.cpp 或 vLLM 跑起来。花费：在自己的笔记本上做，基本为零。量化档位的选择和端侧运行时的对比是「模型压缩与端侧部署」的主题。
 
@@ -479,7 +479,7 @@ nanochat 不是 Hugging Face 架构，它有自己的 `Engine`（带 KV 缓存�
 > - 停止 token 正确，模型不会无限续写。
 > - 量化后跑一项基准，与导出前对比。
 
-## 第 11 章 · 排错清单、总预算与下一步
+## 第 11 章：排错清单、总预算与下一步
 
 这一章把前面各章的坑汇总成一张排错表，给出两条路线的总预算，再列出跑通之后值得继续做的方向。
 

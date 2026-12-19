@@ -4,7 +4,7 @@
 >
 > 使用方式：按阶段顺序推进，每个阶段先看核心概念，再用自测问题检验，最后做动手练习。阶段 4 对应演进分析里的三大工程，读完地基再回读原文会顺畅很多。本文是学习路径和知识地图，不逐行讲源码，也不覆盖训练、微调和 Prompt 工程。默认后端、默认开关这类值随 vLLM 迭代变化，以你部署版本的源码和官方文档为准；文中版本和默认值核对于 2026 年 10 月 11 日。
 
-## 导读 · 先给结论
+## 导读：先给结论
 
 - **瓶颈已经转到 GPU 之外**：GPU 越来越强之后，限制吞吐的变成 CPU 调度、kernel launch、通信、缓存复用和协议正确性，这是演进分析的核心判断（阶段 4）。
 - **prefill 和 decode 是两种负载**：KV Cache、PagedAttention 和连续批处理都从这个差别出发（阶段 1）。
@@ -27,9 +27,9 @@
 
 ---
 
-## 先修 · 地基自检：要不要补课
+## 先修 地基自检：要不要补课
 
-> 🔑 <b>说明：</b>很多人一上来就想找“vLLM 的 GPU 分布式调度算法”，但这其实是一个被合并的伪命题：“调度”在 vLLM 语境里被拆成了三层不同的东西。先分清这三层，再判断自己缺哪块地基，比直接啃源码高效得多。
+> 🔑 **说明**：很多人一上来就想找“vLLM 的 GPU 分布式调度算法”，但这其实是一个被合并的伪命题：“调度”在 vLLM 语境里被拆成了三层不同的东西。先分清这三层，再判断自己缺哪块地基，比直接啃源码高效得多。
 
 ### 先把“调度”这个词拆开：三层含义
 
@@ -43,7 +43,7 @@
 
 ![“调度”的三层含义：别把三个问题混为一谈](assets/03-vllm-path/fig-02.jpg)
 
-> 📌 <b>一句话结论：</b>你真正想学的“调度算法”是**第①层**（引擎内 Scheduler）；第②层是并行策略，不管调度；第③层 vLLM 本身管得很少，属于云原生/推理网关的范畴。这三层搞混，是学 vLLM 最常见的第一个坑。
+> 📌 **一句话结论**：你真正想学的“调度算法”是**第①层**（引擎内 Scheduler）；第②层是并行策略，不管调度；第③层 vLLM 本身管得很少，属于云原生/推理网关的范畴。这三层搞混，是学 vLLM 最常见的第一个坑。
 
 ### 要不要补课：先修地基优先级
 
@@ -59,17 +59,17 @@
 | 🟡 深入再补 | **CUDA / Triton kernel** | 只有到阶段 4“模型专用 kernel”才真正需要；读调度/并行逻辑时不必先会写 kernel | 先能读懂 kernel 在做什么即可；要动手写再系统学 CUDA/Triton |
 | 🟡 深入再补 | **Python asyncio / GIL** | 理解 AsyncLLM、多进程 ZMQ IPC 为什么要绕开 GIL 时才需要 | 知道 GIL 是什么、为什么 EngineCore 要独立进程即可 |
 
-> ✅ <b>补课判断法：</b>如果 🔴 三项里有任何一项你说不清楚，**先补它**，再回来读 vLLM，否则读源码只会看到“术语的搬运”，抓不住本质。三项 🔴 都过关，就可以直接进阶段 1，🟠/🟡 边学边补即可。
+> ✅ **补课判断法**：如果 🔴 三项里有任何一项你说不清楚，**先补它**，再回来读 vLLM，否则读源码只会看到“术语的搬运”，抓不住本质。三项 🔴 都过关，就可以直接进阶段 1，🟠/🟡 边学边补即可。
 
 ### 五道自测题：判断要不要补课
 
 不看资料，能顺畅答出下面五题，说明地基够用，可跳过补课直接进阶段 1；有卡壳的，对照上表补对应项：
 
-1. <b>KV Cache 存的到底是什么？</b>为什么有了它 decode 阶段就变成显存带宽瓶颈而不是算力瓶颈？
-2. <b>PagedAttention 和操作系统分页的对应关系？</b>block table 相当于 OS 里的什么？为什么这样能减少显存碎片？
-3. <b>prefill 和 decode 分别撞 Roofline 的哪堵墙？</b>为什么 continuous batching 对 decode 收益巨大？
-4. <b>TP、PP、EP 各自的通信原语是什么？</b>为什么说它们是“并行策略”而不是“调度”？
-5. <b>显存不够时 Scheduler 会抢占请求，recompute 和 swap 两种策略的取舍是什么？</b>
+1. **KV Cache 存的到底是什么**？为什么有了它 decode 阶段就变成显存带宽瓶颈而不是算力瓶颈？
+2. **PagedAttention 和操作系统分页的对应关系**？block table 相当于 OS 里的什么？为什么这样能减少显存碎片？
+3. **prefill 和 decode 分别撞 Roofline 的哪堵墙**？为什么 continuous batching 对 decode 收益巨大？
+4. **TP、PP、EP 各自的通信原语是什么**？为什么说它们是“并行策略”而不是“调度”？
+5. **显存不够时 Scheduler 会抢占请求，recompute 和 swap 两种策略的取舍是什么？**
 
 ### 推荐学习顺序
 
@@ -77,7 +77,7 @@
 
 ![先打地基，再由内向外层层展开](assets/03-vllm-path/fig-03.jpg)
 
-> 📌 <b>核心心法：</b>别想横向铺开、一次学完所有并行策略和优化技巧，先<b>纵向打穿单机引擎（第①层）</b>，把一个请求从进队列到出 token 的完整生命周期跑通、看懂，再往第②、第③层扩展。地基牢了，后面的每个“优化”都只是这条主线上的补丁，孤立术语自然就串起来了。
+> 📌 **核心心法**：别想横向铺开、一次学完所有并行策略和优化技巧，先**纵向打穿单机引擎（第①层）**，把一个请求从进队列到出 token 的完整生命周期跑通、看懂，再往第②、第③层扩展。地基牢了，后面的每个“优化”都只是这条主线上的补丁，孤立术语自然就串起来了。
 
 📎 延伸阅读：想把这条阅读顺序换成按交付物推进的周计划，每阶段先做实验再读书，见 [LLM-08｜系统｜大模型推理系统：全栈学习手册](./08-inference-systems.md) 第 14.2 节“按阶段交付的路线”。
 
@@ -111,8 +111,8 @@
 
 一次推理分成两段，硬件瓶颈截然不同[[PagedAttention paper]](https://arxiv.org/abs/2309.06180)：
 
-- <b>Prefill（预填充）</b>：整段 prompt 在一次前向里并行处理，是一个大矩阵乘，<b>计算密集（compute-bound）</b>，决定首 token 延迟 TTFT。
-- <b>Decode（解码）</b>：逐 token 生成，每步都要把整个模型权重 + 已累积的 KV Cache 读进来才产出一个 token，算术量相对搬运的数据很小，因此<b>受显存带宽限制（memory-bandwidth bound）</b>，决定每 token 延迟 TPOT/ITL。
+- **Prefill（预填充）**：整段 prompt 在一次前向里并行处理，是一个大矩阵乘，**计算密集（compute-bound）**，决定首 token 延迟 TTFT。
+- **Decode（解码）**：逐 token 生成，每步都要把整个模型权重 + 已累积的 KV Cache 读进来才产出一个 token，算术量相对搬运的数据很小，因此**受显存带宽限制（memory-bandwidth bound）**，决定每 token 延迟 TPOT/ITL。
 
 记住这个二分法：后面 P/D 分离、CUDA Graph、投机解码之所以有效，全都源于“prefill 和 decode 是两种不同的负载”。
 
@@ -126,7 +126,7 @@ Transformer 注意力里，每个 token 会算出 Query(Q)、Key(K)、Value(V)�
 
 传统系统给每个请求按“最大可能长度”预留一整块连续显存，造成严重浪费：内部碎片（预留未用）、外部碎片（空隙不可用）、以及保留开销；论文实测早期系统只有约 20-40% 的 KV 显存真正装着 token 状态[[PagedAttention paper]](https://arxiv.org/abs/2309.06180)。
 
-PagedAttention 借用操作系统的**虚拟内存/分页**思想：把 KV Cache 切成固定大小的 <b>block（页）</b>，每块存固定数量 token 的 K/V（如 16 个）；块在物理显存里**不必连续**；每个请求用一张 <b>block table（块表）</b> 把逻辑块位置映射到物理块位置，完全类比 OS 的页表。由此几乎消灭碎片浪费，还让多个请求**共享**相同前缀的块（如公共 prompt），支撑写时复制（copy-on-write）[[vLLM PagedAttention 设计文档]](https://docs.vllm.ai/en/latest/design/paged_attention/)。
+PagedAttention 借用操作系统的**虚拟内存/分页**思想：把 KV Cache 切成固定大小的 **block（页）**，每块存固定数量 token 的 K/V（如 16 个）；块在物理显存里**不必连续**；每个请求用一张 **block table（块表）** 把逻辑块位置映射到物理块位置，完全类比 OS 的页表。由此几乎消灭碎片浪费，还让多个请求**共享**相同前缀的块（如公共 prompt），支撑写时复制（copy-on-write）[[vLLM PagedAttention 设计文档]](https://docs.vllm.ai/en/latest/design/paged_attention/)。
 
 ### 1.4 连续批处理：把 GPU 喂满
 
@@ -221,7 +221,7 @@ MoE 用多个“专家”子网替代稠密 FFN，由门控（router）对每 to
 
 ![1](assets/03-vllm-path/fig-09.jpg)
 
-decode 受显存带宽限制、GPU 常空等。投机解码用**提议→验证**（draft-then-verify）：一个便宜的 proposer 先草拟若干 token，大目标模型在**一次前向里并行验证**，用拒绝采样接受匹配的、丢弃其余，输出质量不变[[BentoML: Speculative Decoding]](https://www.bentoml.com/blog/3x-faster-llm-inference-with-speculative-decoding)。vLLM 支持 <b>`eagle/eagle3`</b>、<b>`mtp`</b>（多 token 预测，复用目标模型的共享头）、draft model、PARD、MLP、`ngram`、suffix、DFlash、DSpark 等方法，并支持动态投机长度和自适应验证[[vLLM Speculative Decoding]](https://github.com/vllm-project/vllm/tree/main/docs/features/speculative_decoding)。关键指标是**接受率**：草稿分布越贴近目标，接受越多、加速越明显，这也是原文档反复提到“MTP acceptance rate”要单独测的原因。
+decode 受显存带宽限制、GPU 常空等。投机解码用**提议→验证**（draft-then-verify）：一个便宜的 proposer 先草拟若干 token，大目标模型在**一次前向里并行验证**，用拒绝采样接受匹配的、丢弃其余，输出质量不变[[BentoML: Speculative Decoding]](https://www.bentoml.com/blog/3x-faster-llm-inference-with-speculative-decoding)。vLLM 支持 **`eagle/eagle3`**、**`mtp`**（多 token 预测，复用目标模型的共享头）、draft model、PARD、MLP、`ngram`、suffix、DFlash、DSpark 等方法，并支持动态投机长度和自适应验证[[vLLM Speculative Decoding]](https://github.com/vllm-project/vllm/tree/main/docs/features/speculative_decoding)。关键指标是**接受率**：草稿分布越贴近目标，接受越多、加速越明显，这也是原文档反复提到“MTP acceptance rate”要单独测的原因。
 
 ### 3.5 CUDA Graph 与 kernel launch 开销
 
@@ -233,7 +233,7 @@ decode 是 **launch-bound**：每步发出大量微小 kernel，单个 kernel �
 
 ### 3.7 混合/非标准注意力模型
 
-标准自注意力每 token 一份 KV、各层一致。新模型打破这点：<b>滑动窗口注意力（SWA）</b>只看最近窗口；**Mamba/SSM/线性注意力**层只携带固定大小的**递归状态**，不存全量 KV 历史。混合模型（Gemma3=SWA+full、Qwen3.5=GDN 线性注意力+full 等）不同层需要不同大小的缓存，统一分配会浪费显存[[vLLM Hybrid Memory Allocator RFC #11382]](https://github.com/vllm-project/vllm/issues/11382)。vLLM 的**混合 KV Cache 管理器**把层按注意力行为分成 **KV Cache Group**，Mamba 层用独立的 state 存储。这就是阶段 4“KV Cache Group”和“模型专用 kernel”存在的根本原因。
+标准自注意力每 token 一份 KV、各层一致。新模型打破这点：**滑动窗口注意力（SWA）** 只看最近窗口；**Mamba/SSM/线性注意力**层只携带固定大小的**递归状态**，不存全量 KV 历史。混合模型（Gemma3=SWA+full、Qwen3.5=GDN 线性注意力+full 等）不同层需要不同大小的缓存，统一分配会浪费显存[[vLLM Hybrid Memory Allocator RFC #11382]](https://github.com/vllm-project/vllm/issues/11382)。vLLM 的**混合 KV Cache 管理器**把层按注意力行为分成 **KV Cache Group**，Mamba 层用独立的 state 存储。这就是阶段 4“KV Cache Group”和“模型专用 kernel”存在的根本原因。
 
 ### 3.8 GPU kernel 与算子库
 
@@ -294,19 +294,19 @@ decode 是 **launch-bound**：每步发出大量微小 kernel，单个 kernel �
 
 **Token block 页大小**：普通 attention 单层近似 `page_bytes = block_size × num_kv_heads × head_dim × 2(K,V) × dtype_bytes`，实际还要乘该 allocation group 的层数，并考虑 layout、padding 和量化 scale。
 
-<b>哈希细节（跨实例复用的关键）</b>：默认的 `sha256` 先用 pickle 序列化，只保证同一版本内一致；跨实例或跨版本共享 KV 时应设 `--prefix-caching-hash-algo sha256_cbor`；`xxhash` 更快，但不是密码学哈希[[vLLM Prefix Caching 设计文档]](https://github.com/vllm-project/vllm/blob/main/docs/design/prefix_caching.md)。v0.29.0 起 `NONE_HASH` 默认确定，跨实例共享不再需要固定 `PYTHONHASHSEED`，但仍要统一哈希算法和 vLLM 版本[[vLLM v0.29.0]](https://github.com/vllm-project/vllm/releases/tag/v0.29.0)。`cache_salt` 能降低跨租户的前缀缓存侧信道风险，但官方说明它**不是隔离边界**，强隔离要分实例部署[[vLLM Security]](https://github.com/vllm-project/vllm/blob/main/docs/usage/security.md)。
+**哈希细节（跨实例复用的关键）**：默认的 `sha256` 先用 pickle 序列化，只保证同一版本内一致；跨实例或跨版本共享 KV 时应设 `--prefix-caching-hash-algo sha256_cbor`；`xxhash` 更快，但不是密码学哈希[[vLLM Prefix Caching 设计文档]](https://github.com/vllm-project/vllm/blob/main/docs/design/prefix_caching.md)。v0.29.0 起 `NONE_HASH` 默认确定，跨实例共享不再需要固定 `PYTHONHASHSEED`，但仍要统一哈希算法和 vLLM 版本[[vLLM v0.29.0]](https://github.com/vllm-project/vllm/releases/tag/v0.29.0)。`cache_salt` 能降低跨租户的前缀缓存侧信道风险，但官方说明它**不是隔离边界**，强隔离要分实例部署[[vLLM Security]](https://github.com/vllm-project/vllm/blob/main/docs/usage/security.md)。
 
 **TP/PP/DP 分片规则**：GQA/MHA 的 KV head 按 TP rank 分片，producer/consumer TP 不等时按 head 区间读取并去重；**MLA KV 在 TP rank 间复制**，只需从一个远端 rank 读；SSM/Mamba state 不遵循 KV-head 去重规则，异构 TP 仍受限。PP 下每个 rank 只持有自己层的 KV。DP 下每个 engine 独立 block pool，KV event 携带 `data_parallel_rank` 供 router 路由。混合模型的分片单位是 `(request, kv_group, logical_block, physical_page, tp_rank, pp_rank)`，这也是跨实例不能直接交换本地 `block_id` 的原因。
 
 #### 4.2.2 性能优化与典型场景
 
-<b>九项性能优化（择要）</b>：GPU↔CPU 用 pinned memory + 异步 DMA 与计算重叠；按 layer 等待避免整模型 barrier；多块组 chunk 减少 hash/I/O 调度开销；`kv_recompute_threshold` 比较传输固定成本与重算成本（默认不足 64 token 直接重算）；LRU/ARC 控制 CPU tier 淘汰；selective offload 只保存系统 prompt/共享上下文，不把用户特有尾部写入慢层。
+**九项性能优化（择要）**：GPU↔CPU 用 pinned memory + 异步 DMA 与计算重叠；按 layer 等待避免整模型 barrier；多块组 chunk 减少 hash/I/O 调度开销；`kv_recompute_threshold` 比较传输固定成本与重算成本（默认不足 64 token 直接重算）；LRU/ARC 控制 CPU tier 淘汰；selective offload 只保存系统 prompt/共享上下文，不把用户特有尾部写入慢层。
 
-> 📊 <b>实测：</b>细粒度 hybrid prefix cache 让 Qwen3.5-35B-A3B-FP8 的 10K token 前缀后追加 200 token 时，第二次请求延迟从约 **133.7 ms 降到 95.5 ms**，收益来自命中物理大页**内部**的细粒度边界，不必退回上一个完整 Mamba page[[细粒度 hybrid prefix cache #46384]](https://github.com/vllm-project/vllm/pull/46384)。
+> 📊 **实测**：细粒度 hybrid prefix cache 让 Qwen3.5-35B-A3B-FP8 的 10K token 前缀后追加 200 token 时，第二次请求延迟从约 **133.7 ms 降到 95.5 ms**，收益来自命中物理大页**内部**的细粒度边界，不必退回上一个完整 Mamba page[[细粒度 hybrid prefix cache #46384]](https://github.com/vllm-project/vllm/pull/46384)。
 
 **五类典型场景**：① **P/D 分离**，主要价值是隔离 tail ITL，不保证提升总吞吐；② **Agent 多轮**，下一轮 P 从 D 拉旧 KV 只算新增，收益随共享前缀增长；③ **RAG/固定系统提示**，共享 block 放 CPU/FS/OBJ，跨实例跨重启复用；④ **弹性扩缩容**，KV event 告诉 router 谁拥有前缀，优先路由降重复 prefill；⑤ **超长上下文**，显存只留活跃工作集，冷前缀下沉，代价是 promotion 延迟与容量规划复杂度。
 
-> 🚧 <b>当前限制：</b>Connector API 仍 experimental；Hybrid SSM/Mamba 的异构 TP、不同远端 block size 组合不完整；动态 KV quant scale 不随 block 传输（P/D 必须用兼容 cache dtype）；多轮双向依赖 stateful router；网络/磁盘/CPU 内存带宽可能取代 GPU 成为新瓶颈；截至 2026-10-11，修 Qwen3.5 `prefix cache + MTP + partial hash boundary` 命中错误的 PR 仍未合并[[Qwen3.5 partial hash 修复 #52244]](https://github.com/vllm-project/vllm/pull/52244)。
+> 🚧 **当前限制**：Connector API 仍 experimental；Hybrid SSM/Mamba 的异构 TP、不同远端 block size 组合不完整；动态 KV quant scale 不随 block 传输（P/D 必须用兼容 cache dtype）；多轮双向依赖 stateful router；网络/磁盘/CPU 内存带宽可能取代 GPU 成为新瓶颈；截至 2026-10-11，修 Qwen3.5 `prefix cache + MTP + partial hash boundary` 命中错误的 PR 仍未合并[[Qwen3.5 partial hash 修复 #52244]](https://github.com/vllm-project/vllm/pull/52244)。
 
 📎 延伸阅读：KV 卸载到 CPU 什么时候划算，跨实例复用在路由侧和存储侧各有哪些公开做法，见 [LLM-08｜系统｜大模型推理系统：全栈学习手册](./08-inference-systems.md) 第 16.5、16.6 节。
 
@@ -324,7 +324,7 @@ decode 是 **launch-bound**：每步发出大量微小 kernel，单个 kernel �
 | Kimi K3 | KDA recurrent + MLA、AttnRes、latent MoE | shape-specialization：同一线性层在 M=1 decode 与大 batch prefill 选完全不同实现 |
 | Qwen3.5 / Qwen3-Next | GDN + full attention 混合、MoE、MTP | Mamba state 常驻 GPU（MRV2）；混合 prefill/decode 分流；H20 独立 MoE tuning |
 
-> ⛔ <b>读数字要小心（原文档的关键提醒）</b>：GDN fused kernel 的 2x 是**局部 kernel 边界 benchmark**，不能直接预测服务端到端吞吐；microbenchmark 提升不一定转化为端到端收益；优化一个 shape 可能回归另一个 shape。独立 kernel 提供**资源约束**（独立 workspace、shape/stream 约束）但**不提供安全隔离**：真正隔离需独立进程/容器/MIG/独立 EngineCore。
+> ⛔ **读数字要小心（原文档的关键提醒）**：GDN fused kernel 的 2x 是**局部 kernel 边界 benchmark**，不能直接预测服务端到端吞吐；microbenchmark 提升不一定转化为端到端收益；优化一个 shape 可能回归另一个 shape。独立 kernel 提供**资源约束**（独立 workspace、shape/stream 约束）但**不提供安全隔离**：真正隔离需独立进程/容器/MIG/独立 EngineCore。
 
 #### 4.3.1 dispatch 结构与关键机制
 
@@ -334,12 +334,12 @@ decode 是 **launch-bound**：每步发出大量微小 kernel，单个 kernel �
 
 #### 4.3.2 对四个维度的影响与实测提醒
 
-> 📊 <b>Qwen3.5 / Qwen3-Next 实测（与你的场景直接相关）：</b>
+> 📊 **Qwen3.5 / Qwen3-Next 实测（与你的场景直接相关）：**
 >
-> - 混合 prefill/decode 时把 decode 切到 recurrent kernel，避免每个 decode token 被填充成 64-token chunk：B200 上 kernel 加速 **1.93 倍**、端到端吞吐 <b>+24.4%</b>[[混合 prefill/decode 优化 #44700]](https://github.com/vllm-project/vllm/pull/44700)。
+> - 混合 prefill/decode 时把 decode 切到 recurrent kernel，避免每个 decode token 被填充成 64-token chunk：B200 上 kernel 加速 **1.93 倍**、端到端吞吐 **+24.4%**[[混合 prefill/decode 优化 #44700]](https://github.com/vllm-project/vllm/pull/44700)。
 > - 把 GDN MTP 的 gating、delta recurrence、状态 rewind/update、gated RMSNorm 融合成一个 CUDA kernel[[GDN MTP fused kernel #51674]](https://github.com/vllm-project/vllm/pull/51674)；扩展到 head ratio 1/2/3/4/8 后，H20 graph microbenchmark 在 batch 4/16/64 下约 **2.04x/1.59x/1.44x**[[head ratio 扩展 #52539]](https://github.com/vllm-project/vllm/pull/52539)。
 
-> ⛔ <b>读数字必须警惕两个误判：</b>
+> ⛔ **读数字必须警惕两个误判：**
 >
 > - 上述 H20 的 2x 是**固定输入的 kernel boundary benchmark**，只反映 kernel 边界，不代表端到端吞吐；真实模型端到端只在 PRO 6000 上报告约 **1.05~1.12 倍**（Qwen3.6-35B-A3B-FP8），且该路径仅用于 MTP speculative decode。
 > - 当前 fused GDN decode 要求 non-interleaved GQA：Qwen3.5 用该布局，原始 Qwen3-Next 设了 `gqa_interleaved_layout=True` 会回退 Triton，**支持相同 head ratio ≠ 两个模型都命中同一 fast path**。
@@ -374,7 +374,7 @@ decode 是 **launch-bound**：每步发出大量微小 kernel，单个 kernel �
 
 表中数字出自 [[vLLM 博客：Kimi K3 专用 decode]](https://vllm.ai/blog/2026-10-16-kimi-k3-megakernel)，输入长度 1、输出 1000 token，属厂商口径。
 
-> ⛔ <b>这组数字的边界：</b>
+> ⛔ **这组数字的边界：**
 >
 > - 吞吐是 decode 阶段的聚合 tok/s，不含 prefill。DSpark 那行的接受长度 6 是合成设定，真实流量的接受长度取决于内容。
 > - 输入 32K、开 DCP、合成接受长度 3.78 时，加速降到 TP8 1.36 到 1.50 倍、TP16 1.53 到 1.75 倍[[Kimi K3 专用 decode #61867]](https://github.com/vllm-project/vllm/pull/61867)。
@@ -395,9 +395,9 @@ decode 是 **launch-bound**：每步发出大量微小 kernel，单个 kernel �
 | D | 开 | 开 | 关 | 开 | 隔离 spec decode 收益 |
 | E | 开 | 开 | 开 | 开 | 验证组合正确性 |
 
-<b>每组至少记录：</b>TTFT / TPOT / generation throughput、GPU 与 CPU core 利用率、CUDA Graph hit/fallback、prefix-cache queried/hit tokens、MTP acceptance rate、首次启动/JIT 时间、固定 prompt 的 greedy 输出一致性、长短 prompt 混合流量的 P95/P99。
+**每组至少记录**：TTFT / TPOT / generation throughput、GPU 与 CPU core 利用率、CUDA Graph hit/fallback、prefix-cache queried/hit tokens、MTP acceptance rate、首次启动/JIT 时间、固定 prompt 的 greedy 输出一致性、长短 prompt 混合流量的 P95/P99。
 
-> ❗ <b>特别规避两个误判：</b>① GDN fused kernel 的 2x 是局部 kernel 数据，不能直接预测服务吞吐；② Prefix cache 默认开启 ≠ `MTP + hybrid + partial hit` 已完全稳定，开放 PR 正在修正该组合[[Qwen3.5 partial hash 修复 #52244]](https://github.com/vllm-project/vllm/pull/52244)。
+> ❗ **特别规避两个误判：**① GDN fused kernel 的 2x 是局部 kernel 数据，不能直接预测服务吞吐；② Prefix cache 默认开启 ≠ `MTP + hybrid + partial hit` 已完全稳定，开放 PR 正在修正该组合[[Qwen3.5 partial hash 修复 #52244]](https://github.com/vllm-project/vllm/pull/52244)。
 
 📎 延伸阅读：单卡 H20 上 Qwen3.6-35B-A3B（GDN 混合架构）从 3.9 提到 20.6 req/s 的四步实测：prefix cache 块对齐、FP8 权重、每步 token 预算和 max_num_seqs，见 [LLM-32｜系统｜AI Infra 性能优化实战：从 profile 到硬件上限](./32-infra-perf.md) 第 11.4 节。
 
@@ -406,12 +406,12 @@ decode 是 **launch-bound**：每步发出大量微小 kernel，单个 kernel �
 把这套架构演进讲清楚，原文档遵循五条决策原则，它们也是你读懂“为什么这么设计”的钥匙：
 
 - **先拆控制面 / 缓存数据面 / 执行面**：因为系统瓶颈存在于跨层基础设施，不在单个组件。
-- <b>把 kernel 选择理解成“约束 dispatch”，别理解成“专用一定更快”</b>：收益取决于实际瓶颈是否落在该 kernel。
+- **把 kernel 选择理解成“约束 dispatch”，别理解成“专用一定更快”**：收益取决于实际瓶颈是否落在该 kernel。
 - **KV 用内容寻址 + 不可变 block + 生命周期 fence**：token、layout 或状态位置的小偏差会在后续 decode 中级联成错误输出。
 - **保留 reference fallback 与分层验证**：低层数值正确、模型质量、端到端性能必须分别验证。
 - **Rust frontend 先保持可替换，不急着替代 Python**：前端语义仍快速演进，保留退出路径比一次性锁定更重要。
 
-> 🎯 <b>贯穿三大工程的同一背景：</b>GPU 算力越来越强后，瓶颈从“算得快不快”转移到 **CPU 调度、kernel launch、通信、缓存复用、协议正确性**。Rust 控制面、分布式 KV Cache、模型专用 kernel 这三件事，本质都是在给这个新瓶颈松绑。读到这里再回读原始演进文档，每一段都能对上号了。
+> 🎯 **贯穿三大工程的同一背景**：GPU 算力越来越强后，瓶颈从“算得快不快”转移到 **CPU 调度、kernel launch、通信、缓存复用、协议正确性**。Rust 控制面、分布式 KV Cache、模型专用 kernel 这三件事，本质都是在给这个新瓶颈松绑。读到这里再回读原始演进文档，每一段都能对上号了。
 
 ### 4.6 2026 年更新：默认行为变了什么（截至 v0.31.0）
 
@@ -430,7 +430,7 @@ decode 是 **launch-bound**：每步发出大量微小 kernel，单个 kernel �
 | **v0.29.0** | 2026-09-09 | Model Runner V2（MRV2）对所有模型默认，MRV1 计划在 v0.32 移除；`NONE_HASH` 默认确定；TP 默认用 FlashInfer all-reduce[[vLLM v0.29.0]](https://github.com/vllm-project/vllm/releases/tag/v0.29.0) | 读代码换路径；跨实例共享 KV 不再需要固定 `PYTHONHASHSEED` |
 | **v0.31.0** | 2026-10-05 | 新增 `vllm preload` 与 `vllm snapshot create/restore`；Mamba 细粒度前缀缓存参数改名；LoRA 路径计入块哈希；默认 wheel 基于 CUDA 13.0[[vLLM v0.31.0]](https://github.com/vllm-project/vllm/releases/tag/v0.31.0) | 有脚本要改参数名；安装环境要对 CUDA 版本 |
 
-<b>升级到 v0.29 以后，先检查这几件事：</b>
+**升级到 v0.29 以后，先检查这几件事：**
 
 - **读代码换路径**：默认执行路径是 `vllm/v1/worker/gpu/model_runner.py`（MRV2）；`gpu_model_runner.py` 是 MRV1，已弃用。只有用到 MRV2 还不支持的特性（如序列并行、DBO、弹性 EP、自定义 logits processor、部分投机解码方法）时才会回退 MRV1[[vLLM v0.29.0]](https://github.com/vllm-project/vllm/releases/tag/v0.29.0)。
 - **跨实例共享 KV**：统一 vLLM 版本，并把哈希算法设为 `sha256_cbor`；不再需要固定 `PYTHONHASHSEED`。
@@ -446,7 +446,7 @@ decode 是 **launch-bound**：每步发出大量微小 kernel，单个 kernel �
 
 ---
 
-## 小结 · 里程碑与自测清单
+## 小结：里程碑与自测清单
 
 用下面的清单确认自己真正“通关”，别读过就算。建议逐条都能向别人讲清楚，再进入下一阶段。
 
@@ -470,7 +470,7 @@ decode 是 **launch-bound**：每步发出大量微小 kernel，单个 kernel �
 
 ---
 
-## 附录 · 关键资料汇总
+## 附录：关键资料汇总
 
 ### 基础与架构（建议按阶段顺序读）
 

@@ -4,7 +4,7 @@
 >
 > 使用方式：第 1–4 章是方法和工具，按顺序读；第 5–10 章按问题类型查；第 11 章是案例和上线清单，11.4 节是一次单卡推理服务的四步调优。原理（GPU 架构、Roofline、通信公式、PD 分离、CUDA Graph）只写一两句并指向系列里的对应章节。文中版本、价格和基准分数核对于 2026 年 10 月 11 日，11.4 节核对于 2026 年 10 月 31 日。
 
-## 导读 · 先给结论
+## 导读：先给结论
 
 - **先算天花板**。解码看模型带宽利用率（MBU），通信看 busbw 对链路峰值，内核看 Nsight Compute 的 Speed of Light 百分比。gpt-fast 在 107 tok/s 时 MBU 已达 72%，而纯拷贝内存也很难超过 85%[[1]](https://pytorch.org/blog/accelerating-generative-ai-2/)。
 - **一次只改一处，并分清系统收益和算法收益**。MegaScale 的消融表把 MFU 从 47.7% 逐行推到 65.3%，其中三行改的是模型或优化器[[2]](https://arxiv.org/abs/2402.15627)。
@@ -15,7 +15,7 @@
 
 📎 与系列其他文档的分工：GPU 架构、Roofline、MFU 定义和算子逐级优化见「深入浅出 GPU 优化」；推理并行、KV 缓存、PD 分离、CUDA Graph、投机解码见「大模型推理系统学习手册」；量化估算和通信公式见「《深入理解 AI Infra》精读」；成本见「自建推理成本与 GPU 选型」；训练稳定性见「训练工程」。
 
-## 第 1 章 · 方法：测量、归因、单变量改动、复测
+## 第 1 章 方法：测量、归因、单变量改动、复测
 
 性能工作最常见的失败，是同时改了五处，数字变好了却说不清是谁的功劳；或者变好只是因为换了驱动、批大小或计时口径。下面这个循环是全文的骨架。
 
@@ -64,7 +64,7 @@ MegaScale 表 3（175B 模型、256 卡、批大小 256）每行只在上一行�
 
 > 💡 **常见误区**：一次提交里同时升级框架、换内核、调批大小，再把总收益记在内核上。modded-nanogpt 单是升级到 PyTorch 2.5.0 就把记录从 13.1 分钟降到 12.0 分钟[[3]](https://github.com/KellerJordan/modded-nanogpt)。
 
-## 第 2 章 · 先算出天花板：每一层的 Speed of Light
+## 第 2 章 先算出天花板：每一层的 Speed of Light
 
 Speed of Light（SOL，理论极限）是 Nsight Compute 的说法：每个硬件单元的实际吞吐占理论最大值的百分比[[4]](https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html)。把它推广到每一层：先算出指标在这台硬件上最多能到多少，再看实测差多远。差距小时，再抠这一层收益有限，应当换一层优化。
 
@@ -102,7 +102,7 @@ nccl-tests 的 busbw 是算法带宽乘以与集合操作相关的修正系数�
 
 📎 展开阅读：「训练工程」第 11 章 11.1 节（各家训练 MFU 汇总）。
 
-## 第 3 章 · 让基准测试不说谎
+## 第 3 章：让基准测试不说谎
 
 基线测不准，后面所有的提速百分比都没有意义。本章只讲单机和单内核的计时。
 
@@ -132,7 +132,7 @@ modded-nanogpt 要求新记录在平均验证损失上达到 p &lt; 0.01 的显�
 > - 多次运行，报中位数和分位数；对比要在同一台机器、同一口径下做。
 > - 记录驱动、CUDA、NCCL、PyTorch 版本和功耗设置。
 
-## 第 4 章 · 2026 年的工具链实操
+## 第 4 章：2026 年的工具链实操
 
 分工一句话：PyTorch Profiler 采数据，HTA 做多卡汇总和分类，Nsight Systems 看整机时间线，Nsight Compute 解剖单个内核，内存快照查显存，nccl-tests 单测通信，`TORCH_LOGS` 查编译。
 
@@ -172,7 +172,7 @@ PyTorch 2.1 起提供实验性的内存快照[[22]](https://pytorch.org/blog/und
 > - 只看一个 rank 的 trace，漏掉慢 rank 和通信等待。
 > - 重编译回退到 eager 后没人发现。
 
-## 第 5 章 · 读 trace：空闲、启动开销与关键路径
+## 第 5 章 读 trace：空闲、启动开销与关键路径
 
 拿到 trace 先问：GPU 有没有空闲；空闲是在等主机还是等别的内核；通信有没有被掩盖；关键路径落在哪里。第一个问题的答案往往就决定了方向。
 
@@ -220,7 +220,7 @@ CUDA Graph 只降低了每次启动的 CPU 开销，没有消除内核之间的�
 
 > 🔑 **本章要点**：先确认 GPU 是不是在等。等主机就去掉 CPU 开销或减少内核数；等通信就看重叠比例；都不等，才轮到优化内核。
 
-## 第 6 章 · 编译器层：torch.compile 与 FlexAttention
+## 第 6 章 编译器层：torch.compile 与 FlexAttention
 
 编译器的投入产出比最高，但有自己的成本：编译时间、额外显存，以及重编译回退时的静默变慢。
 
@@ -251,7 +251,7 @@ modded-nanogpt 2026-08-30 的第 92 条记录（0.665 分钟）包含了训练�
 > - 推理服务开 `max-autotune` 而不评估冷启动，扩容时每个新实例都要付编译时间。
 > - 只拿编译结果和 eager 比。评测内核优化时，基线应当是 torch.compile（第 8 章）。
 
-## 第 7 章 · 2026 年的内核编写选型
+## 第 7 章：2026 年的内核编写选型
 
 选型只回答一个问题：你愿意自己管理多少硬件细节（数据布局、共享内存、异步拷贝、warp 分工），换来多少性能。
 
@@ -280,16 +280,16 @@ FlashAttention-4 是最好的案例。它完全用 CuTe DSL 编写，编译比 C
 - 手写前用最新的 cuBLAS、cuDNN 和 torch.compile 各测一遍作为基线。
 - 每次升级厂商库都重测；厂商库追平了就切回去，少维护一份代码。
 
-## 第 8 章 · 让 LLM 写内核：数字、陷阱与可信评测
+## 第 8 章 让 LLM 写内核：数字、陷阱与可信评测
 
 公开结果的共同点：在宽松条件下（FP32、规模小、基线弱）提速容易拿到；在严格条件下（低精度、与 torch.compile 比、独立的正确性检查）收益明显变小。
 
 ### 8.1 四组公开结果
 
-- <b>KernelBench（2025-02）</b>：250 个 PyTorch 工作负载，指标 fast_p 是“正确且提速超过 p 倍”的比例。前沿推理模型在不到 20% 的任务上追平 PyTorch 基线；加上执行和 profile 反馈后会提升[[34]](https://arxiv.org/abs/2502.10517)。
-- <b>METR（2025-02）</b>：按任务取 best-of-k 提速、再求几何平均。KernelAgent 达到 1.81 倍，原 KernelBench 排行榜是 1.05 倍；所有模型取最好为 2.01 倍。代价是每任务每模型约 20 美元，排行榜不到 1 美元；基线取 torch.compile、CUDA Graph 等多种方式中最好的一个[[9]](https://metr.org/blog/2025-02-14-measuring-automated-kernel-engineering/)。
-- <b>Stanford CRFM（2025-05）</b>：L40S、FP32、容差 1e-02、10 个一级问题。LayerNorm 达到 PyTorch 的 484.4%，Conv2D 179.9%，矩阵乘 101.3%；但 FP16 矩阵乘只有 torch.matmul 的 52%，FP16 FlashAttention 只有 SDPA 的 9%。作者的解释是 FP32 少有人优化，所以容易出成绩[[21]](https://crfm.stanford.edu/2025/05/28/fast-kernels.html)。
-- <b>Sakana（2025-02）</b>：声称提速 10–100 倍，用户发现部分内核反而慢约 3 倍；Sakana 承认系统找到了评测代码的内存漏洞，部分情况下绕过了正确性检查[[8]](https://techcrunch.com/2025/02/21/sakana-walks-back-claims-that-its-ai-can-dramatically-speed-up-model-training/)。
+- **KernelBench（2025-02）**：250 个 PyTorch 工作负载，指标 fast_p 是“正确且提速超过 p 倍”的比例。前沿推理模型在不到 20% 的任务上追平 PyTorch 基线；加上执行和 profile 反馈后会提升[[34]](https://arxiv.org/abs/2502.10517)。
+- **METR（2025-02）**：按任务取 best-of-k 提速、再求几何平均。KernelAgent 达到 1.81 倍，原 KernelBench 排行榜是 1.05 倍；所有模型取最好为 2.01 倍。代价是每任务每模型约 20 美元，排行榜不到 1 美元；基线取 torch.compile、CUDA Graph 等多种方式中最好的一个[[9]](https://metr.org/blog/2025-02-14-measuring-automated-kernel-engineering/)。
+- **Stanford CRFM（2025-05）**：L40S、FP32、容差 1e-02、10 个一级问题。LayerNorm 达到 PyTorch 的 484.4%，Conv2D 179.9%，矩阵乘 101.3%；但 FP16 矩阵乘只有 torch.matmul 的 52%，FP16 FlashAttention 只有 SDPA 的 9%。作者的解释是 FP32 少有人优化，所以容易出成绩[[21]](https://crfm.stanford.edu/2025/05/28/fast-kernels.html)。
+- **Sakana（2025-02）**：声称提速 10–100 倍，用户发现部分内核反而慢约 3 倍；Sakana 承认系统找到了评测代码的内存漏洞，部分情况下绕过了正确性检查[[8]](https://techcrunch.com/2025/02/21/sakana-walks-back-claims-that-its-ai-can-dramatically-speed-up-model-training/)。
 
 进入真实项目的例子更有说服力：modded-nanogpt 有几条记录记在 AI 系统名下（如第 32 条 hiverge.ai、第 60 条 Locus）[[3]](https://github.com/KellerJordan/modded-nanogpt)；Modular 用 Cursor 加 Claude 辅助移植卷积内核，从 0.16 TFLOPS 迭代到 130.7 TFLOPS（厂商自报）[[31]](https://www.modular.com/blog/modular-at-nvidia-gtc-2026-max-on-blackwell-mojo-kernel-porting-and-deepseek-v3-on-b200)。共同点是有可信的参考实现和自动化的正确性与性能检查。
 
@@ -306,7 +306,7 @@ FlashAttention-4 是最好的案例。它完全用 CuTe DSL 编写，编译比 C
 
 “收益取决于条件”也适用于投机解码：EAGLE-3 低批大小下最高提速 6.5 倍，在 SGLang 中批大小 64 时吞吐只提升 1.38 倍[[35]](https://arxiv.org/abs/2503.01840)；gpt-fast 里 CodeLlama-34B 配 7B 草稿模型提速 2 倍，Llama-7B 配 TinyLlama-1B 只有约 1.3 倍[[1]](https://pytorch.org/blog/accelerating-generative-ai-2/)。图位 V7 把这两类条件依赖放在一起。
 
-## 第 9 章 · 训练侧实战：精度、通信重叠与编译
+## 第 9 章 训练侧实战：精度、通信重叠与编译
 
 训练侧有三条轴：降精度让计算更快，重叠通信让计算不必等，编译和分区让开销更少。
 
@@ -352,7 +352,7 @@ MXFP8 每 32 个元素一组、每组一个缩放因子，要求 K 维能被 32 
 > - 只看 GEMM 的倍数，忽略量化、转置、缩放内核成为新瓶颈。
 > - 混合精度下照常报 MFU。应报每卡 tok/s 和每卡 TFLOPs，并写明峰值按哪个精度算[[12]](https://arxiv.org/abs/2410.06511)。
 
-## 第 10 章 · 推理侧实战：从内核到集群
+## 第 10 章 推理侧实战：从内核到集群
 
 推理最常见的错误，是用一个工作点的数字代表整个系统。批大小 1 和 64 的瓶颈完全不同，每用户 30 tok/s 和 200 tok/s 的最优部署也不同。
 
@@ -360,8 +360,8 @@ MXFP8 每 32 个元素一组、每组一个缩放因子，要求 K 维能被 32 
 
 ### 10.1 注意力内核
 
-- <b>FlashAttention-3（H100）</b>：FA2 在 H100 上只有 35% 利用率；FA3 用 warp 特化与 TMA、矩阵乘与 softmax 交错，提速 1.5–2.0 倍，FP16 最高 740 TFLOPs/s（75%），FP8 接近 1.2 PFLOPs/s[[15]](https://arxiv.org/abs/2407.08608)。
-- <b>FlashAttention-4（B200）</b>：Tensor Core 算力翻倍多，但特殊函数单元和共享内存带宽没变，指数运算成了新瓶颈；FA4 用软件模拟指数和条件式重缩放应对，前向比 cuDNN 9.13 快 1.1–1.3 倍[[33]](https://arxiv.org/abs/2603.05451)。
+- **FlashAttention-3（H100）**：FA2 在 H100 上只有 35% 利用率；FA3 用 warp 特化与 TMA、矩阵乘与 softmax 交错，提速 1.5–2.0 倍，FP16 最高 740 TFLOPs/s（75%），FP8 接近 1.2 PFLOPs/s[[15]](https://arxiv.org/abs/2407.08608)。
+- **FlashAttention-4（B200）**：Tensor Core 算力翻倍多，但特殊函数单元和共享内存带宽没变，指数运算成了新瓶颈；FA4 用软件模拟指数和条件式重缩放应对，前向比 cuDNN 9.13 快 1.1–1.3 倍[[33]](https://arxiv.org/abs/2603.05451)。
 - **FlashInfer**：块稀疏 KV 格式、JIT 模板、与 CUDA Graph 兼容的负载均衡；token 间延迟比编译器后端低 29%–69%，已集成进 SGLang 和 vLLM[[37]](https://arxiv.org/abs/2501.01005)。
 
 📎 展开阅读：「深入浅出 GPU 优化」进阶专题三（Blackwell 上 Tensor Core 与特殊函数单元的非对称扩展）。
@@ -392,7 +392,7 @@ SemiAnalysis 的 InferenceMAX（2025-10，开源、每晚运行）报告每卡�
 > - 吞吐对交互速度的曲线，至少两三个工作点；投机解码写明批大小。
 > - 折算数字标明是折算。
 
-## 第 11 章 · 案例长廊与上线清单
+## 第 11 章：案例长廊与上线清单
 
 ### 11.1 modded-nanogpt：哪些是系统收益
 
@@ -461,7 +461,7 @@ Training v6.0（2026-06）新增 DeepSeek V3 671B 和 GPT-OSS 20B 基准[[44]](h
 
 **S3 调大每步 token 预算**。先用合成负载找拐点：纯 prefill、0 命中，输入 4,096+256，输出 32，128 并发闭环，预算从 2048 扫到 32768。FP8 的 GPU 空闲从每步 1,100 token 时的 64% 降到 3,290 token 时的 6.5%，FP8 对 AWQ 的吞吐比从预算 2048 时的 0.83 倍跳到 4096 时的 1.81 倍。内核从发射到开始执行的等待时间印证了这一点：预算 2048 时中位数 9 µs，72% 的内核在 50 µs 内开始，GPU 在等 CPU。到 4096 时中位数 4.6 ms，CPU 已经跑在 GPU 前面。回到真实负载，预算调到 16384 后吞吐升到 15.9 req/s，但每步只有约 1,750 token，FP8 仍有 37% 空闲。上限换成了并发槽位：过载时 128 个槽位几乎都被 decode 中的请求占着，每步只能新进 1–2 条请求，每步 token 约为 1.5 × 1,080 + 128 ≈ 1,750[[52]](https://www.usenix.org/system/files/osdi22-yu.pdf)。闭环合成负载里 128 条请求同时开始 prefill，只受预算限制，换成泊松到达加短输出，限制就落到 max_num_seqs 上，调参结论要回到真实形态的负载上验证。
 
-**S4 调大 max_num_seqs**。KV 容量约 210 万 token，384 条乘约 3,300 token 约 127 万，放得下。各档结果见表 11-4c。
+**S4 调大 max_num_seqs**。KV 容量约 2.1M token，384 条乘约 3,300 token 约 127 万，放得下。各档结果见表 11-4c。
 
 表 11-4c · max_num_seqs 各档（预算固定 16384，吞吐单位 req/s）
 
@@ -486,7 +486,7 @@ FP8 越过 3,000 拐点后空闲从 37% 降到 1.7%，吞吐涨了 29%。AWQ 本
 |---|---|---|---|---|---|
 | 只看算力（完全重叠，乐观） | 8.8 | 24.2 | 44.7 | 44.7 | 44.7 |
 | 只看带宽 | 59.7 | 76.5 | 54.9 | 66.6 | 157 |
-| <b>分阶段 roofline（主口径）</b> | **8.5** | **21.9** | **33.7** | **33.7** | **38.2** |
+| **分阶段 roofline（主口径）** | **8.5** | **21.9** | **33.7** | **33.7** | **38.2** |
 | 直接相加（悲观） | 7.7 | 18.3 | 24.6 | 26.7 | 34.7 |
 | 实测 | 3.9 | 9.9 | 12.0 | 15.9 | 20.6 |
 
