@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 466" width="1200" height="466">
+<rect x="0" y="0" width="1200" height="466" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Warp 分工与三级流水线把 TMA 访存完全藏进张量核计算里</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">展示 Hopper/Blackwell 单 SM 上生产者与消费者 Warp 组的异步重叠周期（单位：相对周期）</text>
+<rect x="40" y="129" width="14" height="14" rx="3" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5"/>
+<text x="62" y="141" font-size="13" fill="#646A73">TMA 异步加载</text>
+<rect x="183.6" y="129" width="14" height="14" rx="3" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5"/>
+<text x="205.6" y="141" font-size="13" fill="#646A73">张量核主计算</text>
+<rect x="320.2" y="129" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
+<text x="342.2" y="141" font-size="13" fill="#646A73">量化与写回</text>
+<rect x="443.1" y="129" width="14" height="14" rx="3" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5"/>
+<text x="465.1" y="141" font-size="13" fill="#646A73">后续重叠波次</text>
+<line x1="424.8" y1="186" x2="424.8" y2="366" stroke="#BBBFC4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="424.8" y="180" font-size="12" fill="#646A73" font-weight="bold" text-anchor="middle">阶段 0 就绪</text>
+<line x1="919.4" y1="186" x2="919.4" y2="366" stroke="#BBBFC4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="919.4" y="180" font-size="12" fill="#646A73" font-weight="bold" text-anchor="middle">主循环收尾</text>
+<text x="246" y="214" font-size="14" fill="#1F2329" text-anchor="end">Producer Warp 组（TMA）</text>
+<rect x="261" y="192" width="162.8" height="34" rx="6" fill="#FFF1E0" stroke="#FF8800" stroke-width="2" data-role="span"/>
+<text x="342.4" y="213.5" font-size="13" fill="#D46B08" text-anchor="middle">TMA Tile 0</text>
+<rect x="425.8" y="192" width="162.8" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="507.3" y="213.5" font-size="13" fill="#646A73" text-anchor="middle">TMA Tile 1</text>
+<rect x="590.7" y="192" width="162.8" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="672.1" y="213.5" font-size="13" fill="#646A73" text-anchor="middle">TMA Tile 2</text>
+<rect x="755.5" y="192" width="162.8" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="837" y="213.5" font-size="13" fill="#646A73" text-anchor="middle">TMA Tile 3</text>
+<text x="246" y="258" font-size="14" fill="#1F2329" text-anchor="end">Consumer 组 A（MMA）</text>
+<rect x="425.8" y="236" width="162.8" height="34" rx="6" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="span"/>
+<text x="507.3" y="257.5" font-size="13" fill="#245BDB" text-anchor="middle">MMA Tile 0</text>
+<rect x="590.7" y="236" width="162.8" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="672.1" y="257.5" font-size="13" fill="#646A73" text-anchor="middle">MMA Tile 1</text>
+<rect x="755.5" y="236" width="162.8" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="837" y="257.5" font-size="13" fill="#646A73" text-anchor="middle">MMA Tile 2</text>
+<rect x="920.4" y="236" width="121.6" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="981.2" y="257.5" font-size="13" fill="#646A73" text-anchor="middle">MMA Tile 3</text>
+<text x="246" y="302" font-size="14" fill="#1F2329" text-anchor="end">Consumer 组 B（交错发射）</text>
+<rect x="458.8" y="280" width="162.8" height="34" rx="6" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="540.2" y="301.5" font-size="13" fill="#646A73" text-anchor="middle">Tile 0 交错</text>
+<rect x="623.7" y="280" width="162.8" height="34" rx="6" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="705.1" y="301.5" font-size="13" fill="#646A73" text-anchor="middle">Tile 1 交错</text>
+<rect x="788.5" y="280" width="162.8" height="34" rx="6" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="869.9" y="301.5" font-size="13" fill="#646A73" text-anchor="middle">Tile 2 交错</text>
+<text x="246" y="346" font-size="14" fill="#1F2329" text-anchor="end">Epilogue 与 TMA Store</text>
+<rect x="936.9" y="324" width="146.4" height="34" rx="6" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="span"/>
+<text x="1010.1" y="345.5" font-size="12" fill="#2EA121" text-anchor="middle">FP8 块缩放与写回 HBM</text>
+<polyline points="260,376 1102.2,376" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1102.2,370 1112.2,376 1102.2,382" fill="#8F959E"/>
+<line x1="260" y1="372" x2="260" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="260" y="396" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="424.8" y1="372" x2="424.8" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="424.8" y="396" font-size="12" fill="#646A73" text-anchor="middle">20</text>
+<line x1="589.7" y1="372" x2="589.7" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="589.7" y="396" font-size="12" fill="#646A73" text-anchor="middle">40</text>
+<line x1="754.5" y1="372" x2="754.5" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="754.5" y="396" font-size="12" fill="#646A73" text-anchor="middle">60</text>
+<line x1="919.4" y1="372" x2="919.4" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="919.4" y="396" font-size="12" fill="#646A73" text-anchor="middle">80</text>
+<line x1="1084.2" y1="372" x2="1084.2" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1084.2" y="396" font-size="12" fill="#646A73" text-anchor="middle">100</text>
+<text x="1120.2" y="380.5" font-size="12" fill="#646A73"> cyc</text>
+<text x="40" y="442" font-size="12" fill="#646A73" data-role="source">来源：本文按 Hopper/Blackwell Warp Specialization 流水线模型整理</text>
+</svg>

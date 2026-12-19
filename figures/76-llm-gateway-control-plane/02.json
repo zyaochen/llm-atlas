@@ -1,0 +1,64 @@
+{
+  "type": "layers",
+  "title": "推理控制面拆成五层，把安全、成本与性能收口在入口",
+  "subtitle": "自顶向下按请求经过顺序分层，右侧为贯穿全链路的审计与观测面",
+  "source": "来源：本文整理",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "L1 认证与虚拟 Key",
+      "tone": "base",
+      "items": [
+        {"label": "租户与项目鉴权", "sub": "虚拟 Key 隔离真实凭证"},
+        {"label": "模型白名单", "sub": "按环境限制可调用档位"},
+        {"label": "PII 与敏感词脱敏", "sub": "入口预处理"}
+      ]
+    },
+    {
+      "name": "L2 Token 配额与限流",
+      "tone": "contrast",
+      "items": [
+        {"label": "TPM 与 RPM 双桶", "sub": "防长输入打穿后端"},
+        {"label": "两阶段预扣实扣", "sub": "流式结束回补差额"},
+        {"label": "优先级与公平队列", "sub": "交互流量优先于离线批处理"}
+      ]
+    },
+    {
+      "name": "L3 多模型路由与降级",
+      "tone": "main",
+      "items": [
+        {"label": "规则与分类器路由", "sub": "按难度与成本分档"},
+        {"label": "故障熔断", "sub": "按 TTFT 与错误率摘除"},
+        {"label": "重试预算控制", "sub": "阻断超时重试风暴"}
+      ]
+    },
+    {
+      "name": "L4 KV 亲和与 PD 调度",
+      "tone": "good",
+      "items": [
+        {"label": "前缀树亲和路由", "sub": "提升 Prompt 缓存命中"},
+        {"label": "队列深度感知", "sub": "避免热门前缀打爆单卡"},
+        {"label": "Prefill/Decode 联动", "sub": "按输入长度分流"}
+      ]
+    },
+    {
+      "name": "L5 引擎适配与传输",
+      "tone": "base",
+      "items": [
+        {"label": "协议归一化", "sub": "OpenAI/Anthropic 互转"},
+        {"label": "SSE 流式取消传播", "sub": "断连即中止上游解码"},
+        {"label": "多云与自建后端", "sub": "vLLM/SGLang/外部 API"}
+      ]
+    }
+  ],
+  "side": {
+    "title": "横切审计与评测",
+    "tone": "extra",
+    "items": [
+      "OpenTelemetry 追踪",
+      "Token 账单对账日志",
+      "Shadow 旁路流量评测",
+      "合规审计与留痕"
+    ]
+  }
+}

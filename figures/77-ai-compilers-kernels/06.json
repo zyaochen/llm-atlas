@@ -1,0 +1,47 @@
+{
+  "type": "matrix",
+  "title": "先用编译与 Triton 跑通上线，只把最后 20% 热点交给底层 DSL",
+  "subtitle": "按研发迭代速度与底层硬件峰值达成度划分四象限，指导算子团队精力投放",
+  "source": "来源：本文整理",
+  "x": {"label": "底层硬件控制权与峰值达成率", "low": "高抽象 / 中等峰值", "high": "指令级掌控 / 逼近硬件上限"},
+  "y": {"label": "研发迭代与跨架构交付速度", "low": "周级调优 / 强绑定硬件", "high": "天级上线 / 快速验证"},
+  "quadrants": [
+    {
+      "title": "快速覆盖区（优先默认）",
+      "tone": "good",
+      "items": [
+        "torch.compile 覆盖常规计算图",
+        "Triton 消化逐元素与量化融合",
+        "满足 Day-0 上线与多架构兼容"
+      ]
+    },
+    {
+      "title": "甜点攻坚区（高性价比投入）",
+      "tone": "main",
+      "highlight": true,
+      "items": [
+        "TileLang 快速攻克 MLA 与 GDN",
+        "FlashInfer 复用于 Paged 解码",
+        "兼顾天级迭代与 90%+ 峰值"
+      ]
+    },
+    {
+      "title": "低效泥潭区（应主动避开）",
+      "tone": "risk",
+      "items": [
+        "无 profile 依据手写旧式 CUDA C++",
+        "手工维护大量静态形状特化分支",
+        "研发慢且难跟进新硬件迭代"
+      ]
+    },
+    {
+      "title": "极致底座区（仅限核心热点）",
+      "tone": "contrast",
+      "items": [
+        "CuTe DSL / CUTLASS 4 写分组 GEMM",
+        "DeepGEMM / PTX 压榨 FP8 与 NVFP4",
+        "只为占全链路耗时超 30% 的算子投入"
+      ]
+    }
+  ]
+}

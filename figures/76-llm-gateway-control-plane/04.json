@@ -1,0 +1,49 @@
+{
+  "type": "graph",
+  "title": "多模型路由把主干成本压下来，同时用旁路影子流验证新模型",
+  "subtitle": "主链路按复杂度分档并附熔断回退，虚线旁路异步复制流量做离线质量比对",
+  "source": "来源：本文整理",
+  "stages": [
+    {
+      "name": "入口分析",
+      "nodes": [
+        {"id": "req", "title": "用户请求", "sub": "含策略标签", "tone": "base"},
+        {"id": "cls", "title": "意图与难度路由", "sub": "规则加轻量分类", "tone": "main", "emph": true}
+      ]
+    },
+    {
+      "name": "模型分档",
+      "nodes": [
+        {"id": "fast", "title": "经济档模型", "sub": "低复杂度 65%", "tone": "good"},
+        {"id": "flag", "title": "旗舰档模型", "sub": "高复杂度 35%", "tone": "main"},
+        {"id": "shadow", "title": "Shadow 候选", "sub": "5% 异步镜像", "tone": "extra"}
+      ]
+    },
+    {
+      "name": "熔断与回退",
+      "nodes": [
+        {"id": "cb", "title": "健康熔断器", "sub": "盯 TTFT 与 5xx", "tone": "contrast"},
+        {"id": "fb", "title": "备选池或云 API", "sub": "受重试预算约束", "tone": "risk"}
+      ]
+    },
+    {
+      "name": "回写与观测",
+      "nodes": [
+        {"id": "out", "title": "流式响应返回", "sub": "写入 Trace", "tone": "good"},
+        {"id": "eval", "title": "评测打分入库", "sub": "不阻断主链路", "tone": "extra"}
+      ]
+    }
+  ],
+  "edges": [
+    {"from": "req", "to": "cls", "weight": "heavy", "tone": "main"},
+    {"from": "cls", "to": "fast"},
+    {"from": "cls", "to": "flag", "tone": "main"},
+    {"from": "cls", "to": "shadow", "dashed": true, "tone": "extra"},
+    {"from": "fast", "to": "cb"},
+    {"from": "flag", "to": "cb", "tone": "main"},
+    {"from": "cb", "to": "out", "label": "健康", "tone": "good"},
+    {"from": "cb", "to": "fb", "label": "熔断", "tone": "risk"},
+    {"from": "fb", "to": "out"},
+    {"from": "shadow", "to": "eval", "dashed": true, "tone": "extra"}
+  ]
+}

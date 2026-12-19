@@ -1,0 +1,20 @@
+{
+  "type": "roofline",
+  "title": "未融合算子被锁死在带宽斜坡，专用融合与低精度推向屋顶",
+  "subtitle": "对数坐标对照 H100 FP8 与 B200 FP8 屋顶线，横轴为算术强度，纵轴为实测有效吞吐",
+  "source": "来源：本文依据 NVIDIA H100/B200 硬件规格与典型融合算子屋顶线建模",
+  "x": {"title": "算术强度（FLOP/Byte）", "min": 1, "max": 3000},
+  "y": {"title": "有效吞吐（TFLOPS）", "min": 1, "max": 8000},
+  "regions": ["HBM 带宽受限区", "张量核算力受限区"],
+  "roofs": [
+    {"name": "B200 FP8（4500 TFLOPS / 8.0 TB/s）", "peak": 4500, "bandwidth": 8.0, "tone": "main", "ridge": "B200 拐点 562"},
+    {"name": "H100 FP8（1979 TFLOPS / 3.35 TB/s）", "peak": 1979, "bandwidth": 3.35, "tone": "contrast", "dashed": true, "ridge": "H100 拐点 591"}
+  ],
+  "points": [
+    {"label": "Eager Norm", "x": 3.2, "y": 9.5, "tone": "risk"},
+    {"label": "Triton 量化", "x": 14, "y": 42, "tone": "contrast"},
+    {"label": "MLA 解码", "x": 48, "y": 145, "tone": "contrast"},
+    {"label": "TileLang MLA", "x": 260, "y": 1380, "tone": "good"},
+    {"label": "CuTe MoE", "x": 1100, "y": 3650, "tone": "main", "emph": true}
+  ]
+}

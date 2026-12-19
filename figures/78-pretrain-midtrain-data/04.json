@@ -1,0 +1,45 @@
+{
+  "type": "graph",
+  "title": "WSD 调度把共享主干与多分支退火解耦，省下反复重训的算力",
+  "subtitle": "主干在恒定学习率平台期产出可复用检查点，不同配比与长上下文分支并行退火验证",
+  "source": "来源：本文按 WSD（Warmup-Stable-Decay）训练范式整理",
+  "stages": [
+    {
+      "name": "预训练主干",
+      "nodes": [
+        {"id": "warmup", "title": "学习率预热", "sub": "8K 通用语料", "tone": "base"},
+        {"id": "stable", "title": "恒定学习率平台", "sub": "10T–15T 共享主干", "tone": "main", "emph": true}
+      ]
+    },
+    {
+      "name": "中训分叉",
+      "nodes": [
+        {"id": "ckpt", "title": "主干检查点库", "sub": "多里程碑随时分叉", "tone": "contrast"}
+      ]
+    },
+    {
+      "name": "并行退火分支",
+      "nodes": [
+        {"id": "b1", "title": "推理增强分支", "sub": "衰减窗注入数学代码", "tone": "good"},
+        {"id": "b2", "title": "长上下文分支", "sub": "RoPE 扩频 64K 到 1M", "tone": "main"},
+        {"id": "b3", "title": "代理消融分支", "sub": "小预算试探合成配比", "tone": "extra"}
+      ]
+    },
+    {
+      "name": "择优合入",
+      "nodes": [
+        {"id": "merge", "title": "评测择优与融合", "sub": "进入 SFT 与 RL 阶段", "tone": "good", "emph": true}
+      ]
+    }
+  ],
+  "edges": [
+    {"from": "warmup", "to": "stable", "weight": "heavy", "tone": "main"},
+    {"from": "stable", "to": "ckpt", "weight": "heavy", "tone": "main"},
+    {"from": "ckpt", "to": "b1"},
+    {"from": "ckpt", "to": "b2", "tone": "main"},
+    {"from": "ckpt", "to": "b3", "dashed": true},
+    {"from": "b1", "to": "merge", "tone": "good"},
+    {"from": "b2", "to": "merge", "tone": "main"},
+    {"from": "b3", "to": "merge", "dashed": true}
+  ]
+}

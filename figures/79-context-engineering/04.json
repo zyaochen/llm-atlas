@@ -1,0 +1,17 @@
+{
+  "type": "flow",
+  "title": "先清退旧工具输出再触发结构化摘要，能把重压缩频率压低 3 倍",
+  "subtitle": "长运行 Agent 每轮推理前执行的上下文预算检查与两阶段压缩流水线",
+  "source": "来源：本文整理",
+  "direction": "right",
+  "per_row": 3,
+  "numbered": true,
+  "steps": [
+    {"title": "预算水位探测", "metric": "< 70%", "lines": ["统计当前 Token 占比", "未超阈直接追加推理"], "tone": "good"},
+    {"title": "大返回指针卸载", "metric": "> 4K tok", "lines": ["完整输出落盘工件库", "窗口只留路径与摘要头"], "tone": "main"},
+    {"title": "旧工具输出清退", "metric": "70%–85%", "lines": ["保留调用意图与结论", "替换 5 轮前冗余原文"], "tone": "contrast", "emph": true},
+    {"title": "结构化摘要压缩", "metric": "> 85%", "lines": ["按固定状态槽生成快照", "锁住目标、改动与未决项"], "tone": "main", "emph": true},
+    {"title": "前缀重建与校验", "metric": "35%–45%", "lines": ["重置工作区回安全水位", "核对必保留约束未丢失"], "tone": "good"},
+    {"title": "继续执行下一轮", "metric": "稳态运行", "lines": ["重新积累高命中前缀", "事件日志保留完整轨迹"], "tone": "base"}
+  ]
+}

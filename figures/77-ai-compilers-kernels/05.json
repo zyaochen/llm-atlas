@@ -1,0 +1,18 @@
+{
+  "type": "bars",
+  "title": "未做 AOT 预编译缓存时，JIT 冷启动会直接拖垮弹性扩容速度",
+  "subtitle": "对照典型 70B 级模型推理 Pod 冷启动时，不同算子路径在无缓存与 AOT 缓存下的编译耗时（秒）",
+  "source": "来源：本文第 5 章推理冷启动编译开销算例整理",
+  "unit": " s",
+  "series": [
+    {"name": "无缓存冷启 JIT", "tone": "risk"},
+    {"name": "AOT 预编译缓存命中", "tone": "good"}
+  ],
+  "rows": [
+    {"label": "torch.compile 全图编译", "values": [78, 4.5]},
+    {"label": "Triton 动态多形状调优", "values": [42, 1.8]},
+    {"label": "TileLang 模板即时编译", "values": [26, 1.2]},
+    {"label": "CuTe DSL Python 降级", "values": [14, 0.9]},
+    {"label": "FlashInfer 预构建库", "values": [1.5, 0.4]}
+  ]
+}

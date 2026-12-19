@@ -2,7 +2,7 @@
 # Local preview: pip install -r docs-site/requirements.txt && mkdocs serve
 site_name: LLM 系列
 site_url: https://zyaochen.github.io/llm-atlas/
-site_description: 大模型学习系列：地基、系统、工程、场景四层 67 篇，从 token 到 Agent、从推理引擎到上线运维。
+site_description: 大模型学习系列：地基、系统、工程、场景四层 71 篇，从 token 到 Agent、从推理引擎到上线运维。
 repo_url: https://github.com/zyaochen/llm-atlas
 repo_name: zyaochen/llm-atlas
 edit_uri: blob/main/book/

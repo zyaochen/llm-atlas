@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 744" width="1200" height="744">
+<rect x="0" y="0" width="1200" height="744" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">推理控制面拆成五层，把安全、成本与性能收口在入口</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">自顶向下按请求经过顺序分层，右侧为贯穿全链路的审计与观测面</text>
+<rect x="40" y="128" width="904.8" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="178.3" font-size="18" fill="#646A73" font-weight="bold">L1 认证与虚拟 Key</text>
+<rect x="280" y="144" width="208.3" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="384.1" y="167" font-size="14" fill="#1F2329" text-anchor="middle">租户与项目鉴权</text>
+<text x="384.1" y="187" font-size="12" fill="#646A73" text-anchor="middle">虚拟 Key 隔离真实凭证</text>
+<rect x="500.3" y="144" width="208.3" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="604.4" y="167" font-size="14" fill="#1F2329" text-anchor="middle">模型白名单</text>
+<text x="604.4" y="187" font-size="12" fill="#646A73" text-anchor="middle">按环境限制可调用档位</text>
+<rect x="720.5" y="144" width="208.3" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="824.7" y="167" font-size="14" fill="#1F2329" text-anchor="middle">PII 与敏感词脱敏</text>
+<text x="824.7" y="187" font-size="12" fill="#646A73" text-anchor="middle">入口预处理</text>
+<polyline points="492.4,219 492.4,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="486.4,231 492.4,241 498.4,231" fill="#8F959E"/>
+<rect x="40" y="244" width="904.8" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="294.3" font-size="18" fill="#D46B08" font-weight="bold">L2 Token 配额与限流</text>
+<rect x="280" y="260" width="208.3" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="384.1" y="283" font-size="14" fill="#1F2329" text-anchor="middle">TPM 与 RPM 双桶</text>
+<text x="384.1" y="303" font-size="12" fill="#646A73" text-anchor="middle">防长输入打穿后端</text>
+<rect x="500.3" y="260" width="208.3" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="604.4" y="283" font-size="14" fill="#1F2329" text-anchor="middle">两阶段预扣实扣</text>
+<text x="604.4" y="303" font-size="12" fill="#646A73" text-anchor="middle">流式结束回补差额</text>
+<rect x="720.5" y="260" width="208.3" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="824.7" y="283" font-size="14" fill="#1F2329" text-anchor="middle">优先级与公平队列</text>
+<text x="824.7" y="303" font-size="12" fill="#646A73" text-anchor="middle">交互流量优先于离线批处理</text>
+<polyline points="492.4,335 492.4,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="486.4,347 492.4,357 498.4,347" fill="#8F959E"/>
+<rect x="40" y="360" width="904.8" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="410.3" font-size="18" fill="#245BDB" font-weight="bold">L3 多模型路由与降级</text>
+<rect x="280" y="376" width="208.3" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="384.1" y="399" font-size="14" fill="#1F2329" text-anchor="middle">规则与分类器路由</text>
+<text x="384.1" y="419" font-size="12" fill="#646A73" text-anchor="middle">按难度与成本分档</text>
+<rect x="500.3" y="376" width="208.3" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="604.4" y="399" font-size="14" fill="#1F2329" text-anchor="middle">故障熔断</text>
+<text x="604.4" y="419" font-size="12" fill="#646A73" text-anchor="middle">按 TTFT 与错误率摘除</text>
+<rect x="720.5" y="376" width="208.3" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="824.7" y="399" font-size="14" fill="#1F2329" text-anchor="middle">重试预算控制</text>
+<text x="824.7" y="419" font-size="12" fill="#646A73" text-anchor="middle">阻断超时重试风暴</text>
+<polyline points="492.4,451 492.4,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="486.4,463 492.4,473 498.4,463" fill="#8F959E"/>
+<rect x="40" y="476" width="904.8" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="526.3" font-size="18" fill="#2EA121" font-weight="bold">L4 KV 亲和与 PD 调度</text>
+<rect x="280" y="492" width="208.3" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="384.1" y="515" font-size="14" fill="#1F2329" text-anchor="middle">前缀树亲和路由</text>
+<text x="384.1" y="535" font-size="12" fill="#646A73" text-anchor="middle">提升 Prompt 缓存命中</text>
+<rect x="500.3" y="492" width="208.3" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="604.4" y="515" font-size="14" fill="#1F2329" text-anchor="middle">队列深度感知</text>
+<text x="604.4" y="535" font-size="12" fill="#646A73" text-anchor="middle">避免热门前缀打爆单卡</text>
+<rect x="720.5" y="492" width="208.3" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="824.7" y="515" font-size="14" fill="#1F2329" text-anchor="middle">Prefill/Decode 联动</text>
+<text x="824.7" y="535" font-size="12" fill="#646A73" text-anchor="middle">按输入长度分流</text>
+<polyline points="492.4,567 492.4,579" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="486.4,579 492.4,589 498.4,579" fill="#8F959E"/>
+<rect x="40" y="592" width="904.8" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="642.3" font-size="18" fill="#646A73" font-weight="bold">L5 引擎适配与传输</text>
+<rect x="280" y="608" width="208.3" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="384.1" y="631" font-size="14" fill="#1F2329" text-anchor="middle">协议归一化</text>
+<text x="384.1" y="651" font-size="12" fill="#646A73" text-anchor="middle">OpenAI/Anthropic 互转</text>
+<rect x="500.3" y="608" width="208.3" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="604.4" y="631" font-size="14" fill="#1F2329" text-anchor="middle">SSE 流式取消传播</text>
+<text x="604.4" y="651" font-size="12" fill="#646A73" text-anchor="middle">断连即中止上游解码</text>
+<rect x="720.5" y="608" width="208.3" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="824.7" y="631" font-size="14" fill="#1F2329" text-anchor="middle">多云与自建后端</text>
+<text x="824.7" y="651" font-size="12" fill="#646A73" text-anchor="middle">vLLM/SGLang/外部 API</text>
+<rect x="956.8" y="128" width="203.2" height="552" rx="12" fill="#F6F1FE" stroke="#AD82F7" stroke-width="1.5" data-role="side"/>
+<text x="1058.4" y="162" font-size="18" fill="#6425D0" font-weight="bold" text-anchor="middle">横切审计与评测</text>
+<rect x="972.8" y="184" width="171.2" height="44" rx="8" fill="#FFFFFF" stroke="#AD82F7" stroke-width="1"/>
+<text x="1058.4" y="211" font-size="14" fill="#1F2329" text-anchor="middle">OpenTelemetry 追踪</text>
+<rect x="972.8" y="238" width="171.2" height="44" rx="8" fill="#FFFFFF" stroke="#AD82F7" stroke-width="1"/>
+<text x="1058.4" y="265" font-size="14" fill="#1F2329" text-anchor="middle">Token 账单对账日志</text>
+<rect x="972.8" y="292" width="171.2" height="44" rx="8" fill="#FFFFFF" stroke="#AD82F7" stroke-width="1"/>
+<text x="1058.4" y="319" font-size="14" fill="#1F2329" text-anchor="middle">Shadow 旁路流量评测</text>
+<rect x="972.8" y="346" width="171.2" height="44" rx="8" fill="#FFFFFF" stroke="#AD82F7" stroke-width="1"/>
+<text x="1058.4" y="373" font-size="14" fill="#1F2329" text-anchor="middle">合规审计与留痕</text>
+<text x="40" y="720" font-size="12" fill="#646A73" data-role="source">来源：本文整理</text>
+</svg>
