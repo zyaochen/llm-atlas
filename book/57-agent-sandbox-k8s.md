@@ -2,26 +2,26 @@
 
 > 🎯 **这篇文档解决什么问题**：写代码的 Agent 要一台 Linux，操作办公软件的 Agent 要一台真的 Windows 桌面，测 Mac 应用要 macOS，做手机自动化要 Android。常见的沙盒服务大多只管第一种，后三种通常落在另一套 VDI 或云手机产品里，和 Agent 的调度、权限、计费都对不上。本篇按“一个 Kubernetes 集群同时调度四种操作系统的虚拟机，Linux 上再叠一层毫秒级热沙盒”这条路线，用公开组件把每一层拼出来：控制面沿用 kubernetes-sigs/agent-sandbox 的 CRD [[1]](https://github.com/kubernetes-sigs/agent-sandbox)，节点用 virtual-kubelet 把 Pod 翻成 VM [[2]](https://github.com/virtual-kubelet/virtual-kubelet)，VMM 用 Firecracker、Cloud Hypervisor 和 QEMU。最后用一份约 9000 行的 Go 代码 minisbx（含 10 道按章节组织的练习） 把整条路线复刻一遍，让每个设计都能跑、能测。
 >
-> 使用方式：第 1、2 章讲问题和总体架构，第 3 到 6 章自上而下讲控制面、Pod 到 VM 的翻译、镜像磁盘和网络，第 7 到 9 章分别讲 Windows、macOS、Android 各自的难点，第 10 章讲 Linux 热沙盒和 e2b 的对比，第 11 章是复刻代码，第 12 章是上游补丁和落地顺序。minisbx 只用 fake 后端模拟 VM，基准数字反映的是控制面自身的开销，不代表任何 hypervisor 的真实性能。
+> 使用方式：第 1、2 章讲问题和总体架构，第 3 到 6 章自上而下讲控制面、Pod 到 VM 的翻译、镜像磁盘和网络，第 7 到 9 章分别讲 Windows、macOS、Android 各自的难点，第 10 章讲 Linux 热沙盒和 e2b 的对比，第 11 章是复刻代码，第 12 章是上游补丁和实施顺序。minisbx 只用 fake 后端模拟 VM，基准数字只反映控制面自身的开销，与真实 hypervisor 性能无关。
 >
 > **代码**：minisbx 放在 llm-book 仓库的 `57-agent-sandbox/`，10 个练习对应第 3、4、5、6、7、8、10、11 章。只用 Go 标准库，不需要 `/dev/kvm`，进目录跑 `go test -race ./...` 就能验证；每个练习加 `-broken` 运行能看到有问题的写法，练习 README 末尾附参考答案。
 
-## 导读 · 先给结论
+## 导读：先给结论
 
-- <b>一个 Pod 对应一台虚拟机。</b>控制面完全是标准 Kubernetes，节点上跑一个 virtual-kubelet provider，把调度过来的 Pod 翻成一条 hypervisor 命令行。kubectl、RBAC、审计和监控都不用改。
-- <b>按操作系统选 VMM。</b>无网的 Linux 沙盒适合 Firecracker，要网卡的 Linux、Windows 和 Android 用 Cloud Hypervisor，macOS 需要 SMC 和 OpenCore 引导，只能走 QEMU/KVM。
-- <b>创建等于从快照恢复。</b>每个模板先做一份 golden 快照，后续沙盒从快照恢复，磁盘用 reflink 克隆，热池里再预先恢复几台。领用时间由此分成 warm、clone、cold 三档，相差两到三个数量级。
-- <b>网络不走 overlay。</b>VM 直接拿 VPC 地址，节点上不跑 kube-proxy，Service 的 NodePort 翻成 iptables DNAT。这里有一个规则顺序的坑，第 6 章细讲。
-- <b>Windows 和 macOS 的时间花在兼容上。</b>Windows 要绕开 DHCP 用串口配 IP，要补齐 Hyper-V enlightenment 才能让计时器不陷出；macOS 要解除 KVM 对 AVIC 的抑制才能让空闲桌面不吃 CPU。这些修复大多已经进了 cloud-hypervisor 主线。
-- <b>Agent 只看到六个工具。</b>create、exec、write_file、read_file、fork、release。VM 的细节全部藏在 MCP server 后面。
+- **一个 Pod 对应一台虚拟机**。控制面完全是标准 Kubernetes，节点上跑一个 virtual-kubelet provider，把调度过来的 Pod 翻成一条 hypervisor 命令行。kubectl、RBAC、审计和监控都不用改。
+- **按操作系统选 VMM**。无网的 Linux 沙盒适合 Firecracker，要网卡的 Linux、Windows 和 Android 用 Cloud Hypervisor，macOS 需要 SMC 和 OpenCore 引导，只能走 QEMU/KVM。
+- **创建等于从快照恢复**。每个模板先做一份 golden 快照，后续沙盒从快照恢复，磁盘用 reflink 克隆，热池里再预先恢复几台。领用时间由此分成 warm、clone、cold 三档，相差两到三个数量级。
+- **网络不走 overlay**。VM 直接拿 VPC 地址，节点上不跑 kube-proxy，Service 的 NodePort 翻成 iptables DNAT。这里有一个规则顺序的坑，第 6 章细讲。
+- **Windows 和 macOS 的时间花在兼容上**。Windows 要绕开 DHCP 用串口配 IP，要补齐 Hyper-V enlightenment 才能让计时器不陷出；macOS 要解除 KVM 对 AVIC 的抑制才能让空闲桌面不吃 CPU。这些修复大多已经进了 cloud-hypervisor 主线。
+- **Agent 只看到六个工具**。create、exec、write_file、read_file、fork、release。VM 的细节全部藏在 MCP server 后面。
 
 ![四层架构，一条创建链路](assets/57-agent-sandbox-k8s/fig-01.jpg)
 
 > 🔑 **一句话版本**：把“给 Agent 一个环境”拆成 K8s 能理解的 Pod 和 VMM 能理解的快照，中间用 virtual-kubelet 接起来；四种操作系统共享同一条创建链路，差别只留在 VMM 选择和接入协议上。
 
-📎 与系列其他文档的分工：本篇在工程层，是 [LLM-41｜工程｜Agent 运行时与沙箱：隔离、持久执行与规模化](./41-agent-runtime-sandbox.md) 的一次落地：把其中的 MicroVM 路线做到四种操作系统。桌面被 Agent 操作的那一侧见 [LLM-28｜工程｜Computer Use 与浏览器 Agent：让模型操作界面](./28-computer-use.md)。
+📎 与系列其他文档的分工：本篇在工程层，是 [LLM-41｜工程｜Agent 运行时与沙箱：隔离、持久执行与规模化](./41-agent-runtime-sandbox.md) 的工程实现：把其中的 MicroVM 路线做到四种操作系统。桌面被 Agent 操作的那一侧见 [LLM-28｜工程｜Computer Use 与浏览器 Agent：让模型操作界面](./28-computer-use.md)。
 
-## 第 1 章 · Agent 要什么样的执行环境
+## 第 1 章：Agent 要什么样的执行环境
 
 Agent 对执行环境的要求和人用的云桌面有三处不同。它要得快，一次任务可能开好几台，每台活几分钟，所以领用时间要压到秒级以下。它会把环境弄坏，装错依赖、删掉系统文件、跑出死循环，所以隔离必须够硬，坏了直接扔。它还想回到过去或者分身，尝试几种改法时希望从同一个状态复制出几份并行跑，跑完挑一个继续。
 
@@ -38,7 +38,7 @@ Agent 对执行环境的要求和人用的云桌面有三处不同。它要得�
 
 📎 延伸阅读：执行环境之上还要有一层决定 Agent 什么时候开工，主动式编码 Agent 怎样从 Issue、CI 和群聊里接活，见 [LLM-67｜工程｜主动式编码 Agent 的领域模型：dsh-superagent 深研](./67-proactive-coding-agent.md) 第 3 至 5 章。
 
-## 第 2 章 · 总体架构：四层，一条创建链路
+## 第 2 章 总体架构：四层，一条创建链路
 
 自上而下分四层。应用层是入口，给人用的是浏览器门户，用 Guacamole 把 RDP、VNC、SSH 转成网页 [[10]](https://guacamole.apache.org/)；给 Agent 用的是 SDK 和 MCP server。控制面是标准 Kubernetes，自定义的 CRD 和控制器只负责产出普通的 Pod。数据面是装了 virtual-kubelet provider 的裸金属节点，Pod 在这里变成 VM。网络层让 VM 直接拿可路由的地址，和集群里其他 Pod、Service 互通。
 
@@ -54,7 +54,7 @@ Agent 对执行环境的要求和人用的云桌面有三处不同。它要得�
 
 📎 延伸阅读：本篇的四层创建链路解决 Agent 环境的供给；底层 GPU 本身怎样被 K8s 纳管、切分与排队调度，见 [LLM-69｜系统｜K8s 上的 GPU 与推理负载：从设备插件到队列调度](./69-k8s-gpu-inference.md)。
 
-## 第 3 章 · 控制面：沿用 agent-sandbox 的 CRD
+## 第 3 章 控制面：沿用 agent-sandbox 的 CRD
 
 agent-sandbox 是 Kubernetes SIG Apps 下的项目，核心是一个 Sandbox CRD，表示一个有稳定身份和持久存储的单例 Pod。扩展模块里有三个 CRD：SandboxTemplate 定义环境蓝本，SandboxWarmPool 维护一池预热好的沙盒，SandboxClaim 从池里领一台 [[1]](https://github.com/kubernetes-sigs/agent-sandbox)。项目明确把自己定位成编排器，底层隔离交给 gVisor、Kata 这类运行时。
 
@@ -71,7 +71,7 @@ sb, err := c.Node.Claim(cl.Spec.TemplateRef, time.Duration(cl.Spec.TTLSeconds)*t
 
 控制器另外做两件事。模板对象变化时，节点上重新制作 golden 快照，做完把 status.Ready 置真；领用请求在模板 Ready 之前一直挂在 Pending，不会退化成冷启动。热池对象只管一个数字 replicas，节点守护进程在后台回填。删除 Claim 时控制器释放沙盒、删掉对应 Secret。
 
-## 第 4 章 · 从 Pod 到 VM：virtual-kubelet provider
+## 第 4 章 从 Pod 到 VM：virtual-kubelet provider
 
 virtual-kubelet 让任意后端以 kubelet 的身份注册成一个 Node，调度器把 Pod 分到这个 Node 后，provider 的 CreatePod、DeletePod、GetPodStatus 被依次调用 [[2]](https://github.com/virtual-kubelet/virtual-kubelet)。这里的 provider 把一个 Pod 翻成一台 VM，步骤如下图。
 
@@ -92,7 +92,7 @@ virtual-kubelet 让任意后端以 kubelet 的身份注册成一个 Node，调�
 func Choose(os OS, net Net) string {    switch {    case os == MacOS:        return "qemu"    case os == Linux && net == NetNone:        return "firecracker"    default:        return "cloud-hypervisor"    }}
 ```
 
-| 操作系统 / 网络 | VMM | 为什么 | 接入 |
+| 操作系统与网络 | VMM | 为什么 | 接入 |
 |---|---|---|---|
 | Linux，无网 | Firecracker | 设备模型最小，只留 vsock，攻击面最小；快照和恢复是一等能力 [[4]](https://github.com/firecracker-microvm/firecracker/blob/main/docs/snapshotting/snapshot-support.md)[[5]](https://github.com/firecracker-microvm/firecracker/blob/main/docs/vsock.md) | vsock 上的 guest agent |
 | Linux，出网 | Cloud Hypervisor | 带 virtio-net 网卡，同样支持快照恢复 [[6]](https://github.com/cloud-hypervisor/cloud-hypervisor/blob/main/docs/snapshot_restore.md) | SSH，或者 XFCE 桌面上的 RDP |
@@ -111,7 +111,7 @@ cloud-hypervisor --api-socket path=/var/lib/minisbx/pods/agents-win11/api.sock \
 
 命令行里的 tap 名也是复刻时踩到的一个坑。Linux 网卡名最长 15 字节（IFNAMSIZ），按 namespace 加 Pod 名拼出来的名字很容易超长，内核会直接报错。minisbx 的做法是保留一段可读前缀，后面接一个 fnv 哈希，`tap-agentsc5c06` 就是这样来的。
 
-## 第 5 章 · 镜像与磁盘：内容寻址加写时复制
+## 第 5 章 镜像与磁盘：内容寻址加写时复制
 
 容器镜像有现成的分发体系，VM 磁盘镜像动辄几十 GB，同样需要一套能缓存、能校验、能就近取的分发办法。OCI Distribution 规范定义的仓库本来就能存任意内容，ORAS 把这件事做成了通用工具 [[13]](https://github.com/opencontainers/distribution-spec)[[14]](https://oras.land/)。把系统盘、VM 快照和休眠时的内存镜像都按 OCI artifact 存，就能复用现有的仓库、鉴权和垃圾回收，每份内容用 sha256 digest 寻址。
 
@@ -122,7 +122,7 @@ cloud-hypervisor --api-socket path=/var/lib/minisbx/pods/agents-win11/api.sock \
 | 休眠状态 | 快照加该 VM 自己的磁盘层 | 用户休眠或空闲回收 | 内存加增量磁盘 |
 | VM 自己的磁盘层 | qcow2 overlay，指向 backing | 每次创建 | 起始接近零，随写入增长 |
 
-节点取镜像的顺序固定为本地缓存、同机房的邻居节点、中心仓库。前两级命中时不走跨机房带宽，几十台节点同时拉一个新模板也不会把仓库打满。无论从哪一级取到，落盘前都按 digest 重新算一次 sha256，对不上就丢掉换下一级。minisbx 的实现先写到 `.part` 临时文件，校验通过才 rename 成正式路径，中途断电不会留下半个文件被当成缓存命中。
+节点取镜像的顺序固定为本地缓存、同机房的邻居节点、中心仓库。前两级命中时不走跨机房带宽，几十台节点同时拉一个新模板也不会把仓库带宽占满。无论从哪一级取到，落盘前都按 digest 重新算一次 sha256，对不上就丢掉换下一级。minisbx 的实现先写到 `.part` 临时文件，校验通过才 rename 成正式路径，中途断电不会留下半个文件被当成缓存命中。
 
 *internal/store/resolver.go：邻居和仓库按顺序尝试，每一级都校验 digest
 *
@@ -143,7 +143,7 @@ tiers := append(append([]Source{}, r.Peers...), r.Registry)for _, s := range tie
 
 > ✅ **可以带走的方法**：在沙盒平台的发布流水线里放一个磁盘压测任务：多队列、sparse、持续写删并校验哈希，跑完做一次离线 `qemu-img check`。每次升级 VMM 或改存储配置都跑一遍，leaked cluster 不为零就不放行。
 
-## 第 6 章 · 网络：VM 直接拿 VPC 地址
+## 第 6 章 网络：VM 直接拿 VPC 地址
 
 VM 要和集群里的 Pod、Service 互通，也要能被门户和 Agent 直接连上。overlay 网络在这里多一层封装和一次地址转换，排障时还得在 VM、节点、overlay 三层之间来回对。更省事的做法是让 VM 直接拿 VPC 里可路由的地址：节点把一块辅助网卡挂到本机网桥上，VPC 地址池的 IP 分给 VM，VM 和普通云主机一样被路由。
 
@@ -158,13 +158,13 @@ VM 要和集群里的 Pod、Service 互通，也要能被门户和 Agent 直接�
 
 ![NodePort 翻成 DNAT 的概率链](assets/57-agent-sandbox-k8s/fig-03.jpg)
 
-复刻时在这里踩到一个坑。为了让规则集合可以稳定比对、只下发差异，最初的实现把全部规则字符串排了序。按字典序，不带 statistic 的兜底规则会排到带概率的规则前面，结果第一条就无条件 DNAT 到最后一个端点，其他端点一个连接都收不到。这种错误不会报错，规则看起来全都在，只有看流量分布才发现。
+复刻时在这里踩到一个坑。为了让规则集合可以稳定比对、只下发差异，最初的实现把全部规则字符串排了序。按字典序，不带 statistic 的默认规则会排到带概率的规则前面，结果第一条就无条件 DNAT 到最后一个端点，其他端点一个连接都收不到。这种错误不会报错，规则看起来全都在，只有看流量分布才发现。
 
-minisbx 的修法分两步。`netplan.Rules` 只对服务、端口和端点各自排序，同一个端口之内的规则保持生成顺序；`Diff` 以端口为单位比较，一个端口的规则有任何变化就整组删掉重下，不在组内插入或删除单条。分组的键是 `-j DNAT` 之前、去掉 statistic 参数的那段匹配条件。单测专门构造了三个端点的服务，断言兜底规则在组内最后，且端点增减后概率重新计算。
+minisbx 的修法分两步。`netplan.Rules` 只对服务、端口和端点各自排序，同一个端口之内的规则保持生成顺序；`Diff` 以端口为单位比较，一个端口的规则有任何变化就整组删掉重下，不在组内插入或删除单条。分组的键是 `-j DNAT` 之前、去掉 statistic 参数的那段匹配条件。单测专门构造了三个端点的服务，断言默认规则在组内最后，且端点增减后概率重新计算。
 
 > ✅ **可以带走的方法**：给自己生成 iptables 规则的代码加一个流量分布测试。用 `iptables-save` 的输出模拟一万次新连接，按规则顺序和概率逐条匹配，统计每个端点分到的比例，偏离均分超过几个百分点就失败。这个测试比肉眼检查规则可靠得多。
 
-## 第 7 章 · Windows：配网、计时器和快照时钟
+## 第 7 章 Windows：配网、计时器和快照时钟
 
 Windows 是四种系统里花时间最多的一个。它在 Cloud Hypervisor 上能起来以后，剩下的问题集中在三处：开机后网络迟迟不通，空闲时 CPU 占用偏高，从快照恢复后偶尔卡住。三处问题的根子都在 Windows 对虚拟硬件的假设上。
 
@@ -174,7 +174,7 @@ Windows 是四种系统里花时间最多的一个。它在 Cloud Hypervisor 上
 
 Windows guest 的就绪时间主要卡在网络上。模拟网卡上的 DHCP 要等 NDIS 驱动绑定、PnP 枚举，再走一轮 DISCOVER 和 OFFER，冷启动时会拉出几十秒的长尾。从快照克隆时更糟：新 VM 的网卡换了 MAC，guest 里的驱动还绑着快照内存中的旧 MAC，不会重新发 DISCOVER，最坏要等到超时。
 
-绕开的办法是带外配网。Windows 支持 EMS（Emergency Management Services），打开以后会在串口上提供一个 SAC（Special Administration Console）命令行 [[18]](https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/boot-parameters-to-enable-ems-redirection)。cloud-hypervisor 可以把串口暴露成宿主上的 unix socket，宿主连上去，先用 `i` 列出网卡，按 MAC 找到对应的编号，再用 `i 编号 IP 掩码 网关` 写入静态地址，最后再列一次确认。Pod 的 Ready 判定从此不再等 DHCP。
+绕开的办法是带外配网。Windows 支持 EMS（Emergency Management Services），打开以后会在串口上提供一个 SAC（Special Administration Console）命令行 [[18]](https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/boot-parameters-to-enable-ems-redirection)。cloud-hypervisor 可以把串口暴露成宿主上的 unix socket，宿主连上去，先用 `i` 列出网卡，按 MAC 找到对应的编号，再用 i 编号 IP 掩码 网关 写入静态地址，最后再列一次确认。Pod 的 Ready 判定从此不再等 DHCP。
 
 *internal/winsac/sac.go：按 MAC 找网卡，写地址，回读校验
 *
@@ -203,13 +203,13 @@ Windows 11 25H2 的 pci.sys 启动时会重新平衡 PCI 资源，移动设备�
 
 > ✅ **可以带走的方法**：Windows 镜像上线前跑三项检查。冷启动和克隆各测十次 Ready 时间，看有没有几十秒的长尾；空闲十分钟用 `perf kvm stat` 看 exit 原因，MSR 类陷出排在前面就去查 CPUID 通告；连续做二十次快照恢复，确认没有卡顿，guest 时间和宿主时间的偏差在一秒以内。
 
-## 第 8 章 · macOS：引导和空闲 CPU
+## 第 8 章 macOS：引导和空闲 CPU
 
 macOS 在非 Apple 硬件上引导，要有模拟的 SMC 芯片和 OpenCore 引导器。OSX-KVM 项目把整套 QEMU/KVM 配置整理好了，OpenCore 负责在 UEFI 上加载 macOS 的引导程序 [[8]](https://github.com/kholia/OSX-KVM)[[9]](https://github.com/acidanthera/OpenCorePkg)。Cloud Hypervisor 走 PVH 和精简固件的路径，装不下这一套，所以 macOS 单独用 QEMU。系统盘挂成 NVMe 设备，模拟开销比 AHCI 小；显示通过 VNC 接到 Guacamole。
 
 > 💡 **注意**：Apple 的软件许可协议只允许在 Apple 品牌硬件上运行 macOS 虚拟机。在 x86 服务器上跑 macOS 之前，先和法务确认使用范围。minisbx 的命令行里 SMC 的 OSK 参数留了占位，需要使用者自行提供。
 
-macOS 虚拟机的典型问题是空闲桌面也吃 CPU。原因在中断控制器的虚拟化上。AMD 的 AVIC 可以让 guest 写 EOI 和发 IPI 时不陷出到 hypervisor，但 KVM 在若干情况下会对整台 VM 关掉 AVIC，原因定义在 `APICV_INHIBIT_REASON_*` 里 [[19]](https://github.com/torvalds/linux/blob/master/arch/x86/include/asm/kvm_host.h)。其中一条是 PIT 的丢失时钟重注入：QEMU 的 q35 机型默认打开 in-kernel PIT 的 reinjection，KVM 因此抑制 AVIC。Linux 和 Windows guest 有半虚拟化 EOI 可以兜底，macOS 没有，每次 EOI 和 ICR 写都会陷出。
+macOS 虚拟机的典型问题是空闲桌面也吃 CPU。原因在中断控制器的虚拟化上。AMD 的 AVIC 可以让 guest 写 EOI 和发 IPI 时不陷出到 hypervisor，但 KVM 在若干情况下会对整台 VM 关掉 AVIC，原因定义在 `APICV_INHIBIT_REASON_*` 里 [[19]](https://github.com/torvalds/linux/blob/master/arch/x86/include/asm/kvm_host.h)。其中一条是 PIT 的丢失时钟重注入：QEMU 的 q35 机型默认打开 in-kernel PIT 的 reinjection，KVM 因此抑制 AVIC。Linux 和 Windows guest 有半虚拟化 EOI 可用来替代，macOS 没有，每次 EOI 和 ICR 写都会陷出。
 
 修法是两个 QEMU 参数：`kernel_irqchip=on` 把中断控制器放在内核里，`kvm-pit.lost_tick_policy=discard` 让 PIT 丢弃错过的时钟而不重注入，AVIC 的抑制随之解除。判断是否生效有一个直接的办法：`kvm_avic_incomplete_ipi` 这个 tracepoint 只有 AVIC 真正启用时才会触发，计数从零变为正数就说明硬件路径接上了。
 
@@ -222,7 +222,7 @@ macOS 虚拟机的典型问题是空闲桌面也吃 CPU。原因在中断控制�
 
 > ✅ **可以带走的方法**：任何新 guest 系统上线，先让它空闲十分钟，用 `perf kvm stat live` 看 exit 分布。空闲 VM 的 exit 应该以 HLT 为主，如果 APIC 写或 MSR 访问排在前面，先查 AVIC 或 APICv 有没有被抑制，再查 CPUID 通告。
 
-## 第 9 章 · Android：和 Linux 走同一条路
+## 第 9 章 Android：和 Linux 走同一条路
 
 Android 有 x86_64 的构建，可以直接跑在 Cloud Hypervisor 上，和 Linux、Windows 共用节点，不需要 ARM 机器。服务器上没有独立显卡，纯软件渲染时搭一套 VNC 帧缓冲反而绕远，用 ADB 更直接：截图走 `screencap`，操作走 `input` 注入 [[11]](https://developer.android.com/tools/adb)。链路短，guest 里不用装任何东西，交互延迟由截图频率决定，App 自动化测试够用。
 
@@ -235,7 +235,7 @@ adb connect <节点地址>:<NodePort>adb exec-out screencap -p > frame.png      
 
 每台 Android VM 建一个指向 5555 端口的 NodePort Service，经第 6 章的 DNAT 就能从集群外直接 `adb connect`。Agent 拿到截图后的视觉定位和操作规划，与操作 Windows、macOS 桌面是同一类问题，见 [LLM-28｜工程｜Computer Use 与浏览器 Agent：让模型操作界面](./28-computer-use.md)。
 
-## 第 10 章 · Linux 热沙盒：领用分三档
+## 第 10 章 Linux 热沙盒：领用分三档
 
 写代码、跑测试的 Agent 用不着一整台带桌面的 VM，它要的是一个起得快、能执行命令和读写文件、坏了就扔的 Linux。这一层单独做成热沙盒：内核和 init 精简到只够把 rootfs 交出去，guest 里跑一个守护进程，通过 vsock 收发 JSON 帧，提供 exec、带状态的 shell 会话和文件读写。
 
@@ -277,7 +277,7 @@ e2b 是 Linux 沙盒里最常被拿来比较的开源方案。按它的 infra �
 
 > ✅ **可以带走的方法**：给自己的沙盒池加三个指标：每档领用的次数占比、每档的 p50 和 p95、热池为空的时长占比。clone 和 cold 的占比上升，说明热池容量或回填速度跟不上，要么调大 replicas，要么查恢复为什么变慢。
 
-## 第 11 章 · 复刻代码 minisbx
+## 第 11 章：复刻代码 minisbx
 
 minisbx 用约 9000 行 Go 把前面十章的路线写成能跑、能测的代码，其中约 3500 行是按章节组织的 10 道练习（见 11.4）。只用标准库，不需要 `/dev/kvm`，普通 Linux 机器上 `go test -race ./...` 即可全部通过。代码在 llm-book 仓库的 `57-agent-sandbox/`，本文附件 minisbx.tar.gz 是早先上传的版本，以仓库为准。它和真实系统的差别集中在一处：VM 由 fake 后端模拟。
 
@@ -293,7 +293,7 @@ minisbx 用约 9000 行 Go 把前面十章的路线写成能跑、能测的代�
 | internal/guest、vsock、client、proto | 783 | 第 10 章 guest 侧 | vsock 上的 JSON 协议：exec、文件、带状态的会话 |
 | internal/mcp | 315 | 第 11 章 Agent 接口 | MCP stdio server，六个工具 |
 
-fake 后端把一台 VM 模拟成一个 rootfs 目录加一个跑在 hybrid vsock socket 上的 guest agent。hybrid vsock 是 Firecracker 和 Cloud Hypervisor 共用的接法：宿主连 unix socket，先发一行 `CONNECT 端口号`，之后就是到 guest 里那个端口的字节流 [[5]](https://github.com/firecracker-microvm/firecracker/blob/main/docs/vsock.md)[[7]](https://github.com/cloud-hypervisor/cloud-hypervisor/blob/main/docs/vsock.md)。快照把磁盘目录和 agent 的会话状态（当前目录、导出的环境变量）写到磁盘，恢复时 reflink 克隆磁盘、带着会话状态拉起新 agent。池化、克隆、fork、休眠、控制器、HTTP 和 MCP 跑的都是真代码。
+fake 后端把一台 VM 模拟成一个 rootfs 目录加一个跑在 hybrid vsock socket 上的 guest agent。hybrid vsock 是 Firecracker 和 Cloud Hypervisor 共用的接法：宿主连 unix socket，先发一行 CONNECT 端口号，之后就是到 guest 里那个端口的字节流 [[5]](https://github.com/firecracker-microvm/firecracker/blob/main/docs/vsock.md)[[7]](https://github.com/cloud-hypervisor/cloud-hypervisor/blob/main/docs/vsock.md)。快照把磁盘目录和 agent 的会话状态（当前目录、导出的环境变量）写到磁盘，恢复时 reflink 克隆磁盘、带着会话状态拉起新 agent。池化、克隆、fork、休眠、控制器、HTTP 和 MCP 跑的都是真代码。
 
 ### 11.1 Agent 只看到六个工具
 
@@ -327,13 +327,13 @@ claim   sbx-000002 tier=warm 0.30msexec    hostname=sbx-000002fork    sbx-000005
 | clone | 37.7 ms | 38.6 ms | 池空，从 golden 快照恢复，含 20 ms 模拟恢复 |
 | cold | 169 ms | 171 ms | 无快照，完整启动，含 150 ms 模拟启动 |
 
-守护进程的其他操作：fork 出 4 台 p50 77.7 ms，休眠 22.5 ms，唤醒 42.7 ms。扣掉模拟延迟后，剩下的是控制面自身的开销，包括磁盘 reflink、agent 重连和身份重设，不代表任何 hypervisor 的真实性能。
+守护进程的其他操作：fork 出 4 台 p50 77.7 ms，休眠 22.5 ms，唤醒 42.7 ms。扣掉模拟延迟后，剩下的是控制面自身的开销，包括磁盘 reflink、agent 重连和身份重设，与真实 hypervisor 性能无关。
 
 ### 11.3 复刻时踩到的坑
 
 | 问题 | 现象 | 修法 | 在哪一章 |
 |---|---|---|---|
-| DNAT 兜底规则被排到最前 | 同一 NodePort 的流量全部打到一个端点 | 只在服务、端口、端点层面排序，Diff 按端口整组替换 | 第 6 章 |
+| DNAT 默认规则被排到最前 | 同一 NodePort 的流量全部打到一个端点 | 只在服务、端口、端点层面排序，Diff 按端口整组替换 | 第 6 章 |
 | tap 名超过 15 字节 | 内核拒绝创建网卡 | 可读前缀加 fnv 哈希 | 第 4 章 |
 | SAC 输出的网卡块跨多行 | 按 MAC 找不到网卡 | 记住当前块，把后续 MAC 归到块内 | 第 7 章 |
 | 克隆出的沙盒身份相同 | demo 打印出宿主机的 hostname | 每次领用重设身份、换 token | 第 10 章 |
@@ -351,7 +351,7 @@ claim   sbx-000002 tier=warm 0.30msexec    hostname=sbx-000002fork    sbx-000005
 | 第 4 章 从 Pod 到 VM | `ch04-pod-to-vm` | tap 设备名最长 15 字节，按 Pod 名截断会撞名，要截断后再拼哈希 |
 | 第 5 章 镜像与磁盘 | `ch05-image-disk` | 从缓存克隆根盘用硬链接会让 VM 写坏缓存，要用 reflink 或整份拷贝 |
 | 第 5 章 镜像与磁盘 | `ch05-qcow2-discard-race` | DISCARD 释放的 cluster 被立即复用，在途写入落到别人的数据上，对应 cloud-hypervisor PR #8624 的待释放集合 |
-| 第 6 章 网络 | `ch06-nodeport-dnat` | iptables 概率 DNAT 的规则排序，兜底规则排到最前会吃掉全部流量 |
+| 第 6 章 网络 | `ch06-nodeport-dnat` | iptables 概率 DNAT 的规则排序，默认规则排到最前会吃掉全部流量 |
 | 第 7 章 Windows | `ch07-windows` | SAC 串口配网，快照恢复后在 AfterRestore 里拨正时钟 |
 | 第 8 章 macOS | `ch08-macos` | 保留 kvm-pit.lost_tick_policy=discard，PIT reinject 会让 AMD 关掉 AVIC |
 | 第 10 章 Linux 热沙盒 | `ch10-fork-hibernate` | fork 出的每个子沙盒要重新生成 RUN_ID 之类的应用层 ID |
@@ -360,7 +360,7 @@ claim   sbx-000002 tier=warm 0.30msexec    hostname=sbx-000002fork    sbx-000005
 
 第 1、2、9、12 章没有单独的练习：第 2 章的整条创建链路用 `go run ./cmd/minisbx demo` 演示，Android 和 Windows 一样走 Cloud Hypervisor 加 UEFI 固件，命令行生成见 `internal/vmm`。`ch10-warm-pool` 默认参数要跑 10 到 20 秒，其余练习几秒内结束。
 
-## 第 12 章 · 上游补丁与落地顺序
+## 第 12 章：上游补丁与实施顺序
 
 第 5 章和第 7 章提到的问题，修复大多已经进了 cloud-hypervisor 主线。自己搭这套系统时，先确认 VMM 版本包含下表的补丁，能省掉大部分排障时间。
 
@@ -380,7 +380,7 @@ claim   sbx-000002 tier=warm 0.30msexec    hostname=sbx-000002fork    sbx-000005
 
 ![上游补丁和落地顺序](assets/57-agent-sandbox-k8s/fig-07.jpg)
 
-### 12.1 落地顺序
+### 12.1 实施顺序
 
 1. 先把 Agent 场景按第 1 章的表列清楚。只有 Linux 代码执行时，先用 agent-sandbox 加 gVisor 或 Kata，或者直接用 e2b。
 2. 需要 VM 时，先做 Linux 热沙盒：golden 快照、reflink、热池三档，配上第 10 章的三个指标。这一步可以先用 fake 后端把控制面写好。

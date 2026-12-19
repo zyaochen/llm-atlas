@@ -4,7 +4,7 @@
 >
 > 使用方式：要结论读导读和第 10 章；评估某个平台读第 3–6 章，要在单机 910B 上部署 DeepSeek-V4.1-Flash 读 6.4 节，再用第 7、8 章确认代码会在哪里断；要讨论数字读第 9 章，那里把厂商自报和独立测试分开。文中版本、价格和基准分数核对于 2026 年 10 月 11 日，6.4 节核对于 2026 年 10 月 30 日。
 
-## 导读 · 先给结论
+## 导读：先给结论
 
 - **主要成本在软件**。SemiAnalysis 在 AMD 协助下测了 5 个月 MI300X 训练，结论是用公开稳定版软件“开箱即用地训练是不可能的”[[1]](https://semianalysis.com/2024/12/22/mi300x-vs-h100-vs-h200-benchmark-part-1-training/)；AWS 约 18 个月换了三套 Trainium 推理服务栈[[2]](https://awsdocs-neuron.readthedocs-hosted.com/en/latest/about-neuron/whats-new.html)。
 - **厂商自报和独立测试分开看**。AWS 称 Trn2 比 P5e/P5en 性价比高 30%–40%[[3]](https://aws.amazon.com/ec2/instance-types/trn2/)，属厂商自报；独立的 InferenceMAX 显示 MI355X 在部分区间成本更低，但 DeepSeek 670B FP8 上同等成本下 B200 交互性是它的 1.5 倍[[4]](https://inferencex.semianalysis.com/blog/inferencemax-open-source-inference-benchmarking)。
@@ -16,7 +16,7 @@
 
 📎 与系列其他文档的分工：NVIDIA 硬件代际见「大模型推理系统学习手册」和「深入浅出 GPU 优化」；成本公式见「自建推理成本与 GPU 选型」；Gemini 和 PaLM 的 TPU 训练见「训练工程」。本文只讲非 NVIDIA 平台和迁移成本。
 
-## 第 1 章 · 为什么要考虑非 NVIDIA 算力
+## 第 1 章：采用非 NVIDIA 算力的动因与阻力
 
 动因通常有三类：拿不到足够的 NVIDIA 卡、某个负载在别的芯片上单位成本更低、已经绑定某家云。阻力几乎都来自软件。
 
@@ -40,7 +40,7 @@
 
 > 💡 **常见误区**：用峰值 TFLOPS 除以标价得出“性价比高 X 倍”。峰值在精度、稠密和稀疏之间口径各异，能用到多少取决于内核和编译器。比较要用同一模型、同一延迟区间、调优后的配置。
 
-## 第 2 章 · 加速器硬件全景
+## 第 2 章：加速器硬件全景
 
 读规格要看三件事：峰值的精度和稠密口径；HBM 容量决定单卡能装多大模型和多少 KV Cache；scale-up 域决定张量并行和专家并行能在多大范围走高速互联。
 
@@ -85,7 +85,7 @@
 
 > 💡 **常见误区**：引用“Ironwood pod 42.5 EFLOPS，是 El Capitan 的 24 倍以上”[[25]](https://blog.google/products/google-cloud/ironwood-tpu-age-of-inference/)。这拿 FP8 比超算的 FP64，口径不同，没有工程意义。
 
-## 第 3 章 · Google TPU：Ironwood、第八代与 JAX/XLA
+## 第 3 章 Google TPU：Ironwood、第八代与 JAX/XLA
 
 TPU 软件栈最完整、规模最大，但编程模型和 GPU 差别也最大：没有 CUDA 等价物，并行由编译器按分片注解决定，自定义内核用 Pallas 写。迁移成本主要在“改写成编译器友好的形态”。
 
@@ -102,7 +102,7 @@ TPU 软件栈最完整、规模最大，但编程模型和 GPU 差别也最大�
 
 ### 3.3 价格
 
-截至 2026-10 的官网价格（美元/芯片小时）[[28]](https://cloud.google.com/tpu/pricing)：
+截至 2026-10 的官网价格（美元每芯片小时）[[28]](https://cloud.google.com/tpu/pricing)：
 
 | 代际 | 按需 | 1 年承诺 | 3 年承诺 |
 |---|---|---|---|
@@ -117,7 +117,7 @@ TPU 软件栈最完整、规模最大，但编程模型和 GPU 差别也最大�
 
 - **编译**：JAX 或 PyTorch 降到 StableHLO，由 XLA 编译；集合通信由 XLA 自动生成（第 8 章）。
 - **自定义内核**：用 Pallas 写，块大小受片上 VMEM 限制[[29]](https://docs.jax.dev/en/latest/pallas/tpu/index.html)。
-- **推理**：2025-10 vLLM 的 `tpu-inference` 插件取代 PyTorch/XLA 路径，PyTorch 和 JAX 模型走同一条 JAX→XLA 路径；项目称不改模型代码吞吐提升约 20%[[30]](https://vllm.ai/blog/2025-10-16-vllm-tpu)。推荐 v7x、v5e、v6e[[31]](https://github.com/vllm-project/tpu-inference)。
+- **推理**：2025-10 vLLM 的 `tpu-inference` 插件取代 PyTorch/XLA 路径，PyTorch 和 JAX 模型走同一条从 JAX 到 XLA 的编译路径；项目称不改模型代码吞吐提升约 20%[[30]](https://vllm.ai/blog/2025-10-16-vllm-tpu)。推荐 v7x、v5e、v6e[[31]](https://github.com/vllm-project/tpu-inference)。
 - **PyTorch**：2026-04 发布的 TorchTPU 将取代 PyTorch/XLA（第 7 章）[[32]](https://developers.googleblog.com/torchtpu-running-pytorch-natively-on-tpus-at-google-scale/)。
 
 ### 3.5 公开训练案例
@@ -128,7 +128,7 @@ Apple 的 AFM-server 在 8,192 颗 TPUv4 上训练 6.3T token，持续 MFU 约 5
 
 > 💡 **常见误区**：以为 PyTorch 改个设备名就能跑出好性能。TPU 对形状敏感，头维度 64 不是最优，128 或 256 才是[[32]](https://developers.googleblog.com/torchtpu-running-pytorch-natively-on-tpus-at-google-scale/)；Olmo 复现把头维度从 128 改为 256，MFU 从 44.2% 升到 49.6%[[34]](https://developers.googleblog.com/en/reproducing-olmo-3-7b-pre-training-in-maxtext-case-study-of-large-scale-training-on-tpus/)。
 
-## 第 4 章 · AWS Trainium：Trn2、Trn3 与 Neuron SDK
+## 第 4 章 AWS Trainium：Trn2、Trn3 与 Neuron SDK
 
 Trainium 只能在 AWS 上用，硬件迭代快、规模大，但软件栈两年里变动频繁。评估时 Neuron SDK 的节奏和芯片本身同样重要。
 
@@ -154,7 +154,7 @@ trn2.48xlarge 有 16 颗 Trainium2，FP8 最高 20.8 PFLOPS、1.5 TB HBM3、3.2 
 
 > 💡 **常见误区**：把“性价比高 30%–40%”当成迁移收益。它是厂商自选负载的结果，不含移植和跟随换代的人力。应在自己的模型上跑当前版本的 vLLM Neuron 插件，并把未来一年的服务栈变化算进成本。
 
-## 第 5 章 · AMD Instinct：MI355X、MI455X 与 ROCm 7
+## 第 5 章 AMD Instinct：MI355X、MI455X 与 ROCm 7
 
 AMD 最接近“直接替换”：同样是 GPU、同样跑 PyTorch，RCCL 和 NCCL 的 API 同名。能跑通之后，风险往往藏在“默认配置是不是走了最快的路径”。
 
@@ -172,7 +172,7 @@ MI455X 基于 CDNA5，2026-07-23 发布，432 GB HBM4[[17]](https://www.amd.com/
 
 ROCm 7.0.0（2025-09）加入 MI350 系列和 OCP FP4、FP6、FP8，配套 vLLM 和 SGLang 的 PD 分离方案[[38]](https://rocm.docs.amd.com/en/docs-7.0.0/about/release-notes.html)。决定推理性能的是 AITER：AMD 的算子库，后端有 Triton、Composable Kernel 和手写汇编，是 vLLM 和 SGLang 在 ROCm 上的默认后端；AMD 自报 SGLang 上 DeepSeek-R1 吞吐从 6,484 提升到 13,704 tok/s[[39]](https://github.com/ROCm/aiter)。
 
-vLLM 2026-02 的博客把问题讲得最清楚：ROCm 上有 7 个注意力后端，ROCM_AITER_FA 吞吐是旧 ROCM_ATTN 的 2.7–4.4 倍[[9]](https://vllm.ai/blog/2026-02-27-rocm-attention-backend)。**不设 **<b>`VLLM_ROCM_USE_AITER=1`</b><b>，测到的可能是慢 3–4 倍的路径</b>。AMD 还自报 MI355X 在 64–128 并发下 DeepSeek-R1 吞吐最高是 B200 的 1.4 倍，低并发时 B200 占优[[40]](https://rocm.blogs.amd.com/artificial-intelligence/scaling-ai-inference/README.html)，和第 9 章的独立测试方向一致。
+vLLM 2026-02 的博客把问题讲得最清楚：ROCm 上有 7 个注意力后端，ROCM_AITER_FA 吞吐是旧 ROCM_ATTN 的 2.7–4.4 倍[[9]](https://vllm.ai/blog/2026-02-27-rocm-attention-backend)。**不设 ****`VLLM_ROCM_USE_AITER=1`****，测到的可能是慢 3–4 倍的路径**。AMD 还自报 MI355X 在 64–128 并发下 DeepSeek-R1 吞吐最高是 B200 的 1.4 倍，低并发时 B200 占优[[40]](https://rocm.blogs.amd.com/artificial-intelligence/scaling-ai-inference/README.html)，和第 9 章的独立测试方向一致。
 
 ### 5.4 训练
 
@@ -180,7 +180,7 @@ SemiAnalysis 测得 BF16 GEMM 实测 MI300X 约 620 TFLOP/s（标称 1,307），
 
 > 💡 **常见误区**：用一年前的 ROCm 结论判断今天的 AMD，或者反过来拿 AMD 博客的峰值当自己能拿到的数字。正确做法是用 ROCm 7 加 AITER，在自己的模型和延迟目标上实测。
 
-## 第 6 章 · 华为昇腾：CloudMatrix384、950 路线与 CANN
+## 第 6 章 华为昇腾：CloudMatrix384、950 路线与 CANN
 
 选昇腾通常首先由供给条件决定。工程上要搞清楚：910C 能做到什么、缺什么，950 承诺了什么，软件栈追到了哪一步。
 
@@ -190,11 +190,11 @@ SemiAnalysis 测得 BF16 GEMM 实测 MI300X 约 620 TFLOP/s（标称 1,307），
 
 | 阶段与系统 | 每卡 tok/s | 每 TFLOPS tok/s |
 |---|---|---|
-| 预填充 · CloudMatrix384 | 6,688 | 4.45 |
-| 预填充 · SGLang H100 | 7,417 | 3.75 |
-| 解码 · CloudMatrix384（TPOT &lt; 50 ms） | 1,943 | 1.29 |
-| 解码 · DeepSeek H800 | 1,850 | 0.93 |
-| 解码 · SGLang H100 | 2,172 | 1.10 |
+| 预填充：CloudMatrix384 | 6,688 | 4.45 |
+| 预填充：SGLang H100 | 7,417 | 3.75 |
+| 解码：CloudMatrix384（TPOT &lt; 50 ms） | 1,943 | 1.29 |
+| 解码：DeepSeek H800 | 1,850 | 0.93 |
+| 解码：SGLang H100 | 2,172 | 1.10 |
 
 预填充两行都是理想负载均衡下的数字。**昇腾赢在每 TFLOPS 效率，不是每卡吞吐**。论文也暴露了工程问题：CANN EP 的 dispatch 带宽在大 EP 规模下显著下降；671 GB 模型 8 个实例同时从对象存储拉取，冷启动每个约 2,560 秒[[5]](https://arxiv.org/abs/2506.12708)。论文没有和 GB200 NVL72 直接对比。
 
@@ -239,7 +239,7 @@ docker pull quay.nju.edu.cn/ascend/vllm-ascend:deepseek-v4.1-flash-openeulerSKIP
 
 | 变量 | A2（serve_a2.sh） | A3 交付默认 | 说明 |
 |---|---|---|---|
-| `BAT_TOKENS` | 8192 | 2048 | prefill 分块大小。A3 改成 2048，KV 池从约 299 万 token 涨到约 401 万 |
+| `BAT_TOKENS` | 8192 | 2048 | prefill 分块大小。A3 改成 2048，KV 池从约 2.99M token 涨到约 401 万 |
 | `V41_KV32_REPACK` | 0 | 1 | 必须和 2048 成对，否则池越过 32 位块边界，长文静默读错。A2 上未实测 |
 | `ENGRAM_DEVICE_INDEX` | 0（主机查表） | 按设备查表 | A2 的 Engram 在主机侧查 |
 | `DRAFT_GRAPH` | 0 | 默认 0，低并发建议开 | 草稿模型是否进图 |
@@ -261,7 +261,7 @@ docker pull quay.nju.edu.cn/ascend/vllm-ascend:deepseek-v4.1-flash-openeulerSKIP
 
 这套包说明单机 910B 能装下 V4.1-Flash 的全部参数。上游 vLLM-Ascend 在 2026-09-18 合入了 V4.1 支持和 Engram 的 HBM、主机卸载，测试形态是 A3 TP8/DP2/EP16 且关闭 Engram，没有声明端到端精度[[65]](https://github.com/vllm-project/vllm-ascend/pull/16544)。生产采用前，在自己的 A2 上按上面的清单重测吞吐和长文正确率。
 
-## 第 7 章 · 软件栈与可移植性：离开 CUDA 会断什么
+## 第 7 章 软件栈与可移植性：离开 CUDA 会断什么
 
 迁移时自上而下逐层检查：模型代码、设备抽象、编译器中间表示、后端编译器、内核库、集合通信库。本章讲前五层，后者见第 8 章。
 
@@ -276,13 +276,13 @@ docker pull quay.nju.edu.cn/ascend/vllm-ascend:deepseek-v4.1-flash-openeulerSKIP
 
 ### 7.2 Triton 与 StableHLO：两条可移植路线
 
-Triton 上游支持 NVIDIA（计算能力 8.0 及以上）和 AMD（ROCm 6.2 及以上），同一内核分别编译成 PTX 和 AMDGCN[[47]](https://github.com/triton-lang/triton)。这是 vLLM、SGLang 能在两种 GPU 上共享后端的原因。但 Triton 内核不一定最快，常见做法是先用 Triton 跑通，再换厂商算子库。
+Triton 上游支持 NVIDIA（计算能力 8.0 及以上）和 AMD（ROCm 6.2 及以上），同一内核分别编译成 PTX 和 AMDGCN[[47]](https://github.com/triton-lang/triton)。这是 vLLM、SGLang 能在两种 GPU 上共享后端的原因。但 Triton 内核在性能上常落后于手写实现，常见做法是先用 Triton 跑通，再换厂商算子库。
 
 StableHLO 是框架和编译器之间的算子集，提供版本管理和前后向兼容[[48]](https://github.com/openxla/stablehlo)。JAX 和 TorchTPU 都降到 StableHLO 再交给 XLA。这条路线下，开发者用分片注解表达并行，优化交给编译器；代价是调优要看编译器输出。
 
 ### 7.3 PyTorch 的设备无关接口
 
-- <b>`torch.accelerator`</b>：覆盖 CUDA、XPU、MPS、MTIA 等后端的统一接口，`is_available()` 和 `device_count()` 在 PyTorch v2.9.0 中委托给具体后端，能否在 fork 前安全调用取决于 NVML 是否可用及后端是否已初始化，并非无条件安全[[49]](https://docs.pytorch.org/docs/stable/accelerator)。新代码应写 `torch.accelerator.current_accelerator()`，而不是硬编码 `"cuda"`。
+- **`torch.accelerator`**：覆盖 CUDA、XPU、MPS、MTIA 等后端的统一接口，`is_available()` 和 `device_count()` 在 PyTorch v2.9.0 中委托给具体后端，能否在 fork 前安全调用取决于 NVML 是否可用及后端是否已初始化，存在前置条件[[49]](https://docs.pytorch.org/docs/stable/accelerator)。新代码应写 `torch.accelerator.current_accelerator()`，而不是硬编码 `"cuda"`。
 - **PrivateUse1**：新加速器在 PyTorch 核心之外注册后端的分派键。TorchTPU 就用它实现，Google 称“就是 TPU 上的普通 PyTorch 张量”[[32]](https://developers.googleblog.com/torchtpu-running-pytorch-natively-on-tpus-at-google-scale/)。
 
 ### 7.4 TorchTPU 取代 PyTorch/XLA
@@ -300,15 +300,15 @@ StableHLO 是框架和编译器之间的算子集，提供版本管理和前后�
 
 > 🔑 **小结**：GPU 之间用 Triton，GPU 和 TPU 之间用 JAX 或 PyTorch 加 StableHLO。Trainium 和昇腾的自定义内核都要重写。迁移前先盘点有多少内核不在这两条路上。
 
-## 第 8 章 · 集合通信、量化格式与剖析工具
+## 第 8 章：集合通信、量化格式与剖析工具
 
 这三样最容易“以为没问题”：通信库 API 看似兼容，格式名字看似一样。但扩展效率、量化精度和排障速度都取决于细节。
 
 ### 8.1 集合通信库
 
-- <b>RCCL（AMD）</b>：与 NCCL 同名 API，源码级可替换；支持 xGMI 和 InfiniBand[[51]](https://rocm.docs.amd.com/projects/rccl/en/latest/)。多机方面 RCCL 加以太网弱于 NCCL 加 InfiniBand/SHARP[[1]](https://semianalysis.com/2024/12/22/mi300x-vs-h100-vs-h200-benchmark-part-1-training/)。
-- <b>HCCL（华为）</b>：Ring、Mesh、Halving-Doubling 算法，按拓扑自动选择；标签跟随 CANN 版本，不要在不匹配的 CANN 上用 master[[42]](https://gitcode.com/cann/hccl)。
-- <b>Neuron（AWS）</b>：`aws-neuronx-collectives`，rank 数受限，多机必须配 EFA[[52]](https://awsdocs-neuron.readthedocs-hosted.com/en/latest/tools/neuron-sys-tools/nccom-test.html)。
+- **RCCL（AMD）**：与 NCCL 同名 API，源码级可替换；支持 xGMI 和 InfiniBand[[51]](https://rocm.docs.amd.com/projects/rccl/en/latest/)。多机方面 RCCL 加以太网弱于 NCCL 加 InfiniBand/SHARP[[1]](https://semianalysis.com/2024/12/22/mi300x-vs-h100-vs-h200-benchmark-part-1-training/)。
+- **HCCL（华为）**：Ring、Mesh、Halving-Doubling 算法，按拓扑自动选择；标签跟随 CANN 版本，不要在不匹配的 CANN 上用 master[[42]](https://gitcode.com/cann/hccl)。
+- **Neuron（AWS）**：`aws-neuronx-collectives`，rank 数受限，多机必须配 EFA[[52]](https://awsdocs-neuron.readthedocs-hosted.com/en/latest/tools/neuron-sys-tools/nccom-test.html)。
 - **TPU ICI**：没有单独的库，XLA 生成集合通信并和计算重叠；Olmo 复现中 SparseCore 卸载集合通信让 MFU 从 41% 升到 44.5%[[34]](https://developers.googleblog.com/en/reproducing-olmo-3-7b-pre-training-in-maxtext-case-study-of-large-scale-training-on-tpus/)。
 
 📎 展开阅读：「大模型推理系统学习手册」第 3 章（NCCL 与集合通信时间估算）。
@@ -321,7 +321,7 @@ StableHLO 是框架和编译器之间的算子集，提供版本管理和前后�
 
 | 平台 | INT8 | FP8 | MXFP8 | MXFP4 |
 |---|---|---|---|---|
-| TPU v5p / Ironwood | — | 模拟 / 原生 | — | — |
+| TPU v5p / Ironwood | — | v5p 模拟，Ironwood 原生 | — | — |
 | Trainium2 | — | cFP8 | 否 | 否 |
 | Trainium3 | — | 是 | 是 | 是 |
 | MI355X | 是 | 是 | 是 | 是 |
@@ -341,9 +341,9 @@ FP8 训练的模型搬到 MI355X 或 Trainium3 可以直接用 FP8；搬到 910C
 - **TPU**：XProf，也是 TensorBoard 的 Profiler 插件[[56]](https://github.com/openxla/xprof)。
 - **昇腾**：msProf，导出时间线和 `op_summary`，按任务时长找热点[[57]](https://www.hiascend.com/document/detail/zh/canncommercial/80RC1/devaids/auxiliarydevtool/atlasprofiling_16_0001.html)。
 
-> 💡 **常见误区**：API 兼容只保证能编译，不保证多机扩展效率；格式名字相近不代表数值相同。两者都要在目标平台上单独验证。
+> 💡 **常见误区**：API 兼容只保证能编译，不保证多机扩展效率；格式名字相近，底层数值编码仍可能不同。两者都要在目标平台上单独验证。
 
-## 第 9 章 · 基准与实测
+## 第 9 章：基准与实测
 
 公开数据分三类：MLPerf（厂商提交、MLCommons 审核，半独立）、InferenceMAX（SemiAnalysis 维护的开源每日基准，独立）、迁移案例（厂商或客户自述）。先看数字属于哪一类。
 
@@ -351,9 +351,9 @@ FP8 训练的模型搬到 MI355X 或 Trainium3 可以直接用 FP8；搬到 910C
 
 公开对比主要来自 AMD，集中在 Llama 2 70B LoRA 微调：
 
-- <b>v5.0（2025-06）</b>：AMD 第一次提交，8 卡 MI325X 22.04 分钟、MI300X 29.25 分钟；AMD 称比 H200 平均 23.97 分钟快 8.1%[[58]](https://mlcommons.org/2025/06/mlperf-training-v5-0-results/)，这是 AMD 自己的比较方式。
-- <b>v5.1（2025-11）</b>：MI355X FP8 10.18 分钟，B200 和 B300 的 FP8 合作伙伴平均为 9.85 和 9.59 分钟[[59]](https://www.amd.com/en/blogs/2025/accelerating-ai-training.html)。
-- <b>v6.0（2026-06）</b>：NVIDIA 是唯一覆盖全部负载的平台；AMD 第一次提交多机结果（OCI 512 颗 MI300X），MI355X 在该项上比 v5.1 提升 19%[[41]](https://mlcommons.org/2026/06/mlperf-training-v6-0-results/)。
+- **v5.0（2025-06）**：AMD 第一次提交，8 卡 MI325X 22.04 分钟、MI300X 29.25 分钟；AMD 称比 H200 平均 23.97 分钟快 8.1%[[58]](https://mlcommons.org/2025/06/mlperf-training-v5-0-results/)，这是 AMD 自己的比较方式。
+- **v5.1（2025-11）**：MI355X FP8 10.18 分钟，B200 和 B300 的 FP8 合作伙伴平均为 9.85 和 9.59 分钟[[59]](https://www.amd.com/en/blogs/2025/accelerating-ai-training.html)。
+- **v6.0（2026-06）**：NVIDIA 是唯一覆盖全部负载的平台；AMD 第一次提交多机结果（OCI 512 颗 MI300X），MI355X 在该项上比 v5.1 提升 19%[[41]](https://mlcommons.org/2026/06/mlperf-training-v6-0-results/)。
 
 ![MLPerf Training · Llama 2 70B LoRA 用时](assets/36-non-nvidia/fig-06.jpg)
 
@@ -379,13 +379,13 @@ v6.0（2026-04）中 MI355X 的 Llama 2 70B 单节点 Offline 103,480 tok/s、Se
 
 ### 9.4 迁移案例
 
-- <b>Character.ai 迁到 MI325X（2026-01）</b>：Qwen3-235B FP8 推理，每台 8 卡服务器 QPS 约提高到 2 倍；最终 DP2/TP4/EP4 加 AITER 比通用基线高约 91%；过程中遇到加载时内存访问错误、TP/EP 与 AITER 不兼容等问题，与 AMD 联合修复[[46]](https://blog.character.ai/technical-deep-dive-how-digitalocean-and-amd-delivered-a-2x-production-inference-performance-increase-for-character-ai/)。注意基线是未优化配置。
+- **Character.ai 迁到 MI325X（2026-01）**：Qwen3-235B FP8 推理，每台 8 卡服务器 QPS 约提高到 2 倍；最终 DP2/TP4/EP4 加 AITER 比通用基线高约 91%；过程中遇到加载时内存访问错误、TP/EP 与 AITER 不兼容等问题，与 AMD 联合修复[[46]](https://blog.character.ai/technical-deep-dive-how-digitalocean-and-amd-delivered-a-2x-production-inference-performance-increase-for-character-ai/)。注意基线是未优化配置。
 - **Olmo 3 7B 上 TPU**：用 logit 对齐验证移植（KL 约 1.5e-3）；调 XLA 参数、卸载集合通信、改头维度后 Ironwood MFU 到 49.6%；过程中发现 2 个数据加载 bug，作者结论是“诚实的复现需要预留 bug 预算”[[34]](https://developers.googleblog.com/en/reproducing-olmo-3-7b-pre-training-in-maxtext-case-study-of-large-scale-training-on-tpus/)。
 - **SemiAnalysis 的 MI300X 训练**：5 个月、有 AMD 协助，单机才到 H100/H200 的约 75%[[1]](https://semianalysis.com/2024/12/22/mi300x-vs-h100-vs-h200-benchmark-part-1-training/)。
 
 > 🔑 **读数字的三条规则**：分清厂商自报、MLPerf 和独立基准；看延迟区间；看对比基线是否调优过。
 
-## 第 10 章 · 迁移成本、怎么选与上线清单
+## 第 10 章：迁移成本、选型方法与上线清单
 
 非 NVIDIA 芯片已经有竞争力，差距在软件成熟度、scale-up 规模和格式支持。是否划算取决于负载落在哪个区间、能投入多少人力、能拿到什么容量。
 
@@ -414,7 +414,7 @@ AMD 对 PyTorch 团队迁移成本最低，难点在多机和调优；TPU 难在
 
 | 成本项 | 怎么估 | 参考 |
 |---|---|---|
-| 硬件或租用 | 用承诺价，按实测利用率折算 | Ironwood 按需 12.00 美元/芯片小时，3 年承诺 5.40 美元（截至 2026-10 的官网价格）[[28]](https://cloud.google.com/tpu/pricing) |
+| 硬件或租用 | 用承诺价，按实测利用率折算 | Ironwood 按需 12.00 美元每芯片小时，3 年承诺 5.40 美元（截至 2026-10 的官网价格）[[28]](https://cloud.google.com/tpu/pricing) |
 | 网络 | 网卡、交换机、通信效率 | 16k 卡成本差距近 40% 来自网络[[1]](https://semianalysis.com/2024/12/22/mi300x-vs-h100-vs-h200-benchmark-part-1-training/) |
 | 移植与调优 | 内核重写、精度验证、默认与调优配置的差距 | ROCm 默认注意力后端慢 3–4 倍[[9]](https://vllm.ai/blog/2026-02-27-rocm-attention-backend) |
 | 软件换代 | 未来 12–24 个月的变化 | Neuron 约 18 个月三套服务栈[[2]](https://awsdocs-neuron.readthedocs-hosted.com/en/latest/about-neuron/whats-new.html) |

@@ -2,18 +2,18 @@
 
 > 🎯 **这篇文档解决什么问题**：2024 到 2026 年，AI 做数学和科学的新闻一条接一条：AlphaProof 登上 Nature，Gemini Deep Think 拿到 IMO 金牌，Seed-Prover 证出 88% 的 Putnam 形式化题，AlphaEvolve 改进了 56 年没人动过的矩阵乘法，Co-Scientist 的药物重定位假设通过了湿实验。同期也有翻车：“解决 10 个 Erdős 未解问题”最后只是检索到了已有文献。本篇用一把尺子量这些事：哪些进展可以信，为什么有的领域快、有的慢，工程团队能借走什么。
 >
-> **主线**：<b>验证器决定 AI 能在一个领域走多远。</b>一个候选答案出来以后，多快、多便宜、多可靠地知道它对不对，决定了模型能试错多少次。机器能当场判的地方，强化学习和搜索可以无限地试。只能靠人判的地方，速度受评阅人数限制。要靠实验判的地方，AI 只能把假设排好序。没人判的地方，流利的文字最容易骗过人。第 1 章画出这条光谱，第 2–6 章沿光谱从硬到软各讲一档，每档回答同一组问题：判分器是什么，模型怎么在上面学或搜，成果哪些可信。第 7 章把这套逻辑搬回业务。
+> **主线**：**验证器决定 AI 能在一个领域走多远**。一个候选答案出来以后，多快、多便宜、多可靠地知道它对不对，决定了模型能试错多少次。机器能当场判的地方，强化学习和搜索可以无限地试。只能靠人判的地方，速度受评阅人数限制。要靠实验判的地方，AI 只能把假设排好序。没人判的地方，流利的文字最容易骗过人。第 1 章画出这条光谱，第 2–6 章沿光谱从硬到软各讲一档，每档回答同一组问题：判分器是什么，模型怎么在上面学或搜，成果哪些可信。第 7 章把这套逻辑搬回业务。
 >
 > **使用方式**：只想知道“AI 做科研到了哪一步”，读导读和第 1、6 章。做 RL 训练或 Agent，重点读第 2、4、7 章。做评测和对外宣传审核，读第 6、8 章。文中数字核对于 2026 年 10 月。
 
-## 导读 · 先给结论
+## 导读：先给结论
 
-- <b>先问验证器在哪一档，再看成绩。</b>同一个模型在数学竞赛、算法设计、药物发现上进展差得很远，差别主要来自判分的速度和可靠性。能把问题往“机器可判”挪一档，往往比换一个更强的模型更有用。
-- <b>机器当场判：算力直接换成功率。</b>Lean 证明能被完全自动检查，奖励没有歧义。AlphaProof 在数百万道自动形式化的题上做强化学习[[1]](https://www.nature.com/articles/s41586-025-09833-y)，一年多后 Seed-Prover 1.5 在 PutnamBench 上证出 580/660 道[[4]](https://arxiv.org/abs/2512.17260)。
-- <b>人来判：成绩亮眼，却没法当训练奖励大规模跑。</b>Deep Think 在 IMO 2025 比赛时限内用自然语言拿到 35/42 分的金牌[[3]](https://deepmind.google/discover/blog/advanced-version-of-gemini-with-deep-think-officially-achieves-gold-medal-standard-at-the-international-mathematical-olympiad/)，可每一份证明都要专家逐题评阅。两条路线正在合流：自然语言负责发现，形式化负责确认[[13]](https://arxiv.org/abs/2511.02864)。
-- <b>跑程序判：搜索开始产出新知识。</b>AlphaEvolve 让模型写程序、评估器打分，找到 48 次标量乘法的 4×4 复数矩阵乘法，给 Borg 写的调度启发式回收了约 0.7% 的全球算力[[11]](https://deepmind.google/blog/alphaevolve-a-gemini-powered-coding-agent-for-designing-advanced-algorithms/)。用户要交的正是评估函数和种子程序[[12]](https://cloud.google.com/blog/products/ai-machine-learning/alphaevolve-on-google-cloud)。
-- <b>实验来判：AI 的角色是排序。</b>Co-Scientist 用模型锦标赛给假设排序，几条通过了湿实验[[14]](https://www.nature.com/articles/s41586-026-10644-y)。Kosmos 报告中 79.4% 的陈述被独立科学家判为准确[[16]](https://arxiv.org/abs/2511.02824)，剩下约五分之一要靠人筛。
-- <b>没人判：先问验证状态。</b>Erdős 社区事后把每条 AI 贡献按“Lean 证明、人工核验、文献检索、错误证明”分档记录[[18]](https://github.com/teorth/erdosproblems/wiki/AI-contributions-to-Erdős-problems)。业务里任何“AI 发现了什么”的汇报，都该附上这一栏。
+- **先问验证器在哪一档，再看成绩**。同一个模型在数学竞赛、算法设计、药物发现上进展差得很远，差别主要来自判分的速度和可靠性。能把问题往“机器可判”挪一档，往往比换一个更强的模型更有用。
+- **机器当场判：算力直接换成功率**。Lean 证明能被完全自动检查，奖励没有歧义。AlphaProof 在数百万道自动形式化的题上做强化学习[[1]](https://www.nature.com/articles/s41586-025-09833-y)，一年多后 Seed-Prover 1.5 在 PutnamBench 上证出 580/660 道[[4]](https://arxiv.org/abs/2512.17260)。
+- **人来判：成绩亮眼，却没法当训练奖励大规模跑**。Deep Think 在 IMO 2025 比赛时限内用自然语言拿到 35/42 分的金牌[[3]](https://deepmind.google/discover/blog/advanced-version-of-gemini-with-deep-think-officially-achieves-gold-medal-standard-at-the-international-mathematical-olympiad/)，可每一份证明都要专家逐题评阅。两条路线正在合流：自然语言负责发现，形式化负责确认[[13]](https://arxiv.org/abs/2511.02864)。
+- **跑程序判：搜索开始产出新知识**。AlphaEvolve 让模型写程序、评估器打分，找到 48 次标量乘法的 4×4 复数矩阵乘法，给 Borg 写的调度启发式回收了约 0.7% 的全球算力[[11]](https://deepmind.google/blog/alphaevolve-a-gemini-powered-coding-agent-for-designing-advanced-algorithms/)。用户要交的正是评估函数和种子程序[[12]](https://cloud.google.com/blog/products/ai-machine-learning/alphaevolve-on-google-cloud)。
+- **实验来判：AI 的角色是排序**。Co-Scientist 用模型锦标赛给假设排序，几条通过了湿实验[[14]](https://www.nature.com/articles/s41586-026-10644-y)。Kosmos 报告中 79.4% 的陈述被独立科学家判为准确[[16]](https://arxiv.org/abs/2511.02824)，剩下约五分之一要靠人筛。
+- **没人判：先问验证状态**。Erdős 社区事后把每条 AI 贡献按“Lean 证明、人工核验、文献检索、错误证明”分档记录[[18]](https://github.com/teorth/erdosproblems/wiki/AI-contributions-to-Erdős-problems)。业务里任何“AI 发现了什么”的汇报，都该附上这一栏。
 
 ![验证器光谱：判分越快越便宜，AI 走得越远](assets/64-ai-for-science/fig-01.jpg)
 
@@ -21,7 +21,7 @@
 
 ---
 
-## 第 1 章 · 验证器光谱
+## 第 1 章：验证器光谱
 
 强化学习和搜索的共同前提，是能对大量候选逐一打分。一次打分要秒级还是数周，要零误判还是靠专家争论，直接决定了模型一共能试多少次、能不能把结果当奖励回灌训练。Jason Wei 把这件事概括为验证不对称：很多任务验证比求解容易得多，训练 AI 解决一个任务的难易，和它能否被验证成正比[[20]](https://www.jasonwei.net/blog/asymmetry-of-verification-and-verifiers-law)。本篇把验证方式从硬到软排成五档，每一档 AI 扮演的角色都不同。
 
@@ -39,7 +39,7 @@
 
 ---
 
-## 第 2 章 · 机器当场判：形式化证明
+## 第 2 章 机器当场判：形式化证明
 
 光谱最硬的一端是形式证明检查。这里的规律最干净：判分零歧义时，算力几乎可以直接换成成功率，剩下的工程问题是怎样让每一份算力花得更值。
 
@@ -47,7 +47,7 @@
 
 Lean 是交互式定理证明器，证明写成代码，编译器逐步检查每一步推理是否合法。对强化学习来说，动作是一次策略（tactic）调用，状态是当前待证目标，奖励是证明能否通过检查。检查完全自动，不会被一段说得头头是道的错误论证骗过[[1]](https://www.nature.com/articles/s41586-025-09833-y)。这是 [LLM-22｜地基｜后训练实战：SFT、LoRA 与 RLVR](./22-post-training.md) 讲的可验证奖励最严格的形式。
 
-代价在形式化本身。数学文献绝大多数是自然语言，要变成 Lean 定理陈述得先翻译。AlphaProof 训练了一个形式化模型，把大量自然语言题自动翻成 Lean，得到数百万道训练题[[1]](https://www.nature.com/articles/s41586-025-09833-y)。翻译不一定忠实，可只要 Lean 接受，就是一道合法的练习题，证出来照样有价值。判分器严格，题库就可以放宽。
+代价在形式化本身。数学文献绝大多数是自然语言，要变成 Lean 定理陈述得先翻译。AlphaProof 训练了一个形式化模型，把大量自然语言题自动翻成 Lean，得到数百万道训练题[[1]](https://www.nature.com/articles/s41586-025-09833-y)。翻译未必忠实，可只要 Lean 接受，就是一道合法的练习题，证出来照样有价值。判分器严格，题库就可以放宽。
 
 ![Lean 把数学变成 RL 环境，PutnamBench 两年接近九成](assets/64-ai-for-science/fig-02.jpg)
 
@@ -71,7 +71,7 @@ PutnamBench 的进展速度本身是主线的佐证。它收录 640 道 Putnam �
 
 ---
 
-## 第 3 章 · 人来判：自然语言证明
+## 第 3 章 人来判：自然语言证明
 
 往软一档，判分交给人。成绩可以同样亮眼，可判分成本让它没法像 Lean 那样当训练奖励大规模跑，走向研究时瓶颈会落在评阅上。
 
@@ -85,13 +85,13 @@ PutnamBench 的进展速度本身是主线的佐证。它收录 640 道 Putnam �
 
 ### 3.2 合流：让模型用自然语言想，用 Lean 写
 
-两条路线的长短正好互补。Tao 等人的大规模探索就是这样分工的：AlphaEvolve 搜出小规模情形的好构造，Deep Think 从例子推出一般规律，AlphaProof 把结论形式化，交给 Lean 确认[[13]](https://arxiv.org/abs/2511.02864)。自然语言负责发现，形式化负责确认，检查器兜底。对研究级问题，这可能是现阶段最可行的组合，也是第 7 章“分层判分”的雏形。
+两条路线的长短正好互补。Tao 等人的大规模探索就是这样分工的：AlphaEvolve 搜出小规模情形的好构造，Deep Think 从例子推出一般规律，AlphaProof 把结论形式化，交给 Lean 确认[[13]](https://arxiv.org/abs/2511.02864)。自然语言负责发现，形式化负责确认，检查器把最后一道关。对研究级问题，这可能是现阶段最可行的组合，也是第 7 章“分层判分”的雏形。
 
-> 🔑 **本章要点**：人来判的档位，成绩说明能力，不说明可扩展性。把人判的环节尽量换成机器判，或者至少让机器判兜底，是这一档往前走的方向。
+> 🔑 **本章要点**：人来判的档位，成绩说明能力，不说明可扩展性。把人判的环节尽量换成机器判，或者至少由机器判守住最后一道关，是这一档往前走的方向。
 
 ---
 
-## 第 4 章 · 跑程序判：演化搜索
+## 第 4 章 跑程序判：演化搜索
 
 还有一类问题既不是定理也不靠人判：答案的好坏能用一段程序算出来。这一档出现了 AI 产出新知识的第一批硬证据，原因是可执行评估器同时解决了两个问题，挡住幻觉，又给搜索提供了方向。
 
@@ -120,7 +120,7 @@ Tao 等四位数学家用它系统探索了分析、组合、几何、数论中�
 
 ---
 
-## 第 5 章 · 实验来判：AI 科学家
+## 第 5 章 实验来判：AI 科学家
 
 生物医学的多数问题没有程序能判对错，最终裁判是实验。实验以周计、以万元计，模型不可能在实验上大量试错。这一档的系统因此换了目标：从文献和数据里生成假设、把假设排好序，让科学家把有限的实验预算花在最有希望的几条上。
 
@@ -144,7 +144,7 @@ AlphaFold 代表另一种思路：拿几十年积累的实验结构数据当监�
 
 ---
 
-## 第 6 章 · 没人判：验证状态
+## 第 6 章 没人判：验证状态
 
 光谱最软的一端没有验证器。这里最大的风险和模型能力关系不大：结论的验证状态没说清，读者就会把“找到”读成“证明”。
 
@@ -162,7 +162,7 @@ Erdős 社区随后建了一份记录，把每条 AI 贡献按验证状态分档
 
 ---
 
-## 第 7 章 · 工程团队怎么借
+## 第 7 章：工程团队的借鉴路径
 
 多数团队不做数学研究，但前六章的逻辑可以原样迁移：业务里的 Agent、代码生成、配置优化，很多问题都能造出自动判分器，一旦造出来，第 2 章和第 4 章的方法就能直接用。能不能用 RL 或搜索，先看判分器，再看模型。
 
@@ -177,25 +177,25 @@ Erdős 社区随后建了一份记录，把每条 AI 贡献按验证状态分档
 
 ![业务里先造判分器，再谈 RL 和搜索](assets/64-ai-for-science/fig-07.jpg)
 
-落地按四步走：
+实施按四步走：
 
-1. <b>先造判分器，再选方法。</b>能写成程序的写成程序。只能靠模型评委的，先用人工标注校准评委，方法见 [LLM-11｜工程｜LLM 应用评测与可观测：自建评测体系](./11-eval-observability.md)。
-2. <b>判分器分层。</b>AlphaEvolve 用 Flash 铺广度、Pro 挖深度[[10]](https://arxiv.org/abs/2506.13131)，判分也照此分层：编译和单测秒级筛掉大部分，昂贵的回放和测速只给头部候选。
-3. <b>防判分器被钻空子。</b>Tao 等人记录到的漏洞利用[[13]](https://arxiv.org/abs/2511.02864)在业务里同样会出现：只优化测试覆盖的路径，只在测试数据上快。留一份模型看不到的保留集，定期换新。
-4. <b>产物要可读、可回滚。</b>AlphaEvolve 的调度启发式是人能读懂的代码，所以能上生产[[11]](https://deepmind.google/blog/alphaevolve-a-gemini-powered-coding-agent-for-designing-advanced-algorithms/)。搜索出来的策略、规则、提示词都要能被人审查。合成数据和数据飞轮见 [LLM-40｜地基｜合成数据与数据飞轮：生成、过滤与评测集构造](./40-synthetic-data.md)。
+1. **先造判分器，再选方法**。能写成程序的写成程序。只能靠模型评委的，先用人工标注校准评委，方法见 [LLM-11｜工程｜LLM 应用评测与可观测：自建评测体系](./11-eval-observability.md)。
+2. **判分器分层**。AlphaEvolve 用 Flash 铺广度、Pro 挖深度[[10]](https://arxiv.org/abs/2506.13131)，判分也照此分层：编译和单测秒级筛掉大部分，昂贵的回放和测速只给头部候选。
+3. **防判分器被钻空子**。Tao 等人记录到的漏洞利用[[13]](https://arxiv.org/abs/2511.02864)在业务里同样会出现：只优化测试覆盖的路径，只在测试数据上快。留一份模型看不到的保留集，定期换新。
+4. **产物要可读、可回滚**。AlphaEvolve 的调度启发式是人能读懂的代码，所以能上生产[[11]](https://deepmind.google/blog/alphaevolve-a-gemini-powered-coding-agent-for-designing-advanced-algorithms/)。搜索出来的策略、规则、提示词都要能被人审查。合成数据和数据飞轮见 [LLM-40｜地基｜合成数据与数据飞轮：生成、过滤与评测集构造](./40-synthetic-data.md)。
 
 > 🔑 **本章要点**：业务里提升 Agent 的第一件事是造判分器。判分器决定上限，分层决定成本，保留集决定它会不会被钻空子。
 
 ---
 
-## 第 8 章 · 边界
+## 第 8 章：边界
 
-- <b>比赛成绩和研究能力是两回事。</b>IMO 题有已知解，评阅几小时完成。第 3 章的金牌不能外推成“能做研究”。
-- <b>算力口径差别很大。</b>AlphaProof 单题可算三天[[2]](https://deepmind.google/blog/ai-solves-imo-problems-at-silver-medal-level/)，Deep Think 在比赛时限内[[3]](https://deepmind.google/discover/blog/advanced-version-of-gemini-with-deep-think-officially-achieves-gold-medal-standard-at-the-international-mathematical-olympiad/)，Seed-Prover 的数字附带每题尝试次数[[4]](https://arxiv.org/abs/2512.17260)。比较不同系统要看同等预算，不能只看题数。
-- <b>厂商口径。</b>AlphaEvolve 的 0.7% 算力回收、23% kernel 提速来自官方博客[[11]](https://deepmind.google/blog/alphaevolve-a-gemini-powered-coding-agent-for-designing-advanced-algorithms/)，测量方法没有完全公开。
-- <b>湿实验验证的样本很少。</b>Co-Scientist 和 Kosmos 报告的发现是少数精选案例[[14]](https://www.nature.com/articles/s41586-026-10644-y)[[16]](https://arxiv.org/abs/2511.02824)，整体命中率还缺乏大规模统计。
-- <b>形式化的覆盖面有限。</b>Lean 数学库覆盖不到的领域暂时用不上形式化路线，物理、化学、生物的多数问题无法写成 Lean 定理。
-- <b>进展很快。</b>本文数字是 2026 年 10 月的快照，PutnamBench 等榜单持续更新[[8]](https://arxiv.org/abs/2407.11214)。
+- **比赛成绩和研究能力是两回事**。IMO 题有已知解，评阅几小时完成。第 3 章的金牌不能外推成“能做研究”。
+- **算力口径差别很大**。AlphaProof 单题可算三天[[2]](https://deepmind.google/blog/ai-solves-imo-problems-at-silver-medal-level/)，Deep Think 在比赛时限内[[3]](https://deepmind.google/discover/blog/advanced-version-of-gemini-with-deep-think-officially-achieves-gold-medal-standard-at-the-international-mathematical-olympiad/)，Seed-Prover 的数字附带每题尝试次数[[4]](https://arxiv.org/abs/2512.17260)。比较不同系统要看同等预算，不能只看题数。
+- **厂商口径**。AlphaEvolve 的 0.7% 算力回收、23% kernel 提速来自官方博客[[11]](https://deepmind.google/blog/alphaevolve-a-gemini-powered-coding-agent-for-designing-advanced-algorithms/)，测量方法没有完全公开。
+- **湿实验验证的样本很少**。Co-Scientist 和 Kosmos 报告的发现是少数精选案例[[14]](https://www.nature.com/articles/s41586-026-10644-y)[[16]](https://arxiv.org/abs/2511.02824)，整体命中率还缺乏大规模统计。
+- **形式化的覆盖面有限**。Lean 数学库覆盖不到的领域暂时用不上形式化路线，物理、化学、生物的多数问题无法写成 Lean 定理。
+- **进展很快**。本文数字是 2026 年 10 月的快照，PutnamBench 等榜单持续更新[[8]](https://arxiv.org/abs/2407.11214)。
 
 ## 参考文献
 

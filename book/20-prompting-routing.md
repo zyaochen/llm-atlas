@@ -4,9 +4,9 @@
 >
 > 使用方式：先读第 1 章算清每个成功任务的成本，再按第 4、6、7 章依次调思考档位、结构化输出和提示缓存；换模型或换代前读第 8、10 章，上线前用第 11 章的清单核对。读之前调用过至少一家的 API 即可。文中价格、参数和接口行为核对于 2026 年 10 月 11 日。
 
-## 导读 · 先给结论
+## 导读：先给结论
 
-- <b>优化目标是“每个成功任务的成本”</b>，不是每百万 token 的单价。推理模型的大部分 token 花在思考上，单价便宜的模型可能因为想得更久反而更贵。
+- **优化目标是“每个成功任务的成本”**，不是每百万 token 的单价。推理模型的大部分 token 花在思考上，单价便宜的模型可能因为想得更久反而更贵。
 - **思考档位是第一个要调的旋钮**。Anthropic 实测 Opus 5.5 用 medium 档就能达到或超过 Opus 5 的 high 档，部分编码任务 low 档也接近，成本低得多。三家都提醒：档位名称不跨版本可比，换模型后要重新扫一遍。
 - **不少老技巧已经过时**：对推理模型说“一步一步想”平均只多 3 个百分点、耗时多 20%–80%；给 DeepSeek-R1 加示例反而变差；专家人设、给小费、威胁都没有稳定效果；Claude 4.6 之后预填回答直接返回 400。
 - **结构化输出交给接口约束，不要靠提示词求**。三家都支持按 JSON Schema 约束解码，OpenAI 测得开启后遵守率 100%，此前的模型不到 40%。
@@ -32,7 +32,7 @@
 
 📎 与系列其他文档的分工：检索增强见「RAG 与知识工程」；评测体系见「LLM 应用评测与可观测」；Agent 的上下文工程见「Agent 工程实战」；模型网关和限流见「LLM 服务稳定性工程」；自建推理的成本见「自建推理成本与 GPU 选型」。本文只讲调用侧的旋钮，上述内容只在边界处引用。
 
-## 第 1 章 · 优化目标：每个成功任务的成本
+## 第 1 章 优化目标：每个成功任务的成本
 
 📎 延伸阅读：单价不变、分词器变了，账单也会变，见 [LLM-13｜系统｜自建推理成本与 GPU 选型：算账手册](./13-inference-cost-gpu.md) 第 9 章。评测只数答对率会奖励敢猜的模型，见 [LLM-11｜工程｜LLM 应用评测与可观测：自建评测体系](./11-eval-observability.md) 第 10 章。
 
@@ -52,7 +52,7 @@ C=p_{in}\cdot N_{in}+p_{cache}\cdot N_{cached}+p_{out}\cdot(N_{think}+N_{answer}
 
 ### 1.2 2026 年 10 月的主要价位
 
-| 模型 | 输入 / 输出（美元每百万 token） | 读缓存 | 官方定位 |
+| 模型 | 输入与输出单价（美元每百万 token） | 读缓存 | 官方定位 |
 |---|---|---|---|
 | GPT-6 Astra | 10 / 50 | 1.00 | 最难的推理任务[[1]](https://openai.com/index/practical-guide-building-gpt-6/) |
 | GPT-6.1 Sol | 2 / 10 | 0.10 | 复杂编码、研究、电脑操作；“接近 Astra，价格五分之一” |
@@ -76,7 +76,7 @@ C=p_{in}\cdot N_{in}+p_{cache}\cdot N_{cached}+p_{out}\cdot(N_{think}+N_{answer}
 4. **缓存**：不改变结果，只改变价格（第 7 章）。
 5. **模型与服务层级**：换档位、换家、走批处理（第 8 章）。
 
-## 第 2 章 · 2026 年的提示词基本功
+## 第 2 章：2026 年的提示词基本功
 
 把 OpenAI、Anthropic、Google 三家当前的官方提示词指南放在一起读，共识比分歧多。这一章只列共识，以及少数几处需要按厂商区分的地方。
 
@@ -94,7 +94,7 @@ OpenAI 的 GPT-6 指南把一次任务拆成四个要素：要什么结果、给
 
 ### 2.3 长资料放前面，问题放最后
 
-- Anthropic：输入超过约 2 万 token 时，把长文档放在提示词顶部、问题放在末尾，内部测试中回答质量最多提升 30%，多文档的复杂输入提升最明显[[6]](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices)。
+- Anthropic：输入超过约 20k token 时，把长文档放在提示词顶部、问题放在末尾，内部测试中回答质量最多提升 30%，多文档的复杂输入提升最明显[[6]](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices)。
 - Google：Gemini 3 建议把否定性、格式性和数量性的约束放在提示词末尾；资料很长时，问题放在资料之后，并用“根据以上全部文档……”这样的句子衔接[[10]](https://web.archive.org/web/20260705064821/https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/start/gemini-3-prompting-guide)。
 - 这与“中间遗忘”的研究一致：相关信息在开头或结尾时效果最好，放在中间时明显下降，长上下文模型也是如此[[11]](https://arxiv.org/abs/2307.03172)。
 
@@ -114,7 +114,7 @@ OpenAI 的 GPT-6 指南把一次任务拆成四个要素：要什么结果、给
 
 Anthropic 认为在系统提示词里用一句话设定角色是有用的[[6]](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices)，但第 3 章的研究显示，“你是一位资深专家”这类人设并不能提高事实准确率。两者不矛盾：角色说明的作用是交代**场景和语气**（例如“你在为运维值班同学写故障摘要”），并不会让模型变得更聪明。
 
-## 第 3 章 · 过时的技巧
+## 第 3 章：过时的技巧
 
 很多提示词技巧诞生于 2022–2023 年的非推理模型。2025 年之后，一批研究重新测量了这些技巧在新模型上的效果，结论大多是“作用变小、不稳定，或者已经被接口禁止”。
 
@@ -153,7 +153,7 @@ Anthropic 认为在系统提示词里用一句话设定角色是有用的[[6]](h
 
 > 🔑 **迁移旧提示词时的删减清单**：“一步一步想”；“你是世界顶级专家”；“答对给你 200 美元”；全大写的 MUST、CRITICAL；示范推理过程的示例；助手预填；温度 0。删之前先跑一遍评测记下基线，删完再跑一遍。OpenAI 的建议是一次只改一小处，不要整体重写一套能用的提示词[[5]](https://developers.openai.com/api/docs/guides/upgrading-to-gpt-5p6-sol.md)。
 
-## 第 4 章 · 思考档位：参数地图与选档方法
+## 第 4 章 思考档位：参数地图与选档方法
 
 📎 延伸阅读：各家思考档位的准确率曲线、思考反而有害的情形与每题成本账，见 [LLM-37｜地基｜推理模型与测试时计算：长思维链何时值得](./37-reasoning-models.md)。
 
@@ -181,7 +181,7 @@ Anthropic 认为在系统提示词里用一句话设定角色是有用的[[6]](h
 
 反过来，最高档的边际收益通常很小。Anthropic 对 Opus 4.7 的说明是：max 档成本显著增加、质量提升相对有限，在结构化输出这类不太依赖智力的任务上还可能“想过头”[[22]](https://platform.claude.com/docs/en/build-with-claude/effort)。OpenAI 对 xhigh 的说法是“只在评测显示明显收益时使用”，对 max 是“只留给最难、质量优先的任务，不要全局开启”[[21]](https://developers.openai.com/api/docs/guides/reasoning)[[5]](https://developers.openai.com/api/docs/guides/upgrading-to-gpt-5p6-sol.md)。
 
-### 4.3 怎么选档：同档加低一档
+### 4.3 选档方法：同档加低一档
 
 1. **保留现在的档位作为基线**，在自己的评测集上跑一遍，记下成功率、平均 token、时延。
 2. **测同档和低一档**。这是 OpenAI 升级指南的原话[[5]](https://developers.openai.com/api/docs/guides/upgrading-to-gpt-5p6-sol.md)。多数时候低一档的成功率掉得很少，成本下降明显。
@@ -201,11 +201,11 @@ Anthropic 认为在系统提示词里用一句话设定角色是有用的[[6]](h
 
 同一个 Agent 会话里，不同步骤需要的思考深度不同。两家都提供了中途换档且不破坏缓存的办法：OpenAI 在输入里插入 `configuration_update` 项[[21]](https://developers.openai.com/api/docs/guides/reasoning)；Anthropic 用按消息设置的 effort（需要 beta 请求头），而改顶层 effort 会让缓存失效[[22]](https://platform.claude.com/docs/en/build-with-claude/effort)。
 
-## 第 5 章 · 想多了也会错
+## 第 5 章：想多了也会错
 
 “多想一会儿”通常有用，这是推理模型成立的前提。但研究也发现了不少想得越多越差的情况。了解这些情况，才能判断什么时候该降档。
 
-### 5.1 测试时计算为什么有用
+### 5.1 测试时计算有效的条件
 
 - Google DeepMind 和伯克利 2024 年的研究：按题目难度分配推理计算，效率比简单的多次采样取最好提高 4 倍以上；在总计算量相同的条件下，小模型多想一会儿可以胜过大 14 倍的模型，前提是小模型在这类题上本来就有一定成功率[[26]](https://arxiv.org/abs/2408.03314)。
 - 效果强烈依赖题目难度：简单题多想没有收益，太难的题多想也做不出来[[26]](https://arxiv.org/abs/2408.03314)。
@@ -226,11 +226,11 @@ Anthropic 认为在系统提示词里用一句话设定角色是有用的[[6]](h
 
 📎 延伸阅读：用蒸馏让模型少想几步、更早收口，端到端耗时和代价见 [LLM-22｜地基｜后训练实战：SFT、LoRA 与 RLVR](./22-post-training.md) 第 8.7 节。
 
-## 第 6 章 · 结构化输出与函数调用
+## 第 6 章：结构化输出与函数调用
 
 程序要读模型的输出，就需要可靠的格式。2024 年之前常见的做法是在提示词里写“请只输出 JSON”，然后写一堆容错解析和重试。现在三家都提供了按 Schema 约束解码的接口，这些代码大多可以删掉了。
 
-### 6.1 约束解码是怎么保证格式的
+### 6.1 约束解码保证格式的原理
 
 模型每生成一个 token，解码器都检查这个 token 接上去之后是否还可能构成符合 Schema 的输出，不可能的 token 直接屏蔽。Anthropic 文档把它叫作“语法约束采样”[[31]](https://platform.claude.com/docs/en/build-with-claude/structured-outputs)。OpenAI 2024 年 8 月推出结构化输出时公布：在复杂 JSON Schema 评测上，开启后 `gpt-4o-2024-08-06` 得分 100%；只靠训练、不加约束是 93%；更早的 `gpt-4-0613` 不到 40%[[32]](https://openai.com/index/introducing-structured-outputs-in-the-api/)。
 
@@ -272,7 +272,7 @@ Anthropic 认为在系统提示词里用一句话设定角色是有用的[[6]](h
 - vLLM 内置结构化输出，后端可选 XGrammar 或 llguidance，默认自动选择；请求里用 `structured_outputs` 字段，支持 json、regex、choice、grammar 等。旧的 `guided_*` 字段在 v0.12.0 已经移除，升级时要改[[38]](https://docs.vllm.ai/en/latest/features/structured_outputs/)。
 - Outlines 把正则约束预先编译成有限状态机并建立 token 索引，每步查表即可；上下文无关文法（CFG）约束则需要下推自动机或增量解析器配合 token 掩码，终结符的词法识别仍可复用 FSM[[39]](https://arxiv.org/abs/2307.09702)；XGrammar 把词表分成可以预先检查和需要运行时检查的两类，比此前方案快最多 100 倍，接入推理引擎后端到端开销接近零[[40]](https://arxiv.org/abs/2411.15100)。
 
-## 第 7 章 · 提示缓存
+## 第 7 章：提示缓存
 
 提示缓存不改变模型的输出，只改变价格和首字时延：前缀和之前某次请求完全相同的部分，服务端直接复用已经算好的结果。它是调用侧最“无风险”的降本手段，但能不能命中，几乎完全取决于提示词的排列方式。
 
@@ -319,7 +319,7 @@ Anthropic 认为在系统提示词里用一句话设定角色是有用的[[6]](h
 
 看命中率要先拆开再看。同一个产品里常常混着几条上游路由，各家的缓存规则不同：有的命中率稳定在高位，只在两次请求间隔超过缓存有效期后衰减；有的只缓存最近一段；有的接口根本不回报缓存用量。几条路由合成一个平均数，数字会忽高忽低，却说明不了其中任何一条。看板上的命中率最好按模型和路由分列，再配一个前缀漂移探测，只记录前缀从哪一轮开始变了，不拦截请求。
 
-## 第 8 章 · 选模型、路由与服务层级
+## 第 8 章：选模型、路由与服务层级
 
 📎 延伸阅读：基准与排行榜怎么读、自报分数怎么打折，见 [LLM-35｜工程｜读懂模型基准与排行榜：污染、自报分与误差](./35-benchmarks.md)。
 
@@ -360,9 +360,9 @@ Anthropic 认为在系统提示词里用一句话设定角色是有用的[[6]](h
 
 ![哪些手段能省多少](assets/20-prompting-routing/fig-08.jpg)
 
-评测、数据回填、离线标注、日报生成这类不着急的任务，应该一律走批处理或 Flex。Opus 5.5 在批处理接口上还可以开启最多 30 万 token 的输出（需要 beta 请求头）[[51]](https://platform.claude.com/docs/en/build-with-claude/batch-processing)，适合离线生成长文档。
+评测、数据回填、离线标注、日报生成这类不着急的任务，应该一律走批处理或 Flex。Opus 5.5 在批处理接口上还可以开启最多 300k token 的输出（需要 beta 请求头）[[51]](https://platform.claude.com/docs/en/build-with-claude/batch-processing)，适合离线生成长文档。
 
-## 第 9 章 · 提示词即代码
+## 第 9 章：提示词即代码
 
 线上提示词出问题的方式和代码一样：有人改了一句话，某类请求的成功率掉了，却没人知道是哪次改动造成的。所以提示词要按代码的方式管理。
 
@@ -403,7 +403,7 @@ OpenAI 在 2026 年 6 月 3 日开始淡化可复用的提示词对象，`v1/pro
 2. 永远不要把外部内容拼接进系统提示词或开发者消息；
 3. 真正的防线在系统设计上：CaMeL 把控制流和数据流分开，在 AgentDojo 上 77% 的任务做到可证明安全（不设防时完成率 84%）[[61]](https://arxiv.org/abs/2503.18813)。权限、隔离和红队测试见「LLM 安全与治理」。
 
-## 第 10 章 · 换代迁移清单
+## 第 10 章：换代迁移清单
 
 2026 年三家都在一个季度内换了代，而且每次换代都带着破坏性变更。三家的迁移指南有一个共同结论：**档位名称不跨版本可比，换模型后要在自己的评测集上重新扫档位**。
 
@@ -423,10 +423,10 @@ OpenAI 升级 GPT-5.6 的指南给出了一个通用流程[[5]](https://develope
 
 | 路线 | 要改的地方 |
 |---|---|
-| Claude Opus 5 → 5.5 | 思考不能关闭；强制工具调用会报错，改用 auto 加严格工具；思考块与模型和会话绑定；不再接受 `computer_20251124` 工具版本；默认档位从 high 改为 medium，要重新扫档[[19]](https://platform.claude.com/docs/en/models/opus-5-5/migration-guide)；非默认采样参数会被拒绝；Bedrock 上 Opus 5.5 暂不支持结构化输出 |
-| Claude Sonnet 5 → 5.5 | 档位重新标定，同一档位名的思考量不同，要重新扫档[[22]](https://platform.claude.com/docs/en/build-with-claude/effort) |
-| GPT-5.x → GPT-6 | Astra 和 6.1 Sol 不支持 none 档，改用 low；档位不是 none 时去掉 temperature、top_p、top_logprobs；`prompt_cache_retention` 改为 `prompt_cache_options.ttl: "30m"`；Chat Completions 接口不支持 Astra 和 6.1 Sol 的函数调用，要用 Responses API[[9]](https://developers.openai.com/api/docs/guides/latest-model)[[21]](https://developers.openai.com/api/docs/guides/reasoning) |
-| Gemini 2.5 → 3.x | `thinking_budget` 改为 `thinking_level`；温度保持 1.0；去掉预填的模型轮次和 `candidate_count`[[3]](https://ai.google.dev/gemini-api/docs/thinking)[[12]](https://ai.google.dev/gemini-api/docs/prompting-strategies) |
+| Claude Opus 5 升至 5.5 | 思考不能关闭；强制工具调用会报错，改用 auto 加严格工具；思考块与模型和会话绑定；不再接受 `computer_20251124` 工具版本；默认档位从 high 改为 medium，要重新扫档[[19]](https://platform.claude.com/docs/en/models/opus-5-5/migration-guide)；非默认采样参数会被拒绝；Bedrock 上 Opus 5.5 暂不支持结构化输出 |
+| Claude Sonnet 5 升至 5.5 | 档位重新标定，同一档位名的思考量不同，要重新扫档[[22]](https://platform.claude.com/docs/en/build-with-claude/effort) |
+| GPT-5.x 升至 GPT-6 | Astra 和 6.1 Sol 不支持 none 档，改用 low；档位不是 none 时去掉 temperature、top_p、top_logprobs；`prompt_cache_retention` 改为 `prompt_cache_options.ttl: "30m"`；Chat Completions 接口不支持 Astra 和 6.1 Sol 的函数调用，要用 Responses API[[9]](https://developers.openai.com/api/docs/guides/latest-model)[[21]](https://developers.openai.com/api/docs/guides/reasoning) |
+| Gemini 2.5 升至 3.x | `thinking_budget` 改为 `thinking_level`；温度保持 1.0；去掉预填的模型轮次和 `candidate_count`[[3]](https://ai.google.dev/gemini-api/docs/thinking)[[12]](https://ai.google.dev/gemini-api/docs/prompting-strategies) |
 
 ### 10.3 新模型的“性格”也会变
 
@@ -438,7 +438,7 @@ OpenAI 升级 GPT-5.6 的指南给出了一个通用流程[[5]](https://develope
 
 这类变化只能靠评测发现。建议为每个线上提示词保留一份“升级回归集”，覆盖长度、语气、拒答、格式这些容易漂移的维度。
 
-## 第 11 章 · 上线清单与反模式
+## 第 11 章：上线清单与反模式
 
 ### 11.1 上线前检查
 
@@ -472,7 +472,7 @@ OpenAI 升级 GPT-5.6 的指南给出了一个通用流程[[5]](https://develope
 - 「LLM 安全与治理」：提示词注入的系统级防御。
 - 「自建推理成本与 GPU 选型」：自托管时的成本账。
 
-## 附录 · 调用侧的机制：采样、流式、函数调用、系统提示与幻觉
+## 附录 调用侧的机制：采样、流式、函数调用、系统提示与幻觉
 
 正文讲的是“怎么用”，这个附录讲几个常被问到的“为什么”。
 
@@ -484,7 +484,7 @@ OpenAI 升级 GPT-5.6 的指南给出了一个通用流程[[5]](https://develope
 
 这些参数在 2026 年的旗舰模型上大多已经不允许或不建议修改，各家规则见正文 3.4 节；理解机制的意义在于：开放权重模型仍要按官方推荐值设置，输出要稳定则靠任务描述和 Schema，调低温度帮不上忙。
 
-### A.2 温度设成 0，为什么结果还会变
+### A.2 温度为 0 时结果仍会波动的原因
 
 常见解释是“GPU 并行计算、浮点加法顺序不固定”。Thinking Machines 的分析指出，单次前向其实每次跑都一样，真正的原因是**服务端的批大小随负载变化**，而矩阵乘、归一化、注意力这些算子的结果会随批大小有细微差别（缺少“批不变性”）。他们用 Qwen3-235B-A22B 在温度 0 下对同一个提示生成 1000 次：得到 80 种不同结果，最常见的一种出现 78 次；前 102 个 token 全部一致，第 103 个 token 开始分叉，992 次写“Queens, New York”、8 次写“New York City”。换成批不变的算子后，1000 次完全一致，代价是变慢：Qwen3-8B 上同样的任务从 26 秒变成 55 秒，优化注意力算子后 42 秒[[63]](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/)。vLLM 提供了对应的模式（环境变量 `VLLM_BATCH_INVARIANT=1`），标为测试功能，有性能代价[[64]](https://docs.vllm.ai/en/latest/features/batch_invariance/)。
 
@@ -494,8 +494,8 @@ OpenAI 升级 GPT-5.6 的指南给出了一个通用流程[[5]](https://develope
 
 ### A.3 流式输出：SSE、用量统计和中途取消
 
-- **传输方式**：OpenAI 和 Anthropic 都用 SSE（服务器推送事件）逐块返回。Anthropic 的事件顺序是 `message_start` → 每个内容块的 start / delta / stop → `message_delta` → `message_stop`，`message_delta` 里的 token 数是累计值[[67]](https://docs.claude.com/en/docs/build-with-claude/streaming)。
-- **用量统计**：OpenAI 要设 `stream_options.include_usage`，才会在结束前多发一个带总用量的块；流被打断时可能收不到这一块，而官方帮助文档明确说“没收到最后一块不代表请求没用掉 token”[[65]](https://platform.openai.com/docs/api-reference/chat/create)[[66]](https://help.openai.com/en/articles/10478918-reviewing-api-usage-and-costs)。
+- **传输方式**：OpenAI 和 Anthropic 都用 SSE（服务器推送事件）逐块返回。Anthropic 的事件顺序依次为 `message_start`、每个内容块的 start / delta / stop、`message_delta` 与 `message_stop`，`message_delta` 里的 token 数是累计值[[67]](https://docs.claude.com/en/docs/build-with-claude/streaming)。
+- **用量统计**：OpenAI 要设 `stream_options.include_usage`，才会在结束前多发一个带总用量的块；流被打断时可能收不到这一块，而官方帮助文档明确说明，没收到最后一块时请求依然可能已经消耗了 token[[65]](https://platform.openai.com/docs/api-reference/chat/create)[[66]](https://help.openai.com/en/articles/10478918-reviewing-api-usage-and-costs)。
 - **中途取消**：两家都没有公开说明断开连接后是否停止计费，按已经生成的部分会被计费来做预算更稳妥。OpenAI 的取消接口只对后台模式（`background: true`）创建的请求有效[[66]](https://help.openai.com/en/articles/10478918-reviewing-api-usage-and-costs)。
 - **工具参数也是流式的**：OpenAI 逐块发送函数参数，最后一个事件给出完整参数；Anthropic 用 `input_json_delta` 逐段发送不完整的 JSON[[67]](https://docs.claude.com/en/docs/build-with-claude/streaming)[[68]](https://developers.openai.com/api/docs/guides/function-calling)。参数要等完整了再解析和执行。
 - **边生成边审核**：可以按句子缓冲、审核通过再推给用户，发现问题就中断；但已经显示出去的内容收不回来，高风险场景要先缓冲再展示。
@@ -503,14 +503,14 @@ OpenAI 升级 GPT-5.6 的指南给出了一个通用流程[[5]](https://develope
 
 ### A.4 函数调用：模型只负责“说”要调用什么
 
-函数调用是一个五步循环：带上工具定义请求模型 → 模型返回要调用的工具和参数 → 你的代码执行 → 把结果作为新消息发回 → 模型给出最终回答或继续调用[[68]](https://developers.openai.com/api/docs/guides/function-calling)。几个容易忽略的事实：
+函数调用是一个五步循环：先带上工具定义请求模型，模型返回待调用的工具和参数，再由你的代码执行并把结果作为新消息发回，最后由模型给出最终回答或继续下一轮调用[[68]](https://developers.openai.com/api/docs/guides/function-calling)。几个容易忽略的事实：
 
 - **工具定义要花钱**：OpenAI 说明工具定义会被注入到系统消息里，占上下文、按输入 token 计费[[68]](https://developers.openai.com/api/docs/guides/function-calling)；Anthropic 启用工具时会自动加一段隐藏的系统提示，按模型不同约 286 到 800 多个 token[[69]](https://docs.claude.com/en/docs/agents-and-tools/tool-use/overview)。工具越多，每次调用的固定成本越高。
 - **格式靠约束解码保证**：开启 strict 后，生成时把不符合 Schema 的 token 概率直接置零（正文 6.1 节）；OpenAI 2024 年的测试里，这让复杂 Schema 的遵循率从不到 40% 到 100%[[32]](https://openai.com/index/introducing-structured-outputs-in-the-api/)。
 - **可以一次调用多个**：模型可能一轮返回多个工具调用，不需要时 OpenAI 用 `parallel_tool_calls: false`、Anthropic 用 `disable_parallel_tool_use` 关掉[[68]](https://developers.openai.com/api/docs/guides/function-calling)[[69]](https://docs.claude.com/en/docs/agents-and-tools/tool-use/overview)。
 - **执行权在你手里**：模型从不直接执行工具（服务端内置工具除外），所以权限、审批、幂等都在调用方实现，见「Agent 工程实战」第 2.4 节。
 
-### A.5 系统提示为什么管用，又为什么不是保险
+### A.5 系统提示生效的机理与边界
 
 系统提示管用，是因为模型被专门训练过按指令来源区分优先级。OpenAI 的“指令层级”研究用合成数据训练 GPT-3.5 Turbo 优先服从系统消息，防系统提示泄露的能力提升 63%，抗越狱提升 30% 以上，代价是偶尔会过度拒绝正常请求[[60]](https://arxiv.org/abs/2404.13208)。OpenAI 的 Model Spec 把权限分成几级：Root、System、Developer、User、Guideline，工具返回和引用的外部内容没有权限，除非上级指令明确授权；同时也承认生产模型“还没有完全做到”[[70]](https://github.com/openai/model_spec)。Anthropic 提醒，新模型对系统提示更敏感，为老模型写的强硬措辞（全大写、MUST）可能导致过度触发工具，要往回收[[78]](https://docs.claude.com/en/docs/build-with-claude/prompt-engineering/system-prompts)。
 
@@ -524,7 +524,7 @@ OpenAI 2025 年的论文给了一个直接的解释：训练和评测都在奖�
 - **后训练和评测把猜测固化**：论文统计的 10 个主流基准里，9 个是答对得分、答错和“不知道”都是 0 分，只有 1 个给“不知道”部分分。在这种规则下，猜永远比弃权划算[[72]](https://arxiv.org/abs/2509.04664)。
 - **弃权换来更少的错误**：SimpleQA 上，gpt-5-thinking-mini 弃权 52%、答对 22%、答错 26%；o4-mini 只弃权 1%，答对 24%，答错却高达 75%[[73]](https://openai.com/index/why-language-models-hallucinate/)。准确率差不多，错误率差了近三倍。
 
-工程上能做的：在提示里明确允许回答“不知道”；长文档（超过 2 万 token）先让模型逐字摘出相关原文再回答；要求给出处，找不到出处的结论撤回[[74]](https://docs.claude.com/en/docs/test-and-evaluate/strengthen-guardrails/reduce-hallucinations)。自己的评测也要把“答错”和“不答”分开计分，比如答错扣 t/(1−t) 分、不答 0 分，只有把握超过 t 时才该回答[[72]](https://arxiv.org/abs/2509.04664)。
+工程上能做的：在提示里明确允许回答“不知道”；长文档（超过 20k token）先让模型逐字摘出相关原文再回答；要求给出处，找不到出处的结论撤回[[74]](https://docs.claude.com/en/docs/test-and-evaluate/strengthen-guardrails/reduce-hallucinations)。自己的评测也要把“答错”和“不答”分开计分，比如答错扣 t/(1−t) 分、不答 0 分，只有把握超过 t 时才该回答[[72]](https://arxiv.org/abs/2509.04664)。
 
 ### A.7 中文一个字是几个 token
 

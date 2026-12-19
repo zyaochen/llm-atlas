@@ -6,7 +6,7 @@
 >
 > **代码**：配套练习在 llm-book 仓库的 `39-text-to-sql/`，2 个练习对应第 9、10 章（结果集等价比较、按查询设扫描上限的成本闸门）。只用 Go 标准库，进目录跑 `go test -race ./...` 就能验证；每个练习加 `-broken` 运行能看到有问题的早期写法，练习 README 末尾附参考答案。
 
-## 导读 · 先给结论
+## 导读：先给结论
 
 - **基准分不等于你库上的准确率**。Spider 1.0 上基于 GPT-4 的方法已到 91.2%；到了平均每库 812 列的 Spider 2.0，o1-preview 驱动的代码 Agent 只解决 21.3%[[1]](https://arxiv.org/abs/2411.07763)。
 - **排行榜噪声很大**。BIRD Mini-Dev 有 52.8% 的样本标注有误；修正 100 条样本后重排 16 个 Agent，名次最多变动 9 位[[2]](https://arxiv.org/abs/2601.08778)。
@@ -16,9 +16,9 @@
 - **防线建在数仓里**。加固提示词模板“极其脆弱”，有效的是只读角色、按行授权等数据库层手段[[6]](https://arxiv.org/abs/2308.01990)；BigQuery 对开了行级安全的表做预估时永远返回 0 字节[[7]](https://cloud.google.com/bigquery/docs/best-practices-costs)。
 - **评测要跟着 schema 变**。Anthropic 的分析 Agent 上线时离线准确率约 95%，文档不维护一个月后降到约 65%[[8]](https://claude.com/blog/how-anthropic-enables-self-service-data-analytics-with-claude)。
 
-📎 与系列其他文档的分工：「LLM 在运维与容灾中的落地」第 5 章讲运维查数的基本做法和容灾治理案例，「AIOps Agent 落地细化」第 4 章讲运维数据接入与 MCP 权限，「LLM 安全与治理」第 5 章讲通用 SQL 护栏，「LLM 应用评测与可观测」讲通用评测方法。本文只讲 Text-to-SQL 特有的部分。
+📎 与系列其他文档的分工：[LLM-06｜场景｜LLM 在运维与容灾中的落地：SRE 实战地图](./06-llm-for-sre.md) 第 5 章讲运维查数的基本做法和容灾治理案例，[LLM-17｜场景｜AIOps Agent 落地：基准、生产实践与工程模式](./17-aiops-agent.md) 第 4 章讲运维数据接入与 MCP 权限，「LLM 安全与治理」第 5 章讲通用 SQL 防护措施，「LLM 应用评测与可观测」讲通用评测方法。本文只讲 Text-to-SQL 特有的部分。
 
-## 第 1 章 · 为什么“能跑通”不等于“查对了”
+## 第 1 章：“能跑通”与“查对了”之间的鸿沟
 
 结论：公开分数是在小 schema、干净数据、单一方言上测的；换成企业级数仓，同一批方法跌到个位数。而且基准本身的标注错误率超过一半，榜单上的小差距大多落在噪声以内。
 
@@ -50,7 +50,7 @@ BIRD 团队自己在 2023-09-25 清洗 Dev 集后，ChatGPT 从 37.22 变成 42.
 
 > 💡 **常见误区**：拿榜单上相差两三个点的方案做选型。标注错误过半、EX 本身有约两成误判，这种差距在噪声以内，要在自己的库上测（第 10 章）。
 
-## 第 2 章 · 2026 年的基准地图怎么读
+## 第 2 章：2026 年基准地图的读法
 
 结论：BIRD 测“中等规模库加业务提示”，Spider 2.0 测“超大企业库加多方言”，LiveSQLBench 测“没被污染的新题加会变的业务规则”，BIRD-Interact 测“会不会追问”。读分数前先看它测的是哪一项，和你的场景对不对得上。
 
@@ -73,17 +73,17 @@ BIRD 团队自己在 2023-09-25 清洗 Dev 集后，ChatGPT 从 37.22 变成 42.
 
 ![BIRD 三年涨了 27 分，离人类还差 10 分](assets/39-text-to-sql/fig-03.jpg)
 
-### 2.3 Spider 2.0 和 LiveSQLBench 怎么读
+### 2.3 Spider 2.0 与 LiveSQLBench 的读法
 
 - **头部多为商业 Agent**：Snow 前列有腾讯云 TCDataAgent-SQL 93.97、字节跳动 ByteBrain-Agent 84.10、蚂蚁 Deepinsight Agent 83.00 等，大多没有论文；分数可能随复核“略有变化”[[9]](https://spider2-sql.github.io/)。
 - **通用框架与头部系统差距很大**：通用 Spider-Agent 框架配 Claude-4-Sonnet 只有 25.78，头部系统在九十分以上[[9]](https://spider2-sql.github.io/)。两边用的模型不同，差距不能全算在框架上，但说明只换更强的模型远远不够，schema 探索和执行反馈这类工程同样关键。
 - **口语化会掉分**：Gemini-2.5-pro 对口语化问法 28.67，规范问法 35.67[[13]](https://livesqlbench.ai/)。
 - **Agent 很贵**：同用 Claude 3.7 Sonnet，直接作答每题 0.0619 美元，把整库上下文塞给 Agent 每题 0.8936 美元，约 14 倍[[13]](https://livesqlbench.ai/)。
-- **规则会漂移**：2026-03 的 Large-v1 每库约 1,000 列，平均提示约 8.4 万 token，知识库里的业务规则在版本之间变化[[13]](https://livesqlbench.ai/)。
+- **规则会漂移**：2026-03 的 Large-v1 每库约 1,000 列，平均提示约 84k token，知识库里的业务规则在版本之间变化[[13]](https://livesqlbench.ai/)。
 
 📎 展开阅读：「读懂模型基准与排行榜」第 6、7 章（数据污染与厂商自报分数的通用读法）。
 
-## 第 3 章 · 方法谱系：哪些在企业库上真有用
+## 第 3 章 方法谱系：哪些在企业库上真有用
 
 结论：2024–2026 年的方法已收敛成一条流水线：值与目录检索、schema 关联、多候选生成、执行反馈自修正、选择器、强化学习调过的生成模型。最大的提升空间在“从候选里挑对的”；但在企业库上要先做好前两段，找不到对的表和值，后面都白搭。
 
@@ -98,7 +98,7 @@ BIRD 团队自己在 2023-09-25 清洗 Dev 集后，ChatGPT 从 37.22 变成 42.
 
 ### 3.2 Schema 关联：装得下就别裁
 
-Distyl AI 在 2024-08 提出：新模型即使看到大量无关列也能选对，schema 装得进上下文时跳过裁剪反而更好，因为裁剪可能丢掉必需的列；它当时以 71.83% 登顶 BIRD[[19]](https://arxiv.org/abs/2408.07702)。但企业库常常装不下：Uber 有些核心表单表就超过 200 列、占 4–6 万 token[[20]](https://www.uber.com/us/en/blog/query-gpt/)。这时裁剪是必需的，CHESS 的 schema 选择器在工业级 schema 上提升约 2%，同时 token 降到五分之一[[15]](https://arxiv.org/abs/2405.16755)。实用做法是先测完整 schema 能否装下、装下后准确率如何，再决定是否裁，并监控裁剪后必需列的召回率。
+Distyl AI 在 2024-08 提出：新模型即使看到大量无关列也能选对，schema 装得进上下文时跳过裁剪反而更好，因为裁剪可能丢掉必需的列；它当时以 71.83% 登顶 BIRD[[19]](https://arxiv.org/abs/2408.07702)。但企业库常常装不下：Uber 有些核心表单表就超过 200 列、占 4–60k token[[20]](https://www.uber.com/us/en/blog/query-gpt/)。这时裁剪是必需的，CHESS 的 schema 选择器在工业级 schema 上提升约 2%，同时 token 降到五分之一[[15]](https://arxiv.org/abs/2405.16755)。实用做法是先测完整 schema 能否装下、装下后准确率如何，再决定是否裁，并监控裁剪后必需列的召回率。
 
 ### 3.3 多候选与选择器：上限在“挑”
 
@@ -116,22 +116,22 @@ Arctic-Text2SQL-R1（2025-05）只用“执行结果对不对”作奖励，配�
 
 > 💡 **常见误区**：照搬 BIRD 榜首的流水线。它们针对的是自带业务提示的中等规模库；在缺口径定义的企业库上，多候选只会生成更多“看起来都对”的错误 SQL。
 
-## 第 4 章 · 语义层优先：响亮地失败，好过安静地算错
+## 第 4 章 语义层优先：响亮地失败，好过安静地算错
 
 结论：语义层（semantic layer）把指标算法、表连接和维度取值预先定义成代码，模型只选指标、维度和过滤条件，SQL 由语义层编译。公开对比都显示它在企业 schema 上大幅领先直接写 SQL，但这些数字全是厂商自报、题量小；真正值得依赖的性质是：答不了的问题会报错，而不是返回一个看似合理的错数。
 
-### 4.1 语义层怎么工作
+### 4.1 语义层的工作方式
 
 以 Looker 为例：对话式分析不直接查数据库，而是让模型挑字段、过滤、排序和行数上限，再由 Looker 根据 LookML 生成 SQL，LookML 里定义的连接逻辑、聚合方式和数据权限因此自动生效[[22]](https://docs.cloud.google.com/looker/docs/conversational-analytics-overview)。dbt MetricFlow、Snowflake Cortex Analyst 的语义模型、Databricks Genie 的空间配置都是同一思路：把口径从提示词里拿出来，放进可评审、可测试的代码。
 
 ### 4.2 公开的对比数字
 
-| 来源 | 测试条件 | 直接 SQL → 语义层 | 注意 |
+| 来源 | 测试条件 | 直接 SQL 与语义层对比 | 注意 |
 |---|---|---|---|
-| data.world（2023-11） | 保险业企业 schema，GPT-4 零样本；实验组对知识图谱写 SPARQL[[23]](https://arxiv.org/abs/2311.07509) | 16.7% → 54.2% | 高 schema 复杂度象限直接 SQL 为 0% |
-| AtScale（2024-08） | TPC-DS，40 题；对照组只给表结构和主外键，语法错误最多重试 3 次[[24]](https://www.atscale.com/press/natural-language-processing-breakthrough/) | 20% → 92.5% | 未说明所用模型 |
-| Snowflake（2024-08） | 150 个 BI 问题，单个预连接视图；对照组 GPT-4o 单次提示[[25]](https://www.snowflake.com/en/blog/engineering/cortex-analyst-text-to-sql-accuracy-bi/) | 51% → 90% 以上 | 按列匹配的宽松打分 |
-| dbt Labs（2026-04） | 11 题各跑 20 次；直接 SQL 组拿到完整 schema[[3]](https://docs.getdbt.com/blog/semantic-layer-vs-text-to-sql-2026) | 50.0%–65.0% → 87.2%–100% | 仅限语义层能覆盖的题 |
+| data.world（2023-11） | 保险业企业 schema，GPT-4 零样本；实验组对知识图谱写 SPARQL[[23]](https://arxiv.org/abs/2311.07509) | 从 16.7% 升至 54.2% | 高 schema 复杂度象限直接 SQL 为 0% |
+| AtScale（2024-08） | TPC-DS，40 题；对照组只给表结构和主外键，语法错误最多重试 3 次[[24]](https://www.atscale.com/press/natural-language-processing-breakthrough/) | 从 20% 升至 92.5% | 未说明所用模型 |
+| Snowflake（2024-08） | 150 个 BI 问题，单个预连接视图；对照组 GPT-4o 单次提示[[25]](https://www.snowflake.com/en/blog/engineering/cortex-analyst-text-to-sql-accuracy-bi/) | 从 51% 升至 90% 以上 | 按列匹配的宽松打分 |
+| dbt Labs（2026-04） | 11 题各跑 20 次；直接 SQL 组拿到完整 schema[[3]](https://docs.getdbt.com/blog/semantic-layer-vs-text-to-sql-2026) | 从 50.0%–65.0% 升至 87.2%–100% | 仅限语义层能覆盖的题 |
 
 四组数字方向一致，但题量从 11 到 150 不等，打分口径不同，而且都是卖语义层的厂商在测。可以信方向，不能信幅度。
 
@@ -149,17 +149,17 @@ dbt Labs 的更新开源了基准代码，值得细读[[3]](https://docs.getdbt.
 
 dbt 的原话是：直接写 SQL 时，失败表现为一个看似合理的错误答案；用语义层时，失败表现为一条错误信息[[3]](https://docs.getdbt.com/blog/semantic-layer-vs-text-to-sql-2026)。建议是 KPI、董事会报表和审计类问题走语义层，临时探索可以直接写 SQL，但先试语义层。
 
-### 4.4 运维和容灾指标怎么落到语义层
+### 4.4 运维和容灾指标的语义层建模
 
 运维看板的口径问题不比 BI 少：满足度是实测值除以标准值，“单点”和“未多活”不是一回事，默认过滤条件会悄悄改变一个数字的含义。本文的建议是把这些规则写成语义层里的指标和维度，而不是写进提示词。
 
-📎 展开阅读：「LLM 在运维与容灾中的落地」第 5 章 5.4 节（容灾治理案例中的口径隔离和新鲜度检查）。
+📎 展开阅读：[LLM-06｜场景｜LLM 在运维与容灾中的落地：SRE 实战地图](./06-llm-for-sre.md) 第 5 章 5.4 节（容灾治理案例中的口径隔离和新鲜度检查）。
 
 Anthropic 的分析 Agent 把语义层放在可信度第一位，技能说明强制先查语义层，保证同一个数字在所有报表上一致；他们试过让 LLM 从原始表和查询日志自动生成指标定义，评测上“净负面”，不如更小的人工维护语义层，最后的分工是 Claude 起草、人负责定义[[8]](https://claude.com/blog/how-anthropic-enables-self-service-data-analytics-with-claude)。
 
 > 💡 **常见误区**：先上 Text-to-SQL，出错了再补语义层。顺序应该反过来：先把最常问的二三十个指标放进语义层，Agent 优先走语义层；覆盖不到的再交给 SQL 生成，并在回答里标明“未经语义层”。
 
-## 第 5 章 · 元数据与上下文工程
+## 第 5 章：元数据与上下文工程
 
 结论：语义层覆盖不到的部分，准确率取决于喂给模型的元数据：表和列描述、字段真实取值、验证过的示例查询、写在代码里的业务含义。多个工业消融实验都指向同一结论：元数据的贡献远大于流水线组件；而且元数据会过期，必须当代码维护。
 
@@ -194,7 +194,7 @@ Databricks 公开过搭建 Genie 空间的样例：前三轮补表列描述、�
 
 Anthropic 的分析 Agent 上线时离线准确率约 95%，一个月内掉到约 65%，原因是数据模型变了、文档没跟上[[8]](https://claude.com/blog/how-anthropic-enables-self-service-data-analytics-with-claude)。修法是把文档维护当工程：技能 markdown 和数据转换模型放在同一仓库，评审钩子拦截“改了模型没改文档”的提交，定时 Agent 扫描频道里的纠错并起草文档修复 PR[[8]](https://claude.com/blog/how-anthropic-enables-self-service-data-analytics-with-claude)。LinkedIn 则用 DataHub 的弃用标记自动下线表和字段[[31]](https://www.linkedin.com/blog/engineering/ai/practical-text-to-sql-for-data-analytics)。
 
-## 第 6 章 · 工业案例拆解
+## 第 6 章：工业案例拆解
 
 结论：公开了细节的工业系统，没有一个是“把问题丢给模型直接出 SQL”。它们都先缩小范围（工作区、领域、按热度筛表），再补元数据，最后把 SQL 展示给人修改。公开指标以采纳率和省时为主，自报准确率口径各异，不能横向比较。
 
@@ -215,17 +215,17 @@ Meta 的 SqlCompose 是 SQL 自动补全而非自然语言转 SQL，每周 1 万
 
 - **先确认表**：选错表是最难事后发现的错误，Uber 在写 SQL 前就让用户确认[[20]](https://www.uber.com/us/en/blog/query-gpt/)。
 - **个性化默认值**：“昨天的平均点击率”对邮件、广告、搜索团队含义不同，LinkedIn 按组织架构和访问历史设默认数据集[[31]](https://www.linkedin.com/blog/engineering/ai/practical-text-to-sql-for-data-analytics)。
-- **意图分类**：用户也可能是找表、解释查询或问语法，不一定要 SQL[[31]](https://www.linkedin.com/blog/engineering/ai/practical-text-to-sql-for-data-analytics)。
+- **意图分类**：用户也可能是找表、解释查询或问语法，未必需要生成 SQL[[31]](https://www.linkedin.com/blog/engineering/ai/practical-text-to-sql-for-data-analytics)。
 - **非阻塞澄清**：OpenAI 的 Agent 会追问，用户不答就用默认值（如最近 7 天或 30 天）并写明假设[[29]](https://openai.com/index/inside-our-in-house-data-agent/)。
 - **少即是多**：合并功能重叠的工具；只给目标、不规定路径，过细的提示反而变差[[29]](https://openai.com/index/inside-our-in-house-data-agent/)。
 
 ### 6.3 国内大厂：只有榜单证据
 
-蚂蚁、字节跳动、腾讯、阿里在榜单上都有靠前条目，例如腾讯 SiriusAI-SQL 在 BIRD 测试集 82.28、字节跳动 Sophon-Text2SQL-32B 在单模型赛道 74.79[[10]](https://bird-bench.github.io/)，腾讯天穹 Data Agent 加 GLM 5.2 在 Spider 2.0-Lite 以 76.23 排第一[[9]](https://spider2-sql.github.io/)。这些公司内部生产系统的采纳率和准确率没有公开，榜单成绩不能推断线上效果。
+蚂蚁、字节跳动、腾讯、阿里在榜单上都有靠前条目，例如腾讯 SiriusAI-SQL 在 BIRD 测试集 82.28、字节跳动 Sophon-Text2SQL-32B 在单模型赛道 74.79[[10]](https://bird-bench.github.io/)，腾讯天穹 Data Agent 加 GLM 5.2 在 Spider 2.0-Lite 以 76.23 排第一[[9]](https://spider2-sql.github.io/)。这些厂商私有生产系统的采纳率和准确率没有公开，榜单成绩不能推断线上效果。
 
 > 💡 **常见误区**：把 Anthropic 的“约 95%”和 LinkedIn 的“53%”放在一起比。前者是自家评测集的汇总准确率，后者是专家对真实问题的打分，难度和口径完全不同。能比的只有同一系统在同一评测集上的前后变化。
 
-## 第 7 章 · 超越 SQL：数据分析 Agent
+## 第 7 章 超越 SQL：数据分析 Agent
 
 结论：从“查一个数”到“做一次分析”又难一级，数据分析类基准上最好的 Agent 只有 14%–48%。工程上的标准做法是：SQL 取一份有上限的结果集，Python 沙箱负责计算和画图；沙箱拿不到数仓凭据，也不能联网。
 
@@ -257,15 +257,15 @@ OpenAI Cookbook 的数据分析示例给了一个干净的分工：模型从不�
 
 不设上限的查询会同时拖垮成本和成功率。Databricks 用 401 个内部真实任务、20 分钟时限对比：Genie Code 准确率 76.6%、每题 0.55 美元；三个编程 Agent 分别是 72.1%、55.9%、56.1%，后两个主要输在超时，原因是对超大表发出“低效、不设上限的查询”[[41]](https://www.databricks.com/blog/why-frontier-data-agent-outperforms-general-coding-agents-quality-and-cost)。这是厂商自测，但失败原因很有代表性。
 
-### 7.4 开放式分析怎么评
+### 7.4 开放式分析的评测方法
 
 BLADE 基准的标准答案来自多位专家的独立分析，同一个研究问题有多条合理路径[[42]](https://arxiv.org/abs/2408.09667)，所以不能只比最终数字，要比关键决策：用了哪些变量、做了什么变换、选了什么模型、怎么处理缺失值和异常值。能改写成唯一答案的部分自动判分，其余按决策清单人工抽检。
 
-## 第 8 章 · 运维查询语言：PromQL、LogQL、KQL、SPL
+## 第 8 章 运维查询语言：PromQL、LogQL、KQL、SPL
 
 结论：运维查询语言的语料远少于 SQL，裸模型更差：生成 SPL 的执行准确率约 20%，PromQL 只有 2.6%。显著的提升全部来自上下文：指标与组件的知识图谱、用户可见的索引和字段、库专属的示例。另外，语法正确率普遍在 98% 以上，和执行正确率（约 60%）相差很远，看厂商数字要先分清是哪一种。
 
-Microsoft 的 Xpert 用相似事故的历史 KQL 做少样本示例，已在「LLM 在运维与容灾中的落地」第 5 章 5.1 节介绍[[43]](https://arxiv.org/abs/2312.11988)，本章补充其他公开工作。
+Microsoft 的 Xpert 用相似事故的历史 KQL 做少样本示例，已在 [LLM-06｜场景｜LLM 在运维与容灾中的落地：SRE 实战地图](./06-llm-for-sre.md) 第 5 章 5.1 节介绍[[43]](https://arxiv.org/abs/2312.11988)，本章补充其他公开工作。
 
 ### 8.1 KQL：NL2KQL 与小模型
 
@@ -301,9 +301,9 @@ Grafana Assistant 支持编写和优化 PromQL、LogQL、TraceQL、多种 SQL �
 
 ![运维查询语言的提升全部来自上下文](assets/39-text-to-sql/fig-08.jpg)
 
-📎 展开阅读：「AIOps Agent 落地细化」第 4 章 4.2 节（可观测平台 MCP 服务器的只读开关和凭据透传）。
+📎 展开阅读：[LLM-17｜场景｜AIOps Agent 落地：基准、生产实践与工程模式](./17-aiops-agent.md) 第 4 章 4.2 节（可观测平台 MCP 服务器的只读开关和凭据透传）。
 
-## 第 9 章 · 可信查数的工程防线
+## 第 9 章：可信查数的工程防线
 
 结论：查数 Agent 有四类风险：被注入后碰不该碰的数据、越权看到别人的数据、一条查询烧掉大量资源、对有歧义的问题自信地给出一个答案。前三类靠数仓原生控制来防，提示词只是补充；第四类要在交互上设计澄清和溯源。只读账号、参数化、超时与行数上限等通用原则不再重复。
 
@@ -329,10 +329,10 @@ BigQuery 官方文档中和 Agent 直接相关的几条[[7]](https://cloud.googl
 
 - **预估**：dry run 立即返回预估扫描字节数，不计费，预估值是上限。
 - **硬上限**：设置 `maximum_bytes_billed` 后，预估超限的查询直接失败且不收费；聚簇表上预估可能偏高，存在误拒。
-- **LIMIT 不省钱**：非聚簇表上 LIMIT 不影响读取量，它只是结果大小的护栏。
+- **LIMIT 不省钱**：非聚簇表上 LIMIT 不影响读取量，它只限制返回结果的大小。
 - **行级安全让预估失效**：目标表开了行级安全时，dry run 为防旁路攻击总是返回 0 字节。只靠 dry run 的闸门会在这类表上悄悄放行。
 
-Snowflake 的 `STATEMENT_TIMEOUT_IN_SECONDS` 默认 172800 秒（2 天），范围 0 到 604800 秒；先按 account→user→session 的覆盖规则确定会话有效值，再与 warehouse 设置取较小的非零值（0 表示按最大 604800 秒执行；官方例子：user 10、session 20、warehouse 15，结果为 15），计时包括排队、编译和执行[[50]](https://docs.snowflake.com/en/sql-reference/parameters)。默认值对 Agent 太宽松，应给 Agent 专用的用户和仓库单独设短值。
+Snowflake 的 `STATEMENT_TIMEOUT_IN_SECONDS` 默认 172800 秒（2 天），范围 0 到 604800 秒；先按 account、user、session 逐级覆盖确定会话有效值，再与 warehouse 设置取较小的非零值（0 表示按最大 604800 秒执行；官方例子：user 10、session 20、warehouse 15，结果为 15），计时包括排队、编译和执行[[50]](https://docs.snowflake.com/en/sql-reference/parameters)。默认值对 Agent 太宽松，应给 Agent 专用的用户和仓库单独设短值。
 
 ### 9.4 歧义：模型宁可自信也不追问
 
@@ -346,7 +346,7 @@ AMBROSIA（2024-06）覆盖 16 个领域、846 个多表库，GPT-4o 在歧义�
 
 > 💡 **常见误区**：只用 dry run 加 LIMIT 控成本。LIMIT 不减少扫描量，dry run 在行级安全表上返回 0 字节，叠加起来等于没有闸门。硬上限要靠 `maximum_bytes_billed` 和专用仓库的超时。
 
-## 第 10 章 · 评测落地
+## 第 10 章：评测实施
 
 结论：Text-to-SQL 评测有三点和通用评测不同：比结果集而不是比 SQL，并事先定好等价规则；金标集来自真实日志，允许一题多个正确答案；schema、语义模型、文档任一变化都要触发回归。
 
@@ -381,26 +381,26 @@ AMBROSIA（2024-06）覆盖 16 个领域、846 个多表库，GPT-4o 在歧义�
 
 > 🔑 **本章要点**：先定等价规则，再建金标集；金标集来自真实日志、允许多个答案、钉在固定快照上；回归由四类变更自动触发；线上重点盯编辑距离和重新查询率。
 
-## 第 11 章 · 怎么选与上线清单
+## 第 11 章：选型与上线清单
 
-结论：按问题类型分三级上线。先做“指标问答”，全部走语义层；再放开“临时查询”，生成 SQL 但必须展示给人；最后做“开放分析”，SQL 取数加沙箱计算。上一级没过门禁不进下一级。
+结论：按问题类型分三级上线。先做“指标问答”，全部走语义层；再放开“临时查询”，生成 SQL 但必须展示给人；最后做“开放分析”，SQL 取数加沙箱计算。上一级未达准入条件不进入下一级。
 
 ### 11.1 三级上线
 
-| 级别 | 做法 | 进入门禁 | 主要风险 |
+| 级别 | 做法 | 准入条件 | 主要风险 |
 |---|---|---|---|
 | 指标问答 | 只答语义层定义过的指标和维度，答不了就明确拒答 | 常问指标已入语义层；离线评测接近满分，且每个正确答案都经过语义层[[8]](https://claude.com/blog/how-anthropic-enables-self-service-data-analytics-with-claude) | 覆盖面窄 |
 | 临时查询 | 先让用户确认表，结果附 SQL 和溯源脚注，标明“未经语义层” | 领域评测集达到约 90%（参考 Anthropic 的按领域门槛）[[8]](https://claude.com/blog/how-anthropic-enables-self-service-data-analytics-with-claude)；权限和成本闸门就位 | 看似合理的错数、越权、高成本 |
 | 开放分析 | SQL 取有上限的结果集，沙箱里计算和画图 | 临时查询稳定运行；沙箱无网络、无凭据 | 路径不合理但数字自洽 |
 
-### 11.2 运维和容灾看板怎么接
+### 11.2 运维和容灾看板的接入方式
 
 - **看板指标先进语义层**：满足度、单点数、未多活服务数连同默认过滤条件一起定义，Agent 只能通过语义层取这些数，保证和看板一致。
 - **新鲜度随答案返回**：答案附数据的最大日期或分区日期[[8]](https://claude.com/blog/how-anthropic-enables-self-service-data-analytics-with-claude)。
 - **PromQL 和日志查询接系统上下文**：指标与服务的对应关系、标签合法取值、用户可见索引，是从个位数到六七十分的关键[[5]](https://arxiv.org/abs/2503.03114)[[46]](https://www.splunk.com/en_us/blog/artificial-intelligence/technical-review-of-splunk-ai-assistant-for-spl.html)。
 - **事故文本按不可信输入处理**[[6]](https://arxiv.org/abs/2308.01990)。
 
-📎 展开阅读：「LLM 在运维与容灾中的落地」第 6 章 6.2 节（优先提供窄工具而不是“执行任意 SQL”）。
+📎 展开阅读：[LLM-06｜场景｜LLM 在运维与容灾中的落地：SRE 实战地图](./06-llm-for-sre.md) 第 6 章 6.2 节（优先提供窄工具而不是“执行任意 SQL”）。
 
 ### 11.3 上线清单
 
@@ -412,7 +412,7 @@ AMBROSIA（2024-06）覆盖 16 个领域、846 个多表库，GPT-4o 在歧义�
 >
 > **成本**
 >
-> - BigQuery 设 `maximum_bytes_billed`，不把 LIMIT 当成本护栏，注意行级安全表的 dry run 返回 0 字节[[7]](https://cloud.google.com/bigquery/docs/best-practices-costs)。
+> - BigQuery 设 `maximum_bytes_billed`，不把 LIMIT 当成本上限，注意行级安全表的 dry run 返回 0 字节[[7]](https://cloud.google.com/bigquery/docs/best-practices-costs)。
 > - Snowflake 给 Agent 专用用户和仓库设短的语句超时，默认 2 天太长[[50]](https://docs.snowflake.com/en/sql-reference/parameters)。
 > - 单次会话设查询次数上限，监控每个回答的扫描字节数。
 >

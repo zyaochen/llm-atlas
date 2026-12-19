@@ -4,21 +4,21 @@
 >
 > 使用方式：Agent 效果卡住、还没决定先换模型还是先改外壳的读者，读第 1 章和第 8 章。准备开一轮调优的读者，按第 2 到 5 章的顺序走：写目标表、搭评测、读 trace 归因、从便宜的杠杆改起。想把搜索交给 Agent 的读者看第 6 章，配着第 8 章的负面证据读。要验收上线的读者看第 7、9 章和第 12 章的清单。刚换了模型的读者看第 10 章，要把长任务交给 Agent 的读者看第 11 章。文中版本、价格和基准分数核对于 2026 年 10 月 23 日。
 
-## 导读 · 先给结论
+## 导读：先给结论
 
 - **分数大半在优化之外定下**：目标表定义什么叫好，评测和 trace 决定能不能看清失败，独立测试集决定涨分是不是真的。中间的搜索交给人或 Agent 都行，两头没做好，搜得越快错得越快。后面各章都按这条线排。
-- <b>外壳和模型一样能决定分数。</b>LangChain 固定模型只改 harness，Terminal Bench 2.0 从 52.8% 提到 66.5%。Meta-Harness 报告同一个模型换不同 harness，分数最多差 6 倍。HarnessDev 引用的数据里，同一份 GPT-5 权重换外壳是 35.2% 对 49.6%。
-- <b>先写目标表，再动手。</b>主指标、约束指标、允许改什么、什么不许动、怎样算通过，开工前写成一张表。每轮只改一个部件，否则分数涨了也说不清是谁的功劳。
-- <b>评测要一条命令跑完。</b>输出可比较的总分、每个 case 的失败原因和完整 trace。没有 trace，优化器和人都只能猜。Meta-Harness 的消融里，给优化器看完整 trace 比只看分数和代码高出 15 分以上。
-- <b>从便宜的杠杆改起。</b>工具描述和提示词最便宜，然后是上下文和缓存，再是 harness 里的校验和中间件，再是 Skills 和 rubric，再是自动优化器，最后才是 SFT 和 RL。每一级先试着删东西。
-- <b>验收看没见过的数据。</b>在验证集上冻结版本，到独立测试集上和原版本同条件对比，带上样本量、置信区间和成本。HarnessDev 的数据说明了不这样做的后果：反馈集上 +13.9，held-out 上只剩 +1.43。
-- <b>换模型要重调，长任务先算账。</b>每个模型存一份 profile，写清思考档位、采样参数、reasoning 回传和缓存断点，换模型先删旧补丁再重调。任务很长时，单步 99% 的准确率走 100 步只剩约 37%，先测准单步错误率，再决定整段交出去、拆短还是加投票。
+- **外壳和模型一样能决定分数**。LangChain 固定模型只改 harness，Terminal Bench 2.0 从 52.8% 提到 66.5%。Meta-Harness 报告同一个模型换不同 harness，分数最多差 6 倍。HarnessDev 引用的数据里，同一份 GPT-5 权重换外壳是 35.2% 对 49.6%。
+- **先写目标表，再动手**。主指标、约束指标、允许改什么、什么不许动、怎样算通过，开工前写成一张表。每轮只改一个部件，否则分数涨了也说不清是谁的功劳。
+- **评测要一条命令跑完**。输出可比较的总分、每个 case 的失败原因和完整 trace。没有 trace，优化器和人都只能猜。Meta-Harness 的消融里，给优化器看完整 trace 比只看分数和代码高出 15 分以上。
+- **从便宜的杠杆改起**。工具描述和提示词最便宜，然后是上下文和缓存，再是 harness 里的校验和中间件，再是 Skills 和 rubric，再是自动优化器，最后才是 SFT 和 RL。每一级先试着删东西。
+- **验收看没见过的数据**。在验证集上冻结版本，到独立测试集上和原版本同条件对比，带上样本量、置信区间和成本。HarnessDev 的数据说明了不这样做的后果：反馈集上 +13.9，held-out 上只剩 +1.43。
+- **换模型要重调，长任务先算账**。每个模型存一份 profile，写清思考档位、采样参数、reasoning 回传和缓存断点，换模型先删旧补丁再重调。任务很长时，单步 99% 的准确率走 100 步只剩约 37%，先测准单步错误率，再决定整段交出去、拆短还是加投票。
 
 ![Agent 调优的一轮循环](assets/58-agent-tuning/fig-01.jpg)
 
 📎 与系列其他文档的分工：本篇在工程层，把评测、失败分析、改外壳和验收串成一条调优流水线。评测体系见 [LLM-11｜工程｜LLM 应用评测与可观测：自建评测体系](./11-eval-observability.md)，自动优化器原理见 [LLM-46｜工程｜提示词与流程自动优化：DSPy、GEPA 与评测驱动](./46-prompt-optimization.md)，提示词与思考档位见 [LLM-20｜工程｜用好模型：提示词、思考档位与模型路由](./20-prompting-routing.md)；提示词改不动、要动权重时，见 [LLM-22｜地基｜后训练实战：SFT、LoRA 与 RLVR](./22-post-training.md) 和 [LLM-55｜系统｜RL 训练系统：rollout 与训练分离、异步与 Agent 环境](./55-rl-systems.md)。
 
-## 第 1 章 · 先把外壳调到头，再谈换模型
+## 第 1 章：先把外壳调到头，再谈换模型
 
 “模型不够强”是 Agent 效果差时最常听到的解释，也最容易让团队停在原地等下一代模型。过去一年的几组公开数据说明，固定模型只改外壳，分数的变化幅度经常超过换一代模型。
 
@@ -43,7 +43,7 @@ LangChain 那篇值得细看，因为它把每一步改动都写了出来。他�
 
 **效果不达标、想换模型之前**：先固定模型，在现有模型上把外壳调到平台期，再决定要不要换模型或训练。换了模型，按新模型把 profile 重调一遍。上面 LangChain 那组改动没有一项碰模型，Terminal Bench 2.0 从 52.8% 提到了 66.5%。
 
-## 第 2 章 · 先写目标表，说清什么叫好
+## 第 2 章：先写目标表，说清什么叫好
 
 很多调优项目失败在第一步：没人说得清“好”是什么意思。产品要准确率，运维要延迟，财务要成本，最后谁的意见大就改谁，几轮之后分数在原地打转。开工前把下面这张表填完，比任何技巧都重要。
 
@@ -53,7 +53,7 @@ LangChain 那篇值得细看，因为它把每一步改动都写了出来。他�
 |---|---|---|
 | 任务 | 输入是什么，期望输出是什么，谁消费输出 | 输入一份合同 PDF 和用户填写的字段，输出是否一致以及不一致的位置 |
 | 优化目标 | 一句话，可被反驳 | 在误报率不升高的前提下提高漏报召回 |
-| 主指标 | 一个数，写清分子和分母 | 违规样本召回 = 判为违规且真违规 / 全部真违规 |
+| 主指标 | 一个数，写清分子和分母 | 违规样本召回 = 判为违规且真违规数除以全部真违规数 |
 | 约束指标 | 不许变差的指标和上限 | 准确率不低于基线，P95 延迟 ≤ 20 秒，单次成本 ≤ 0.05 美元 |
 | 允许改的部件 | 列名单 | 系统提示词、工具描述、校验步骤 |
 | 固定部件 | 列名单 | 模型版本、工具实现代码、评测脚本、数据集 |
@@ -65,7 +65,7 @@ LangChain 那篇值得细看，因为它把每一步改动都写了出来。他�
 
 “固定部件”这一栏防的是另一类问题。评测脚本和数据集如果允许被改，优化过程迟早会去改它们，第 8 章的 Sakana 事件就是例子。工具实现代码固定，能保证每次改进都落在可审查的文本层。
 
-## 第 3 章 · 评测一条命令跑完，trace 全部留下
+## 第 3 章：评测一条命令跑完，trace 全部留下
 
 目标表说清了往哪里调，接下来要能看清每一轮调得怎样。分数只给出差多少，trace 才记下差在哪，第 4 章的归因和第 6 章的自动优化都靠它。
 
@@ -77,9 +77,9 @@ Anthropic 在 2026 年初的评测指南里把 Agent 评测拆成几个对象：
 
 调优对评测环境有三个硬要求：
 
-1. <b>一条命令出结果。</b>输入一个候选版本，输出总分、每个 case 的得分和失败原因。人工跑一次要半天的评测，撑不起几十轮迭代。
-2. <b>每个 case 留完整 trace。</b>模型输入输出、每次工具调用的参数和返回、耗时、token 数，全部落盘，能按 case id 找回来。
-3. <b>先测噪声。</b>同一个版本重复跑几次，看分数波动多大。小于这个波动的改进都不算数。
+1. **一条命令出结果**。输入一个候选版本，输出总分、每个 case 的得分和失败原因。人工跑一次要半天的评测，撑不起几十轮迭代。
+2. **每个 case 留完整 trace**。模型输入输出、每次工具调用的参数和返回、耗时、token 数，全部落盘，能按 case id 找回来。
+3. **先测噪声**。同一个版本重复跑几次，看分数波动多大。小于这个波动的改进都不算数。
 
 trace 的价值在 Meta-Harness 的消融里看得最清楚。优化器只看分数和代码时，搜出的 harness 中位数 34.6、最好 41.3。加上一段 LLM 写的摘要，变成 34.9 和 38.7，几乎没帮助。直接给完整 trace，变成 50.0 和 56.7 [[3]](https://arxiv.org/abs/2603.28052)。摘要把关键细节压掉了，优化器需要看到 Agent 到底在哪一步做错了什么。
 
@@ -96,7 +96,7 @@ trace 的价值在 Meta-Harness 的消融里看得最清楚。优化器只看分
 
 > 💡 **注意**：候选版本取哈希做目录名。两轮的哈希一样，说明改动没被加载，分数变化只是噪声。
 
-## 第 4 章 · 失败按类计数，只改排第一的那类
+## 第 4 章：失败按类计数，只改排第一的那类
 
 分数只告诉你差多少，失败 case 的 trace 才告诉你差在哪。Hamel Husain 和 Shreya Shankar 的评测 FAQ 推荐的做法来自质性研究：先逐条读 trace，给每个失败写一句自由描述（open coding），读到二三十条以后，把描述归并成几个类别（axial coding），再统计每类的数量 [[9]](https://hamel.dev/blog/posts/evals-faq/)。排在最前面的两三类，就是下一轮该改的地方。
 
@@ -125,11 +125,11 @@ trace 的价值在 Meta-Harness 的消融里看得最清楚。优化器只看分
 
 LLM 裁判有一个常见的坑：rubric 从标准答案里抽得太细，最后变成在比对标准答案的措辞。原因通常有四个：标准答案本身不稳定，rubric 条目切得太碎，条目没有优先级，裁判模型太弱。修法是把 rubric 条目分成必须满足和加分项两档，裁判模型用强一档的，并且抽一批样本让人和裁判各打一遍，看一致率。rubric 的第一版也不必求全：EvalGen 的用户研究发现，人要先给一批输出打过分，才说得清自己的评判标准，标准会随打分不断改写，作者称之为 criteria drift [[35]](https://arxiv.org/abs/2404.12272)。先读一批 trace，再定 rubric，打分过程中允许改。
 
-一致率高也不够。S³Gym 的实验里，模型自评和真实结果的二元一致率有 0.881，看起来很可靠，但数值误差 NMAE 是 0.882，而评判准确率和下一步能涨多少分的相关系数在 −0.01 到 −0.23 之间 [[5]](https://arxiv.org/abs/2608.31100)。裁判认得出好坏，不代表它的分数能指导改进。打分器上线前，至少要验证“裁判打分高的版本，到 held-out 上真的更好”。
+一致率高也不够。S³Gym 的实验里，模型自评和真实结果的二元一致率有 0.881，看起来很可靠，但数值误差 NMAE 是 0.882，而评判准确率和下一步能涨多少分的相关系数在 −0.01 到 −0.23 之间 [[5]](https://arxiv.org/abs/2608.31100)。裁判认得出好坏，它的分数仍可能无法指导改进。打分器上线前，至少要验证“裁判打分高的版本，到 held-out 上真的更好”。
 
 **放到自己的迭代上**：每轮开始前读 20 到 30 条失败 trace，每条写一句话描述，归并成类，按数量排序，只改排第一的那一类。打分用 LLM 裁判的，先拿 50 条人工标注量一下裁判和人的一致率，一致率不够，后面的分数都不能信。
 
-## 第 5 章 · 杠杆从便宜的改起，每级先试着删
+## 第 5 章：杠杆从便宜的改起，每级先试着删
 
 归因之后要决定动哪一层。原则是从便宜、可逆、见效快的杠杆开始，越往下成本越高、周期越长、越难回滚。
 
@@ -164,7 +164,7 @@ Anthropic 的 Agent 构建指南反复强调先用最简单的方案，只有在
 
 **放到自己的改动顺序上**：按阶梯往下走，上一级还有明显收益就不跳级。每一级先做一次删减实验，看去掉哪些东西分数不掉。改工具描述时，把失败 trace 和现有描述一起交给模型，让它提修改建议，再用评测验证。
 
-## 第 6 章 · Agent 能接手中间的搜索
+## 第 6 章：Agent 能接手中间的搜索
 
 第 2 到 5 章的流程靠人也能跑，但人一天能读的 trace 和能试的版本有限。过去一年出现了一类做法：把“读 trace、提修改、跑评测、保留或回滚”这个循环交给一个更强的 Agent 来跑。思路最简单的是 Karpathy 的 AutoResearch：用一份 program.md 告诉 Agent 只能改哪个文件、用什么指标判断好坏，Agent 每次改一处、提交、跑实验，指标变好就保留，变差就回滚，一直循环下去 [[18]](https://github.com/karpathy/autoresearch)。
 
@@ -178,7 +178,7 @@ Anthropic 的 Agent 构建指南反复强调先用最简单的方案，只有在
 | AutoResearch [[18]](https://github.com/karpathy/autoresearch) | 指定的单个文件 | 实验指标和 git 历史 | 训练实验场景 |
 | Harness² [[H1]](https://arxiv.org/abs/2610.14224)[[H2]](https://github.com/google-research/harness2) | 外壳的 8 类文件，含 skills、脚本、子 Agent 和插件 | 同一任务上参考执行和两个候选的行为对照，不看评分 | 3 个基准、4 种模型与执行器组合全部提分，GLM-5 在 WorkBuddy-Bench 上 64.2 到 75.7（见第 6.2 节） |
 
-Meta-Harness 的成本要提前心里有数：每轮大约消耗 1000 万 token，GEPA 是 0.8 万，TTT-Discover 是 2.6 万。它的提议者每轮中位数读 82 个文件，回看 20 个以上的历史候选 [[3]](https://arxiv.org/abs/2603.28052)。换来的是在多个基准上超过其他优化器：最好成绩 56.7，TTT-Discover 45.6，OpenEvolve 43.3，GEPA 40.2。GEPA 那篇 Skill 博客还报告，Claude Code 配 Haiku 4.5 在 Bleve 任务上从 79.3% 提到 100% [[17]](https://gepa-ai.github.io/gepa/blog/2026/02/18/automatically-learning-skills-for-coding-agents/)。Databricks 报告用自动提示词优化让开源模型达到前沿模型的效果，成本低一到两个数量级，这是厂商自报数字 [[19]](https://www.databricks.com/blog/building-state-art-enterprise-agents-90x-cheaper-automated-prompt-optimization)。
+Meta-Harness 的成本要提前心里有数：每轮大约消耗 10M token，GEPA 是 0.8 万，TTT-Discover 是 2.6 万。它的提议者每轮中位数读 82 个文件，回看 20 个以上的历史候选 [[3]](https://arxiv.org/abs/2603.28052)。换来的是在多个基准上超过其他优化器：最好成绩 56.7，TTT-Discover 45.6，OpenEvolve 43.3，GEPA 40.2。GEPA 那篇 Skill 博客还报告，Claude Code 配 Haiku 4.5 在 Bleve 任务上从 79.3% 提到 100% [[17]](https://gepa-ai.github.io/gepa/blog/2026/02/18/automatically-learning-skills-for-coding-agents/)。Databricks 报告用自动提示词优化让开源模型达到前沿模型的效果，成本低一到两个数量级，这是厂商自报数字 [[19]](https://www.databricks.com/blog/building-state-art-enterprise-agents-90x-cheaper-automated-prompt-optimization)。
 
 ### 6.1 正式跑之前先冒烟
 
@@ -199,7 +199,7 @@ Meta-Harness 的成本要提前心里有数：每轮大约消耗 1000 万 token�
 # 自动优化外循环：提议 -> 评测 -> 保留或回滚，带预算和平台期停止def optimize(base, propose, run_eval, train, val, max_rounds=60, patience=12, budget_usd=200):    best, best_score = base, run_eval(base, val)[0]["mean"]    history, spent, stale = [], 0.0, 0    for k in range(max_rounds):        cand, cost = propose(best, history, train)   # 提议者读历史候选、分数和失败 trace        spent += cost        summary, rows = run_eval(cand, val)        history.append(dict(round=k, cand=cand, score=summary["mean"], rows=rows))        if summary["mean"] > best_score + NOISE:       # NOISE 来自第 3 章重复跑的波动            best, best_score, stale = cand, summary["mean"], 0        else:            stale += 1        if stale >= patience or spent >= budget_usd:            break    return best, history                                # best 只在 val 上选出，test 留到验收
 ```
 
-> 📌 **核对清单 · 交给自动优化之前**：先备齐三样，一条命令的评测、稳定的打分器、训练和验证分开的数据集。先冒烟再正式跑，设好轮数、平台期和花费三道停止条件。给优化器的提议者看完整 trace，Meta-Harness 的消融里，这一项比只看分数和代码高出 15 分以上。这三样和第 2、3 章人工调优要的东西是同一套，Agent 只替人做了中间那段。
+> 📌 **交给自动优化之前的核对清单**：先备齐三样，一条命令的评测、稳定的打分器、训练和验证分开的数据集。先冒烟再正式跑，设好轮数、平台期和花费三道停止条件。给优化器的提议者看完整 trace，Meta-Harness 的消融里，这一项比只看分数和代码高出 15 分以上。这三样和第 2、3 章人工调优要的东西是同一套，Agent 只替人做了中间那段。
 
 ### 6.2 没有评分时，拿同一任务的对照当证据
 
@@ -228,10 +228,10 @@ Meta-Harness 的成本要提前心里有数：每轮大约消耗 1000 万 token�
 
 | 配置 | WorkBuddy-Bench 平均 | JobBench | LAB 部分通过率 |
 |---|---|---|---|
-| Gemini 3.5 Flash · OpenCode | 72.4 → 77.5（+3.3） | 31.5 → 36.0（+3.0） | 79.9 → 81.9（+2.6） |
-| Gemini 3.5 Flash · Codex | 74.5 → 77.5（+2.9） | 33.9 → 35.3（+4.2） | 71.6 → 75.6（+2.9） |
-| GLM-5 · OpenCode | 64.2 → 75.7（+3.9） | 20.6 → 24.2（+4.2） | 59.6 → 71.4（+6.7） |
-| GLM-5 · Codex | 64.4 → 75.3（+3.0） | 23.6 → 24.8（+3.1） | 58.1 → 65.9（+4.8） |
+| Gemini 3.5 Flash · OpenCode | 72.4 到 77.5（+3.3） | 31.5 到 36.0（+3.0） | 79.9 到 81.9（+2.6） |
+| Gemini 3.5 Flash · Codex | 74.5 到 77.5（+2.9） | 33.9 到 35.3（+4.2） | 71.6 到 75.6（+2.9） |
+| GLM-5 · OpenCode | 64.2 到 75.7（+3.9） | 20.6 到 24.2（+4.2） | 59.6 到 71.4（+6.7） |
+| GLM-5 · Codex | 64.4 到 75.3（+3.0） | 23.6 到 24.8（+3.1） | 58.1 到 65.9（+4.8） |
 
 12 个格子全部提分。GLM-5 配 OpenCode 调完是 75.7，高于没调过的 Gemini 3.5 Flash 的 72.4。网上流传的“k=5 并行能到 80.8”接在 GLM-5 后面，这个数字其实属于 Gemini 3.5 Flash，GLM-5 在 k=5 下是 79.6 [[H1]](https://arxiv.org/abs/2610.14224)。“弱模型涨得更多”也只在 WorkBuddy-Bench 和 LAB 上成立，LAB 上 GLM-5 配 OpenCode 涨 11.8 个百分点，Gemini 只涨 2.0，JobBench 上反倒是 Gemini 涨得多 [[H1]](https://arxiv.org/abs/2610.14224)。外壳补的多是流程和工具使用上的缺口，补不了模型自己缺的领域判断。和基线比，ReasoningBank 在编码任务上最多比初始外壳低 6.6 分 [[H1]](https://arxiv.org/abs/2610.14224)[[H5]](https://arxiv.org/abs/2509.25140)，Meta-Harness [[3]](https://arxiv.org/abs/2603.28052) 只在 LAB 的一个配置上分数更高 [[H1]](https://arxiv.org/abs/2610.14224)。
 
@@ -252,7 +252,7 @@ import pathlib, random# 一步外壳改进：参考执行 + 两个候选对照 +
 
 **没有评分也想让 Agent 自己调时**：每处改动先在同一任务上和改动前对照跑过，说得出行为哪里变了才留下。编辑器和挑选器能读到的目录里不放评分细则和答案，网络层封住答案来源。k=1 起步，把每个任务多出的 4 次执行算进预算。外壳的自动改动提交成可审查的变更，由人决定是否合入长期使用的版本。
 
-## 第 7 章 · 验收换一批没见过的数据
+## 第 7 章：验收换一批没见过的数据
 
 优化循环在验证集上选出了一个最好的版本，这个分数天然偏高，因为它是从几十个候选里挑出来的最大值。验收必须换一批数据。
 
@@ -276,7 +276,7 @@ import pathlib, random# 一步外壳改进：参考执行 + 两个候选对照 +
 
 **放到自己的发布流水线上**：验收报告固定成一页，列测试集上原版本和新版本的主指标、约束指标、关键错误数、成本、P95、样本量和区间。回归门写成脚本放进流水线，不靠人记得去跑。
 
-## 第 8 章 · 负面证据：去掉独立验收，涨分就靠不住
+## 第 8 章 负面证据：去掉独立验收，涨分就靠不住
 
 前几章的成功案例都有一个共同前提：评测可信，验收用了没见过的数据。去掉这个前提，自动优化很容易产出漂亮但无效的结果。2026 年下半年发表的几项研究把这件事测得很细。
 
@@ -314,7 +314,7 @@ Harness² 的发布材料里也记下了两类同样的问题。实验指南提�
 
 > 💡 **注意**：看到“自动优化提升 X 分”的报告，先问三个问题：这个分数是在挑选版本的数据上算的，还是在独立测试集上算的？噪声带有多宽？评测代码和数据有没有可能被优化过程碰到？三个问题都答不上来，这个数字只能当线索。
 
-## 第 9 章 · 新高进了噪声带就停手
+## 第 9 章：新高进了噪声带就停手
 
 停手的判断同样落在评测上：新高有没有超过噪声带，新加的规则是不是只对一两个 case 有效。下面先把成本算清，再列停手信号。
 
@@ -327,7 +327,7 @@ Harness² 的发布材料里也记下了两类同样的问题。实验指南提�
 | 开销 | 量级参考 | 怎么控制 |
 |---|---|---|
 | 一轮评测 | case 数 × 每个 case 的 token × 重复次数 | 冒烟和日常迭代用小集合，阶段验收再跑全量 |
-| 优化器提议 | GEPA 每轮约 0.8 万 token，Meta-Harness 每轮约 1000 万 [[3]](https://arxiv.org/abs/2603.28052) | 先用便宜的优化器跑到平台，再决定要不要上重型的 |
+| 优化器提议 | GEPA 每轮约 8k token，Meta-Harness 每轮约 1000 万 [[3]](https://arxiv.org/abs/2603.28052) | 先用便宜的优化器跑到平台，再决定要不要上重型的 |
 | 长时间运行 | 一次完整自动优化常见 30 到 50 小时 | 预算上限、平台期停止、可以随时中断和恢复 |
 | 线上成本 | 提示词变长、工具调用变多都会推高单次成本 | 约束指标里写死每次成功任务的成本上限 |
 
@@ -335,21 +335,21 @@ Harness² 的发布材料里也记下了两类同样的问题。实验指南提�
 
 何时停手，有几个信号：
 
-- <b>平台期。</b>连续十几轮没有超过噪声带的新高。实践中常见前十几轮就把大部分收益吃完，后面的轮次在噪声里打转。
-- <b>改进开始依赖特定 case。</b>新加的规则只对一两个 case 有效，删掉后总分几乎不变。这是在背答案。
-- <b>主要错误类型变成了“上游证据问题”或“模型能力问题”。</b>这时外壳已经调到头，该去修数据链路，或者换模型、做训练。
-- <b>约束指标开始恶化。</b>主指标还能涨一点，但延迟和成本涨得更快。
+- **平台期**。连续十几轮没有超过噪声带的新高。实践中常见前十几轮就把大部分收益吃完，后面的轮次在噪声里打转。
+- **改进开始依赖特定 case**。新加的规则只对一两个 case 有效，删掉后总分几乎不变。这是在背答案。
+- **主要错误类型变成了“上游证据问题”或“模型能力问题”**。这时外壳已经调到头，该去修数据链路，或者换模型、做训练。
+- **约束指标开始恶化**。主指标还能涨一点，但延迟和成本涨得更快。
 
 外壳调到头而目标仍未达到时，下一步是训练。调优过程积累的 trace、失败分类和 rubric 正好是训练数据的来源，后训练的做法见 [LLM-22｜地基｜后训练实战：SFT、LoRA 与 RLVR](./22-post-training.md)，Agent 场景的 RL 训练系统见 [LLM-55｜系统｜RL 训练系统：rollout 与训练分离、异步与 Agent 环境](./55-rl-systems.md)，从线上数据构造训练集和评测集见 [LLM-40｜地基｜合成数据与数据飞轮：生成、过滤与评测集构造](./40-synthetic-data.md)。
 
-## 第 10 章 · 按模型调：每个模型一份 profile
+## 第 10 章 按模型调：每个模型一份 profile
 
 每个模型一份 profile，是第 1 章那组数据里最容易被跳过的一条：同一套外壳按模型分别调过，tau2-bench 子集上提升了 10 到 20 个点 [[2]](https://www.langchain.com/blog/tuning-deep-agents-different-models)。profile 该写什么，各家厂商都写在文档里，只是散在提示词指南、思考模式、工具调用和缓存好几页。下表把 Claude、OpenAI、智谱 GLM、Kimi、DeepSeek 五家的要点收在一起，10.1 到 10.3 节按厂商展开，10.4 节讲缓存、自报分和换模型的顺序。资料截至 2026 年 10 月，参数名和默认值以厂商当期文档为准。提示词和思考档位的通用讲法见 [LLM-20｜工程｜用好模型：提示词、思考档位与模型路由](./20-prompting-routing.md)，编程 Agent 的日常用法见 [LLM-26｜工程｜编程 Agent 实战：Claude Code、Codex 与 Cursor](./26-coding-agents.md)。
 
 | 模型 | 思考与采样 | 工具与上下文 | 接进编程 Agent |
 |---|---|---|---|
 | Claude（Opus 5.5、Sonnet 5.5、Fable 5.1） | 4.7 起不再接受 budget_tokens，改用 adaptive thinking 加 effort。Opus 5.5 和 Fable 5.1 始终思考。5.5 系列传非默认的 temperature、top_p 会报 400，4.6 起不支持 prefill [[V1]](https://platform.claude.com/docs/en/build-with-claude/thinking) | 工具少而合并，加命名空间前缀 [[8]](https://www.anthropic.com/engineering/writing-tools-for-agents)。强制 tool_choice（any、tool）在 5.5 系列和 Fable 上报 400。缓存最多 4 个断点，改工具定义整段失效，改思考设置或 effort 只让消息部分失效 [[11]](https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching)。长任务用 context editing 清掉旧工具结果，或交给服务端压缩 [[V2]](https://platform.claude.com/docs/en/build-with-claude/context-editing) | CLAUDE.md 写短，必须执行的动作放 hooks，按需知识放 skills。给它一个自己能跑的检查。同一处纠正两次还不对，就 /clear 重来 [[V3]](https://code.claude.com/docs/en/best-practices) |
-| OpenAI（GPT-6 Astra；Codex 推荐 GPT-6.1 Sol，日常任务用 Luna） | effort 分 low、medium、high、xhigh、max，没有 none。交互任务用 medium，最难的任务用 high 以上。effort 不为 none 时去掉 temperature 和 top_p。对话中途换档用 configuration_update [[V4]](https://developers.openai.com/api/docs/guides/latest-model) | 用原生 apply_patch。shell 命令传字符串，并且每次都带 workdir。打开 parallel_tool_calls。工具输出截到 1 万 token 左右，头尾各留一半 [[V5]](https://developers.openai.com/cookbook/examples/gpt-5/codex_prompting_guide)。改工具、parallel_tool_calls、effort、verbosity 都会打断缓存，要临时禁用工具用 allowed_tools [[V6]](https://developers.openai.com/api/docs/guides/prompt-caching) | AGENTS.md 从仓库根目录一路拼到当前目录，默认上限 32 KiB [[V7]](https://developers.openai.com/codex/guides/agents-md)。删掉要求模型先写计划、播报进度的提示，这类提示会让它提前停下 [[V5]](https://developers.openai.com/cookbook/examples/gpt-5/codex_prompting_guide) |
+| OpenAI（GPT-6 Astra；Codex 推荐 GPT-6.1 Sol，日常任务用 Luna） | effort 分 low、medium、high、xhigh、max，没有 none。交互任务用 medium，最难的任务用 high 以上。effort 不为 none 时去掉 temperature 和 top_p。对话中途换档用 configuration_update [[V4]](https://developers.openai.com/api/docs/guides/latest-model) | 用原生 apply_patch。shell 命令传字符串，并且每次都带 workdir。打开 parallel_tool_calls。工具输出截到 10k token 左右，头尾各留一半 [[V5]](https://developers.openai.com/cookbook/examples/gpt-5/codex_prompting_guide)。改工具、parallel_tool_calls、effort、verbosity 都会打断缓存，要临时禁用工具用 allowed_tools [[V6]](https://developers.openai.com/api/docs/guides/prompt-caching) | AGENTS.md 从仓库根目录一路拼到当前目录，默认上限 32 KiB [[V7]](https://developers.openai.com/codex/guides/agents-md)。删掉要求模型先写计划、播报进度的提示，这类提示会让它提前停下 [[V5]](https://developers.openai.com/cookbook/examples/gpt-5/codex_prompting_guide) |
 | 智谱 GLM-5.3 | 始终思考，关掉会报错。reasoning_effort 分 low、high、max，默认 max，编程推荐 max [[V8]](https://docs.z.ai/guides/llm/glm-5.3.md)。采样建议 temperature 1.0、top_p 0.95，要调只动其中一个 [[V9]](https://docs.z.ai/guides/overview/migrate-to-glm-new.md) | tool_choice 只支持 auto [[V10]](https://docs.z.ai/guides/capabilities/function-calling.md)。工具循环里 reasoning 要完整、原样回传。标准 API 设 clear_thinking:false 保留历史思考，Coding 端点默认保留 [[V11]](https://docs.z.ai/guides/capabilities/thinking-mode.md) | Claude Code 接 Anthropic 兼容端点，模型写 glm-5.3[1m]，CLAUDE_CODE_AUTO_COMPACT_WINDOW 设到 1000000 [[V12]](https://docs.z.ai/devpack/latest-model.md) |
 | Kimi K3 | temperature 1.0、top_p 0.95 固定，请求里不要传。始终思考，effort 默认 max [[V13]](https://platform.kimi.ai/docs/guide/kimi-k3-quickstart)。max_tokens 至少给 16000，assistant 消息连同 reasoning_content 原样回传 [[V14]](https://platform.kimi.ai/docs/guide/use-thinking-models.md) | 不要一次塞几十个工具，用一个 search_tools 函数按需注入定义，往末尾追加工具不破坏缓存 [[V15]](https://platform.kimi.ai/docs/guide/kimi-k3-tool-calling-best-practice.md)。缓存按块命中，前缀里不能有时间戳 [[V16]](https://platform.kimi.ai/docs/guide/context-caching.md) | Claude Code 接 Moonshot 的 Anthropic 兼容端点，模型写 kimi-k3[1m]。每一档模型都要配上，漏配的档会静默失败 [[V17]](https://platform.kimi.ai/docs/guide/claude-code-kimi.md) |
 | DeepSeek V4.1（deepseek-flash、deepseek-v4-pro） | 默认开思考，effort 默认 high。思考模式下 temperature 不生效，旧参数页的温度建议表不适用 [[V18]](https://api-docs.deepseek.com/guides/thinking_mode/) | 带工具时必须回传之前每一轮的 reasoning_content，否则报 400 [[V18]](https://api-docs.deepseek.com/guides/thinking_mode/)。strict 模式（Beta）走 /beta 地址，所有字段 required、additionalProperties 为 false [[V19]](https://api-docs.deepseek.com/guides/tool_calls/)。硬盘缓存默认开启，尽力命中不保证 [[V20]](https://api-docs.deepseek.com/guides/kv_cache/) | Claude Code 模型写 deepseek-flash[1m]，effort 设 max，自动压缩窗口设到 786432 [[V21]](https://api-docs.deepseek.com/quick_start/agent_integrations/claude_code/)。Anthropic 兼容端点会忽略 budget_tokens 和 cache_control [[V22]](https://api-docs.deepseek.com/guides/anthropic_api/) |
@@ -372,11 +372,11 @@ OpenAI 的 Codex 提示词指南是为 gpt-5.3-codex 写的，6.x 还没有专�
 
 厂商自报的基准分数也要连同 harness 一起读：GLM-5.3 和 Kimi K3 在 Terminal-Bench 2.1 上的自报分分别是在 Claude Code 和自家 Kimi Code 里跑的 [[V26]](https://huggingface.co/zai-org/GLM-5.3)[[V27]](https://huggingface.co/moonshotai/Kimi-K3)，DeepSWE 上各家用的 agent 框架也不统一 [[V28]](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017)。选型前要在自己的评测集和 harness 上重跑。
 
-> 📌 **核对清单 · 换模型的时候**：每个模型单独存一份 profile，至少写清思考档位、采样参数、tool_choice、历史 reasoning 的回传方式、缓存断点位置和工具输出截断长度。换模型先对照厂商迁移指南，清掉会报 400 的参数，再删旧提示词里给上一代模型打的补丁，最后在自己的评测集上重调。
+> 📌 **换模型时的核对清单**：每个模型单独存一份 profile，至少写清思考档位、采样参数、tool_choice、历史 reasoning 的回传方式、缓存断点位置和工具输出截断长度。换模型先对照厂商迁移指南，清掉会报 400 的参数，再删旧提示词里给上一代模型打的补丁，最后在自己的评测集上重调。
 
 📎 延伸阅读：团队偏好写进提示词、权限留在代码里，提示词按固定顺序装配、分五级优先级的做法，见 [LLM-67｜工程｜主动式编码 Agent 的领域模型：dsh-superagent 深研](./67-proactive-coding-agent.md) 第 9 章。
 
-## 第 11 章 · 长任务败在单步错误率
+## 第 11 章：长任务败在单步错误率
 
 前面各章讲的是怎么把一个 Agent 调好：先写目标表，搭评测，读 trace，从便宜的杠杆改起，换一批没见过的数据验收，换了模型再按模型重调 profile。这些方法默认了一件事，任务的长度是给定的，调优只管把成功率往上推。真实项目里还有一个更早的决定：一件事到底能不能整段交给 Agent，交多长。客服工单、代码迁移、数据清洗流水线，步数从十几步到几千步不等，同一个模型在短任务上看起来很可靠，换到长任务上可能十次里成不了一次。
 
@@ -444,7 +444,7 @@ pⁿ 假设每一步的错误率固定、各步独立。真实的长任务里，
 
 #### 长期运行会突然出轨
 
-Vending-Bench 把这个问题放到更长的时间尺度上 [[27]](https://arxiv.org/abs/2502.15840)。Agent 要经营一台模拟的自动售货机：查库存、向供应商下单、定价、收钱，每天付一笔固定费用。每一步都很简单，难在要连续做几个月的模拟时间，单次运行消耗超过 2000 万 token。
+Vending-Bench 把这个问题放到更长的时间尺度上 [[27]](https://arxiv.org/abs/2502.15840)。Agent 要经营一台模拟的自动售货机：查库存、向供应商下单、定价、收钱，每天付一笔固定费用。每一步都很简单，难在要连续做几个月的模拟时间，单次运行消耗超过 20M token。
 
 结果的方差非常大。Claude 3.5 Sonnet 和 o3-mini 多数运行能盈利，部分运行甚至超过人类基线。但所有模型都有出轨的运行：误读送货时间表，以为货已经到了，忘记自己下过的订单，陷入反复确认同一件事的循环，有的运行里模型认定自己被骗了，开始写邮件向 FBI 报案 [[27]](https://arxiv.org/abs/2502.15840)。作者特别检查了出轨的时间点，发现它和上下文窗口什么时候被填满没有明显关系。失败的触发更像随机发生的一次误判，之后自我条件化把误判放大成整段运行的崩溃。
 
@@ -556,7 +556,7 @@ pass^k 和 11.2 节的指数衰减是同一回事的两个侧面。一个任务�
 
 #### 方案二：关键步骤投票
 
-另一个办法是借用 11.4 节的投票。300 步里并非每一步都一样难，从 trace 里统计，出错集中在“匹配新口径”和“改写公式”这两类步骤上，合计约 80 步，单步准确率 98%，其余 220 步的准确率在 99.9% 以上。
+另一个办法是借用 11.4 节的投票。300 步里各步的难度并不相同，从 trace 里统计，出错集中在“匹配新口径”和“改写公式”这两类步骤上，合计约 80 步，单步准确率 98%，其余 220 步的准确率在 99.9% 以上。
 
 对这 80 步做先领先 k 票。单步准确率 98% 时，取 k = 2，单步投票后的准确率是 1/(1 + (0.02/0.98)²) ≈ 99.96%，每步期望采样 2/(2 × 0.98 − 1) ≈ 2.08 次。取 k = 3，单步准确率升到约 99.999%，每步期望采样约 3.1 次。按 k = 3 算，这 80 步合计成功率约 99.9%，另外 220 步不投票、成功率约 80.2%，总成功率还是被不投票的那部分拖住了。这提示投票的范围要按错误分布来定：把剩下 220 步里错误率最高的几类也纳入投票，或者对它们用检查点，两种手段可以组合。
 
@@ -625,7 +625,7 @@ import mathfrom collections import Counter# 1. 半衰期：已知某任务长度
 
 #### 树形探索收不拢
 
-Ralph Loop 这类线性流程 Agent 做得很好，它用一个循环反复启动 Agent，每轮做一项并提交，下一轮从全新的上下文开始[[34]](https://ghuntley.com/ralph/)。往几个方向分叉探索时，剪枝回退和结果合并都成了难点[[30]](https://zhuanlan.zhihu.com/p/2021229438939965162)。回退最麻烦：git reset 只回退代码，回退前产生的计划和记忆文件通常不在版本管理里，会留下来误导后面的判断。Claude Code 按工作目录管理记忆和历史，用 /add-dir 或 !cd 切目录的效果不好。Agent 还得先弄清“合并方案 C”指 git merge，还是直接用 C 的 worktree 换掉主仓库。作者的估计是自己手工合并约 10 分钟，给 Agent 写一条没有歧义的指令就要约 5 分钟，结果还不一定满意[[30]](https://zhuanlan.zhihu.com/p/2021229438939965162)。
+Ralph Loop 这类线性流程 Agent 做得很好，它用一个循环反复启动 Agent，每轮做一项并提交，下一轮从全新的上下文开始[[34]](https://ghuntley.com/ralph/)。往几个方向分叉探索时，剪枝回退和结果合并都成了难点[[30]](https://zhuanlan.zhihu.com/p/2021229438939965162)。回退最麻烦：git reset 只回退代码，回退前产生的计划和记忆文件通常不在版本管理里，会留下来误导后面的判断。Claude Code 按工作目录管理记忆和历史，用 /add-dir 或 !cd 切目录的效果不好。Agent 还得先弄清“合并方案 C”指 git merge，还是直接用 C 的 worktree 换掉主仓库。作者的估计是自己手工合并约 10 分钟，给 Agent 写一条没有歧义的指令就要约 5 分钟，结果也未必满意[[30]](https://zhuanlan.zhihu.com/p/2021229438939965162)。
 
 #### 压缩丢指令，进度文件越写越长
 
@@ -657,7 +657,7 @@ Anthropic 的做法可以对照着看。初始化 Agent 先写好 init.sh 和进
 
 本章的结论可以和第 1 章对照着读。第 1 章说先把外壳调到头再谈换模型，这一章给了外壳能做的另一类事：把长任务拆短，在易错步骤上投票，加检查点，把单步错误率挡在放大之前。METR 的趋势说明，模型能独立做的任务每 7 个月翻一番，但在 80% 和 99% 的口径下，能交出去的长度远比宣传的数字短。决定一件事交给 Agent 多长之前，先把单步准确率测准，再按本章的公式算一遍。
 
-## 第 12 章 · 落地清单：按调优顺序逐项核对
+## 第 12 章 实践清单：按调优顺序逐项核对
 
 ### 12.1 开工前
 

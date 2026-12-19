@@ -4,7 +4,7 @@
 >
 > 使用方式：每章给结论、命令和踩坑表。模型和引擎数据来自 2026 年 10 月公开的模型卡、vLLM recipe 和 SGLang cookbook；4090 上的速度数据来自社区实测（作者、硬件和版本都在引用里写明），只能当量级参考，以你自己的机器为准。
 
-## 导读 · 先给结论
+## 导读：先给结论
 
 - **27B 是消费级单卡的甜点**：Qwen3.8-27B 是 Apache-2.0 许可的稠密视觉语言模型，原生 262K 上下文，自带 MTP 草稿头[[1]](https://huggingface.co/Qwen/Qwen3.8-27B)。它 64 层里只有 16 层是全注意力，其余 48 层是 Gated DeltaNet 线性注意力，所以长上下文的 KV 很便宜：f16 下每 token 只要 64 KiB，是同深度常规 27B 的四分之一[[4]](https://smeltcore.com/recipes/qwen3-8-27b-on-rtx-4090-128k-context-vision-chat-via-llama-cpp-q4-k-m/)。
 - **24 GB（4090）走 GGUF 4 bit**：UD-Q4_K_M 权重约 15.3 GiB，配 q8_0 KV 能放 128K 上下文并带视觉，总计约 21.1 GiB；换 q4_0 KV 能放满 262K[[4]](https://smeltcore.com/recipes/qwen3-8-27b-on-rtx-4090-128k-context-vision-chat-via-llama-cpp-q4-k-m/)。FP8 官方权重 28.7 GiB[[12]](https://huggingface.co/Qwen/Qwen3.8-27B-FP8)，4090 放不下。
@@ -24,7 +24,7 @@
 
 📎 与系列其他文档的分工：本篇是自部署三部曲的第一档。单机数据中心卡看 [LLM-51｜系统｜自部署推理实战：DeepSeek-V4-Flash 从单机到弹性上线](./51-deepseek-v4-flash-deploy.md)（第 51 篇），万亿参数级多节点看 [LLM-52｜系统｜一线大模型部署：Kimi K3 从选型算账到多节点上线](./52-kimi-k3-deploy.md)（第 52 篇）；原理看 [LLM-08｜系统｜大模型推理系统：全栈学习手册](./08-inference-systems.md)，算账看 [LLM-13｜系统｜自建推理成本与 GPU 选型：算账手册](./13-inference-cost-gpu.md)，开源模型选型看 [LLM-44｜系统｜开源权重模型选型与自托管：许可证、节奏与微调](./44-open-weights.md)。三档之后还有一篇边界案例，同一个 Kimi K3 不用 GPU、只用一台 CPU 和 NVMe 跑通，见第 53 篇 [LLM-53｜系统｜单台 CPU 跑万亿参数 MoE：Kimi-K3-in-C 工程解剖](./53-kimi-k3-in-c.md)。
 
-## 第 1 章 · 三档路线：为什么从单卡开始
+## 第 1 章 三档路线：单卡起步的定位
 
 ### 1.1 三档的分工
 
@@ -41,15 +41,15 @@
 - **适合**：本地编码助手和 Agent 实验；处理不能上传的文档、代码和日志；离线或弱网环境；评估一个开源模型是否够用，再决定要不要上更大的集群。
 - **不适合**：多人同时使用的线上服务（单卡并发很低，长上下文时只能串行）；需要高可用的业务（一张卡就是一个单点）；7×24 满载（消费卡的散热、驱动许可和 ECC 都不是为此设计的，见第 9 章）。
 
-> 💡 <b>先想清楚“谁在用”</b>：如果答案是“团队里十几个人一起用”，单卡大概率撑不住。单卡上一次 128K 的长输入就要预填充近 3 分钟，期间其他请求只能排队。这种场景直接看第 51 篇。
+> 💡 **先想清楚“谁在用”**：如果答案是“团队里十几个人一起用”，单卡大概率撑不住。单卡上一次 128K 的长输入就要预填充近 3 分钟，期间其他请求只能排队。这种场景直接看第 51 篇。
 
-## 第 2 章 · 为什么是 Qwen3.8-27B：架构决定显存
+## 第 2 章 选择 Qwen3.8-27B 的依据：架构决定显存
 
 ### 2.1 和部署相关的参数
 
 | 参数 | Qwen3.8-27B | 对部署的影响 |
 |---|---|---|
-| 参数量 / 结构 | 27B 稠密，视觉语言模型 | 每个 token 都要读全部权重，解码速度受显存带宽约束 |
+| 参数量与结构 | 27B 稠密，视觉语言模型 | 每个 token 都要读全部权重，解码速度受显存带宽约束 |
 | 层布局 | 64 层 = 16 × (3 层 Gated DeltaNet + 1 层 Gated Attention) | 只有 16 层产生随长度增长的 KV |
 | 注意力 | GQA：24 个 Q 头、4 个 KV 头，head_dim 256 | KV 头少，每 token 的 KV 小 |
 | 线性注意力 | 48 个 V 头、16 个 QK 头，head_dim 128；状态按 float32 保存 | 每个序列一份固定大小的循环状态，与长度无关，与并发数成正比 |
@@ -60,7 +60,7 @@
 
 数据来自模型卡[[1]](https://huggingface.co/Qwen/Qwen3.8-27B)。选它做单卡示例，最主要的原因是混合注意力让长上下文在消费卡上第一次变得现实，下一节细算。另外两点也合适：27B 在 4 bit 下约 15–17 GB，正好落在 24 GB 和 32 GB 卡的可用区间。许可证干净，模型卡在编码和 Agent 类评测上的成绩（如 SWE-bench Pro 61.7）足够当日常主力[[1]](https://huggingface.co/Qwen/Qwen3.8-27B)。
 
-### 2.2 为什么 KV 这么便宜
+### 2.2 KV 缓存开销低的原因
 
 常规 Transformer 每一层都存 K 和 V，KV 随上下文线性增长。Qwen3.8-27B 用的 Gated DeltaNet 是一种带门控和 delta 更新规则的线性注意力[[13]](https://arxiv.org/abs/2412.06464)，它把历史压缩进一个固定大小的状态矩阵，不存逐 token 的 KV。只有每 4 层里的那 1 层全注意力需要 KV，再加上 GQA 只有 4 个 KV 头[[14]](https://arxiv.org/abs/2305.13245)：
 
@@ -77,14 +77,14 @@
 
 ### 2.3 思考模式默认开启
 
-Qwen3.8 默认先输出一段思考内容再给答案，推理档位默认 xhigh，多轮对话默认保留历史思考（preserve_thinking）[[1]](https://huggingface.co/Qwen/Qwen3.8-27B)。这对单卡有两个直接影响：短问题也可能生成上千 token 的思考，体感延迟比非思考模型长；多轮 Agent 任务的上下文增长更快。第 7 章会讲怎么按场景调 reasoning_effort、怎么关掉思考。
+Qwen3.8 默认先输出一段思考内容再给答案，推理档位默认 xhigh，多轮对话默认保留历史思考（preserve_thinking）[[1]](https://huggingface.co/Qwen/Qwen3.8-27B)。这对单卡有两个直接影响：短问题也可能生成上千 token 的思考，实际等待时间比非思考模型长；多轮 Agent 任务的上下文增长更快。第 7 章会讲怎么按场景调 reasoning_effort、怎么关掉思考。
 
-## 第 3 章 · 显存账：24 GB 与 32 GB
+## 第 3 章 显存账：24 GB 与 32 GB
 
 ### 3.1 显存由五部分组成
 
 1. **权重**：由量化格式决定，占大头。
-2. <b>视觉编码器（mmproj）</b>：BF16 约 0.87 GiB，只做文本时可以不加载。
+2. **视觉编码器（mmproj）**：BF16 约 0.87 GiB，只做文本时可以不加载。
 3. **KV 缓存**：16 层 × 上下文长度 × KV 精度。
 4. **循环状态**：每个序列约 0.15 GiB（float32），乘以槽位数。
 5. **运行时缓冲**：CUDA 上下文、计算图、llama.cpp 预填充时把量化 KV 转回 f16 的缓冲、vLLM / SGLang 的 CUDA graph，加上桌面显示占用。
@@ -127,7 +127,7 @@ Qwen3.8 默认先输出一段思考内容再给答案，推理档位默认 xhigh
 
 ![5090 上的 KV 池：先被状态和视觉部分卡住](assets/50-consumer-gpu-deploy/fig-04.jpg)
 
-## 第 4 章 · 量化：选哪个文件
+## 第 4 章 量化：选哪个文件
 
 ### 4.1 可选的格式
 
@@ -142,7 +142,7 @@ Qwen3.8 默认先输出一段思考内容再给答案，推理档位默认 xhigh
 
 下载前要多看几眼。unsloth 在 2026-08-19 删掉了非 Dynamic 的 Q4_K_M、Q5_K_M、IQ4_NL 等文件，只保留 UD- 前缀版本，旧教程里的文件名现在会 404[[4]](https://smeltcore.com/recipes/qwen3-8-27b-on-rtx-4090-128k-context-vision-chat-via-llama-cpp-q4-k-m/)[[8]](https://huggingface.co/unsloth/Qwen3.8-27B-GGUF)。同名量化在不同发布者那里大小不同：Q4_K_M 从 16.81 GB 到 18.97 GB 都有，下载前看字节数，不要只看标签[[4]](https://smeltcore.com/recipes/qwen3-8-27b-on-rtx-4090-128k-context-vision-chat-via-llama-cpp-q4-k-m/)。截至 2026-10-16，Qwen 官方账号下的 Qwen3.8-27B 只有 BF16 和 FP8 版本，未见官方 GGUF，市面上的 GGUF 都是社区转换[[4]](https://smeltcore.com/recipes/qwen3-8-27b-on-rtx-4090-128k-context-vision-chat-via-llama-cpp-q4-k-m/)。其他 Qwen 型号曾有官方 GGUF（如 [Qwen2.5-7B-Instruct-GGUF](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct-GGUF)），这一条只对 Qwen3.8-27B 成立。下载时核对发布账号、转换者和校验值。
 
-### 4.2 NVFP4 为什么适合 5090
+### 4.2 NVFP4 在 5090 上的硬件适配
 
 NVFP4 是 NVIDIA 的 4 bit 浮点格式：每 16 个数共享一个 FP8 缩放因子，再叠加一个张量级缩放，精度损失比常规 4 bit 整数量化小[[17]](https://developer.nvidia.com/blog/introducing-nvfp4-for-efficient-and-accurate-low-precision-inference/)。Blackwell（含消费级 sm120）有原生 FP4 张量核，vLLM 在 5090 上选的是 FlashInfer 的 CUTLASS NVFP4 内核，不是模拟回退[[2]](https://recipes.vllm.ai/Qwen/Qwen3.8-27B)。
 
@@ -159,7 +159,7 @@ NVFP4 是 NVIDIA 的 4 bit 浮点格式：每 16 个数共享一个 FP8 缩放�
 
 KV 精度是 24 GB 卡上最有效的长度杠杆：q8_0 相对 f16 减半，q4_0 再减半。代价是注意力精度，社区实测还发现 q8_0 KV 在这个架构上超过 128K 不稳定，所以 262K 的配方都用 q4_0[[5]](https://github.com/mikecovlee/qwen3.8-27b-24gb-recipe)。规则只有一条：**K 和 V 用同一种类型**，原因在第 5 章。KV 量化对答案质量的影响没有统一结论，上线前用你自己的长文档任务对比 q8_0 和 q4_0。
 
-## 第 5 章 · 路线 A：llama.cpp / Ollama（24 GB 卡首选）
+## 第 5 章 路线 A：llama.cpp / Ollama（24 GB 卡首选）
 
 llama.cpp 是消费卡上最省心的路线：GGUF 单文件、显存分配可预测、自带 OpenAI 兼容的 llama-server、视觉和 MTP 都已支持[[4]](https://smeltcore.com/recipes/qwen3-8-27b-on-rtx-4090-128k-context-vision-chat-via-llama-cpp-q4-k-m/)[[5]](https://github.com/mikecovlee/qwen3.8-27b-24gb-recipe)。Ollama 封装了同一套内核，适合“装完就用”，代价是参数藏得更深。本章先给 4090 的标准配置，再讲 262K、MTP 和 Ollama。
 
@@ -172,7 +172,7 @@ llama.cpp 是消费卡上最省心的路线：GGUF 单文件、显存分配可�
 # 编译（CUDA）。默认只编译对称的 FA 量化组合，要试非对称组合才加 -DGGML_CUDA_FA_QUANTS=allgit clone https://github.com/ggml-org/llama.cpp && cd llama.cppcmake -B build -DGGML_CUDA=ONcmake --build build --config Release -j# 下载权重和视觉投影（unsloth Dynamic 版，MTP 头已内嵌）hf download unsloth/Qwen3.8-27B-GGUF \  Qwen3.8-27B-UD-Q4_K_M.gguf mmproj-BF16.gguf --local-dir ./qwen3.8-27b
 ```
 
-编译选项见 llama.cpp 的构建文档[[10]](https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md)。两点注意：<b>--reasoning-effort 需要 b10434 之后的版本</b>，旧版本只能用 --chat-template-kwargs 传；Windows 上 CUDA 12.4 的预编译包在社区实测中会静默退回 CPU，速度掉一个数量级，请用 CUDA 13 的包或自己编译[[4]](https://smeltcore.com/recipes/qwen3-8-27b-on-rtx-4090-128k-context-vision-chat-via-llama-cpp-q4-k-m/)[[5]](https://github.com/mikecovlee/qwen3.8-27b-24gb-recipe)。
+编译选项见 llama.cpp 的构建文档[[10]](https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md)。两点注意：**--reasoning-effort 需要 b10434 之后的版本**，旧版本只能用 --chat-template-kwargs 传；Windows 上 CUDA 12.4 的预编译包在社区实测中会静默退回 CPU，速度掉一个数量级，请用 CUDA 13 的包或自己编译[[4]](https://smeltcore.com/recipes/qwen3-8-27b-on-rtx-4090-128k-context-vision-chat-via-llama-cpp-q4-k-m/)[[5]](https://github.com/mikecovlee/qwen3.8-27b-24gb-recipe)。
 
 ### 5.2 4090 标准配置：128K + 视觉
 
@@ -230,7 +230,7 @@ Ollama 的两个标签行为不同[[4]](https://smeltcore.com/recipes/qwen3-8-27
 
 ![选配置的决策树](assets/50-consumer-gpu-deploy/fig-05.jpg)
 
-## 第 6 章 · 路线 B：5090 上的 vLLM / SGLang
+## 第 6 章 路线 B：5090 上的 vLLM / SGLang
 
 5090 的 32 GB 和原生 FP4 让 NVFP4 成为主力格式，也让 vLLM、SGLang 这类服务引擎在单卡上可用[[2]](https://recipes.vllm.ai/Qwen/Qwen3.8-27B)[[3]](https://docs.sglang.io/cookbook/autoregressive/Qwen/Qwen3.8-27B)。相比 llama.cpp，它们的优势是连续批处理、前缀缓存、工具调用解析和更成熟的投机解码；代价是显存更紧、参数更多、上下文默认更短。
 
@@ -246,12 +246,12 @@ vllm serve Inferact/Qwen3.8-27B-NVFP4 \  --tensor-parallel-size 1 \  --max-model
 | 参数 | 原因 |
 |---|---|
 | --enforce-eager | 不加时在 CUDA graph 捕获阶段报 “Tried to allocate 784.00 MiB” OOM，调 --gpu-memory-utilization 也没用 |
-| --kv-cache-dtype fp8 | 把 KV 池从约 7.6 万提到约 9.1 万 token；不是必需项 |
+| --kv-cache-dtype fp8 | 把 KV 池从约 7.6 万提到约 91k token；不是必需项 |
 | --max-model-len 32768 | 单卡 5090 的稳妥起点；要更长先加 --language-model-only 腾出显存 |
 | --reasoning-parser qwen3 | 把思考内容放进 reasoning_content；不加时整段思考进 content |
 | --tool-call-parser qwen3_coder | Qwen3.8 的工具调用格式，Agent 场景必需 |
 
-以上都来自 vLLM recipe 的 5090 实测[[2]](https://recipes.vllm.ai/Qwen/Qwen3.8-27B)。eager 模式会损失一部分解码速度，这是 32 GB 卡上用 vLLM 的固定代价；MTP 打开后 KV 池几乎不变（约 9.0 万 token），接受率 0.754，用 Prometheus 指标 vllm:spec_decode_num_accepted_tokens_total 除以 vllm:spec_decode_num_draft_tokens_total 计算[[2]](https://recipes.vllm.ai/Qwen/Qwen3.8-27B)。
+以上都来自 vLLM recipe 的 5090 实测[[2]](https://recipes.vllm.ai/Qwen/Qwen3.8-27B)。eager 模式会损失一部分解码速度，这是 32 GB 卡上用 vLLM 的固定代价；MTP 打开后 KV 池几乎不变（约 90k token），接受率 0.754，用 Prometheus 指标 vllm:spec_decode_num_accepted_tokens_total 除以 vllm:spec_decode_num_draft_tokens_total 计算[[2]](https://recipes.vllm.ai/Qwen/Qwen3.8-27B)。
 
 ### 6.2 SGLang 单卡
 
@@ -274,9 +274,9 @@ SGLang cookbook 在 5090 上测过 15 种组合，几条和单卡强相关的结
 
 ### 6.3 两张 5090
 
-两张 5090 做 TP2 可以用满 262K：vLLM recipe 的实测里，FP8 的 KV 池约 37.7 万 token，Inferact NVFP4 约 44.6 万（接受率 0.897），unsloth NVFP4 约 92.1 万（接受率 0.788）[[2]](https://recipes.vllm.ai/Qwen/Qwen3.8-27B)。但消费卡之间没有 NVLink，TP 的 all-reduce 走 PCIe，收益主要是“放得下”和“并发多一点”，单用户速度不会翻倍。到了需要两张卡的地步，先想想第 9 章的限制和第 11 章的升级信号。
+两张 5090 做 TP2 可以用满 262K：vLLM recipe 的实测里，FP8 的 KV 池约 377k token，Inferact NVFP4 约 44.6 万（接受率 0.897），unsloth NVFP4 约 92.1 万（接受率 0.788）[[2]](https://recipes.vllm.ai/Qwen/Qwen3.8-27B)。但消费卡之间没有 NVLink，TP 的 all-reduce 走 PCIe，收益主要是“放得下”和“并发多一点”，单用户速度不会翻倍。到了需要两张卡的地步，先想想第 9 章的限制和第 11 章的升级信号。
 
-## 第 7 章 · 客户端：思考模式与采样参数
+## 第 7 章 客户端：思考模式与采样参数
 
 ### 7.1 两套采样预设
 
@@ -300,16 +300,16 @@ from openai import OpenAIcli = OpenAI(base_url="http://127.0.0.1:8080/v1", api_k
 - **多轮保留思考**：模型默认 preserve_thinking，Agent 多轮调用时把上一轮的 reasoning_content 原样回传，效果更稳；但上下文增长更快，长会话要设压缩或截断策略[[1]](https://huggingface.co/Qwen/Qwen3.8-27B)。
 - **max_tokens 要给思考留空间**：xhigh 档位下短问题也可能先写上千 token，max_tokens 设成 1024 时常见“只有思考、没有答案”。
 
-> 💡 **单卡上思考档位就是延迟档位**：4090 上 40 token/s 时，2,000 token 的思考就是 50 秒。日常问答默认 low 或关思考，只在编码和复杂推理时开 xhigh，体感差别比换显卡还大。
+> 💡 **单卡上思考档位就是延迟档位**：4090 上 40 token/s 时，2,000 token 的思考就是 50 秒。日常问答默认 low 或关思考，只在编码和复杂推理时开 xhigh，响应速度的差别比换显卡还大。
 
-## 第 8 章 · 单卡怎么测
+## 第 8 章：单卡压测方法
 
 ### 8.1 测四个数
 
 | 指标 | 怎么读 | 决定了什么 |
 |---|---|---|
 | Prefill 速度（token/s） | llama-server 响应里的 timings.prompt_per_second；vLLM / SGLang 用流式请求测首 token 时间再换算 | 长文档、长代码库输入的等待时间 |
-| TTFT（秒） | 发出请求到第一个 token | 交互体感；思考模式下还要加上思考时长 |
+| TTFT（秒） | 发出请求到第一个 token | 交互响应体验；思考模式下还要加上思考时长 |
 | 解码速度（token/s） | timings.predicted_per_second；或输出 token 数 ÷（总时长 − TTFT） | 答案和思考的生成速度 |
 | MTP 接受率 | llama.cpp 的 draft 统计；vLLM 的 spec_decode 指标；SGLang 的平均接受长度 | 投机解码值不值得开 |
 
@@ -324,7 +324,7 @@ from openai import OpenAIcli = OpenAI(base_url="http://127.0.0.1:8080/v1", api_k
 
 ### 8.2 社区实测的量级
 
-| 硬件 / 配置 | 短上下文解码 | 长上下文解码 | Prefill | 来源 |
+| 硬件与配置 | 短上下文解码 | 长上下文解码 | Prefill | 来源 |
 |---|---|---|---|---|
 | RTX A5000 24 GB，IQ3_S-mtp，q4_0 KV，MTP | 57–58 token/s | 128K 约 33，250K 约 27.5 | 2K–32K 约 900；128K 645（TTFT 约 170 秒） | mikecovlee[[5]](https://github.com/mikecovlee/qwen3.8-27b-24gb-recipe) |
 | RTX 4090，UD-Q4_K_XL，fork 版 KV 量化，165K | 60–70 token/s（32K 内） | 160K 约 41–47 | 32K 内 2400–2500；160K 约 1500–1600 | ryan4yin[[6]](https://gist.github.com/ryan4yin/19db9fa44972c5735c1d181e8888d4fe) |
@@ -337,7 +337,7 @@ from openai import OpenAIcli = OpenAI(base_url="http://127.0.0.1:8080/v1", api_k
 
 > 🔑 **单卡的真正瓶颈是 Prefill**：解码 30–60 token/s 已经够看，但 128K 输入要等近 3 分钟才出第一个字。日常用法要尽量让长前缀命中缓存（llama-server 的槽位缓存、vLLM / SGLang 的前缀缓存），别每轮都把整个代码库重新塞进去。
 
-## 第 9 章 · 消费卡的边界
+## 第 9 章：消费卡的边界
 
 | 限制 | 表现 | 应对 |
 |---|---|---|
@@ -351,7 +351,7 @@ from openai import OpenAIcli = OpenAI(base_url="http://127.0.0.1:8080/v1", api_k
 
 驱动许可一行刻意写得保守：条款会随版本变化，也和使用场景有关（个人开发、内部实验、对外收费服务的结论可能不同），请以你所用驱动版本的许可文本和法务意见为准。
 
-## 第 10 章 · 和 API、云 GPU 比算账
+## 第 10 章：和 API、云 GPU 比算账
 
 ### 10.1 单卡每百万 token 的成本
 
@@ -377,7 +377,7 @@ from openai import OpenAIcli = OpenAI(base_url="http://127.0.0.1:8080/v1", api_k
 
 > 🔑 **结论**：5090 + NVFP4 在每天几小时的重度编码 / Agent 使用下就能比 API 便宜；4090 要接近全天满载才划算，它的价值更多在“数据不出机器”和“离线可用”。只为了省钱、用量又不稳定，直接用 API。
 
-## 第 11 章 · 什么时候升级到下一档
+## 第 11 章：什么时候升级到下一档
 
 ### 11.1 升级信号
 
@@ -422,7 +422,7 @@ from openai import OpenAIcli = OpenAI(base_url="http://127.0.0.1:8080/v1", api_k
 > 4. 分档测 Prefill 和解码，用带宽上限检查结果是否合理。
 > 5. 用利用率算盈亏点；出现排队、SLO 或模型不够用的信号时升级到数据中心卡。
 
-## 第 12 章 · 踩坑清单：多数是软件栈悄悄变慢
+## 第 12 章 踩坑清单：多数是软件栈悄悄变慢
 
 消费卡的环境差异最大：驱动、CUDA、编译选项、主机内存，甚至桌面是否占着显存都会影响结果。这一章汇总媒体评测、Hugging Face 讨论区、GitHub 和论坛里报告的问题。Tom's Hardware 的横评结论很直接：只看显存容量不够，软件栈和引擎的瓶颈常常比硬件更大 [[19]](https://www.tomshardware.com/tech-industry/artificial-intelligence/benchmarking-qwen-3-8-27b-on-rtx-5090-and-beyond-vram-capacity-alone-cant-overcome-severe-software-and-inference-engine-bottlenecks)。
 

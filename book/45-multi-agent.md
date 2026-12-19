@@ -4,10 +4,10 @@
 >
 > 使用方式：还在犹豫拆不拆，读第 1、2 章；已经决定拆，读第 3、6、7 章；上线后效果不稳，读第 8–10 章；第 11 章的清单可直接用于方案评审。文中版本、价格和基准分数核对于 2026 年 10 月 13 日。
 
-## 导读 · 先给结论
+## 导读：先给结论
 
 - **先和单 Agent 等预算比**。260 个配置的缩放研究（arXiv v3）中，多 Agent 相对单 Agent 的变化从 Finance-Agent 的 +80.8% 到 PlanCraft 的 −70.0%；单 Agent 基线超过约 45% 后，再加 Agent 收益趋零甚至为负[[1]](https://arxiv.org/abs/2512.08296)。这是经验规律，不是定律。
-- <b>Cognition 的经验建议是“写操作单线程”</b>：写操作只留一条线程、其他 Agent 贡献判断而非动作时，多 Agent 更容易有效（也有带任务锁、分支或合并协调的多写者实验，并非全行业必要条件）[[2]](https://cognition.com/blog/multi-agents-working)；以读为主的系统比以写为主的容易做[[3]](https://www.langchain.com/blog/how-and-when-to-build-multi-agent-systems)。
+- **Cognition 的经验建议是“写操作单线程”**：写操作只留一条线程、其他 Agent 贡献判断而非动作时，多 Agent 更容易有效（也有带任务锁、分支或合并协调的多写者实验，它属于工程经验而非硬性限制）[[2]](https://cognition.com/blog/multi-agents-working)；以读为主的系统比以写为主的容易做[[3]](https://www.langchain.com/blog/how-and-when-to-build-multi-agent-systems)。
 - **辩论的收益大多来自多采样加投票**。多数投票解释了辩论的大部分收益[[4]](https://arxiv.org/abs/2508.17536)；5 种辩论方法在 36 个场景里对思维链的胜率都不超过 20%[[5]](https://arxiv.org/abs/2502.08788)。
 - **拓扑决定误差会不会放大**：独立式架构误差放大 17.2 倍，集中式 4.4 倍[[1]](https://arxiv.org/abs/2512.08296)。MAST 的 1642 条轨迹里，系统设计类失败合计 44.2%，任务验证类 23.5%（本文按论文占比求和）[[6]](https://arxiv.org/abs/2503.13657)。
 - **归因比检测难得多**：Who&amp;When 上，有标准答案时定位出错步骤的最好成绩，算法生成子集 25.51%，人工构造子集 7.02%[[7]](https://arxiv.org/abs/2505.00212)；AgenTracer-8B 在人工构造子集上做到 Agent 级 69.10%、步骤级 20.68%[[8]](https://arxiv.org/abs/2509.03312)。
@@ -15,7 +15,7 @@
 
 📎 与系列其他文档的分工：「Agent 工程实战」第 5 章讲“拆不拆”，本篇讲拆了以后怎么编排、通信、查错、评测和控成本；A2A 协议见「Agent 协议与工具链」第 6 章；OTel 基础属性见「LLM 应用评测与可观测」第 7 章。
 
-## 第 1 章 · 争论两年后的经验：从“别建多 Agent”到“写操作单线程”
+## 第 1 章 争论两年后的经验：从“别建多 Agent”到“写操作单线程”
 
 结论先行：2025 年的争论双方各对了一半，2026 年的新材料把两边拼成一条规则：**写操作只留一条线程，其他 Agent 负责读、评审和出主意**。
 
@@ -34,7 +34,7 @@ LangChain 随后给出调和：上下文工程是关键；主要做“读”的�
 2026-04 的续篇结论是：写操作保持单线程、额外 Agent 贡献“智能”而非“动作”时，多 Agent 有效[[2]](https://cognition.com/blog/multi-agents-working)。有效的形态：
 
 - **干净上下文的评审者**：Devin Review 在 Devin 写的 PR 上平均每个找出 2 个 bug，约 58% 严重；写代码和评审的 Agent 事先不共享上下文时效果最好[[2]](https://cognition.com/blog/multi-agents-working)。执行者需要完整上下文，评审者恰恰需要没被执行过程影响的视角，两者不矛盾。
-- <b>“聪明朋友”</b>：快模型当主力，难点时把完整上下文的分叉交给强模型请教，Cognition 称之为 80/20 的做法；生产中让 Claude 和 GPT 互相请教，定位为“能力路由器，而不是难度升级器”[[2]](https://cognition.com/blog/multi-agents-working)。
+- **“聪明朋友”**：快模型当主力，难点时把完整上下文的分叉交给强模型请教，Cognition 称之为 80/20 的做法；生产中让 Claude 和 GPT 互相请教，定位为“能力路由器，而不是难度升级器”[[2]](https://cognition.com/blog/multi-agents-working)。
 - **管理者加子 Devin**：经内部 MCP 协调，暴露的问题是管理者指令过细、子 Agent 假设彼此共享状态、默认没有相互通信[[2]](https://cognition.com/blog/multi-agents-working)。
 
 Cognition 还认为无结构的 Agent 群“大多是干扰”，实用形态是“映射、归并再加管理”；它列举的大规模多 Agent 演示，共同点是成功标准简单且可自动验证[[2]](https://cognition.com/blog/multi-agents-working)。
@@ -51,7 +51,7 @@ Anthropic 在 2026 年给出两种新形态：没有编排者的对等 Agent（1
 > - 执行者要完整上下文，评审者要干净上下文。
 > - 代码编排是默认，模型编排是例外。
 
-## 第 2 章 · 先问单 Agent 够不够
+## 第 2 章：先问单 Agent 够不够
 
 结论先行：多 Agent 的收益强烈依赖任务结构。能拆成独立子问题的任务收益大，前后强依赖的规划任务一律变差，单 Agent 已经做得不错的任务再加 Agent 基本没用。依据主要是 Google Research、Google DeepMind 和 MIT 的缩放研究，数字一律取 arXiv v3[[1]](https://arxiv.org/abs/2512.08296)。
 
@@ -91,7 +91,7 @@ arXiv v3 评测了 260 个配置：6 个基准（BrowseComp-Plus、Finance-Agent
 > - 把 45% 当硬阈值。它是特定基准和模型上的经验拐点，要用自己的评测集验证。
 > - 只看平均提升。同一架构在一个基准 +80%、另一个 −50%，平均数没有意义。
 
-## 第 3 章 · 编排模式图谱
+## 第 3 章：编排模式图谱
 
 结论先行：多 Agent 编排可按两个问题分类：**谁决定下一步**（代码、中心 Agent 还是各 Agent 自己），**谁有权写**（一个、按分区多个还是都能写）。先回答第二个，因为写权限决定了冲突和误差放大的程度。
 
@@ -104,7 +104,7 @@ arXiv v3 评测了 260 个配置：6 个基准（BrowseComp-Plus、Finance-Agent
 | 编排者-执行者 | 主 Agent 拆任务、派工、汇总 | 只有主 Agent | Anthropic 研究系统[[9]](https://www.anthropic.com/engineering/multi-agent-research-system)、Manus Wide Research[[18]](https://manus.im/blog/manus-wide-research-solve-context-problem) |
 | 规划者-工人-裁判 | 规划者递归拆分，工人只干活，裁判每轮判定是否继续 | 工人各写分区 | Cursor Agent 群[[19]](https://cursor.com/blog/scaling-agents) |
 | 交接 / Swarm | 控制权整体交给另一个 Agent | 同一时刻一个 | OpenAI Agents SDK 交接[[15]](https://openai.github.io/openai-agents-python/multi_agent/)、langgraph-swarm[[20]](https://www.langchain.com/blog/benchmarking-multi-agent-architectures) |
-| 黑板 / 消息池 | 向共享池发布结构化消息，按订阅读取 | 按角色分工 | MetaGPT[[21]](https://arxiv.org/abs/2308.00352)、Claude Code Agent 团队[[22]](https://code.claude.com/docs/en/agent-teams) |
+| 黑板或消息池 | 向共享池发布结构化消息，按订阅读取 | 按角色分工 | MetaGPT[[21]](https://arxiv.org/abs/2308.00352)、Claude Code Agent 团队[[22]](https://code.claude.com/docs/en/agent-teams) |
 | 路由 | 分类器把请求分给专家 Agent | 被选中的专家 | LangChain Router 模式[[12]](https://docs.langchain.com/oss/python/langchain/multi-agent) |
 | 对等 + 锁 | 无编排者，各自认领任务 | 都能写，靠锁和合并 | Anthropic C 编译器[[13]](https://www.anthropic.com/engineering/building-c-compiler) |
 | 顾问 | 小模型执行，按需请教大模型 | 只有执行者 | Anthropic advisor 工具[[14]](https://claude.com/blog/the-advisor-strategy) |
@@ -131,7 +131,7 @@ Anthropic 的顾问模式由 Sonnet 或 Haiku 负责整个执行，难点时调�
 > - 主管转述会损耗信息，让子 Agent 结果原样透传或写文件只传引用。
 > - 想降本，顾问模式和模型搭配比增加 Agent 更有效。
 
-## 第 4 章 · 集成与辩论：等算力下的真实收益
+## 第 4 章 集成与辩论：等算力下的真实收益
 
 结论先行：多个 Agent 各自作答再投票，或多轮辩论，确实能提高准确率；但在**等算力**对照下，大部分收益来自多采样再投票，辩论本身的增量很小。真要辩论，换不同家族的模型比同一模型扮演不同角色更有希望。
 
@@ -153,9 +153,9 @@ Du 等人 2023-05 的论文让多个 chatGPT 实例各自作答，再互读答�
 
 ### 4.2 等算力复查
 
-- <b>InstaDeep（2023-11）</b>：辩论“不能稳定地超过”自洽性和多路径集成；调过超参数后个别方法（如 Multi-Persona）更好[[25]](https://arxiv.org/abs/2311.17371)。能赢，但要调参，而且不稳。
-- <b>《别再高估多 Agent 辩论》（2025-02）</b>：5 种辩论方法、9 个基准、4 个模型，36 个场景里没有一种方法对思维链的胜率超过 20%，即使用多得多的算力也常常赢不了思维链和自洽性；**模型异构**能稳定改善辩论[[5]](https://arxiv.org/abs/2502.08788)。
-- <b>《辩论还是投票》（2025-08）</b>：7 个基准、5 个 Agent、2/3/5 轮，多数投票解释了辩论的大部分收益；作者把辩论建模为信念上的鞅过程，说明单靠辩论不能提高答对的期望[[4]](https://arxiv.org/abs/2508.17536)。
+- **InstaDeep（2023-11）**：辩论“不能稳定地超过”自洽性和多路径集成；调过超参数后个别方法（如 Multi-Persona）更好[[25]](https://arxiv.org/abs/2311.17371)。能赢，但要调参，而且不稳。
+- **《别再高估多 Agent 辩论》（2025-02）**：5 种辩论方法、9 个基准、4 个模型，36 个场景里没有一种方法对思维链的胜率超过 20%，即使用多得多的算力也常常赢不了思维链和自洽性；**模型异构**能稳定改善辩论[[5]](https://arxiv.org/abs/2502.08788)。
+- **《辩论还是投票》（2025-08）**：7 个基准、5 个 Agent、2/3/5 轮，多数投票解释了辩论的大部分收益；作者把辩论建模为信念上的鞅过程，说明单靠辩论不能提高答对的期望[[4]](https://arxiv.org/abs/2508.17536)。
 
 同一模型的多个副本互相说服，信息量没有增加；能增加信息量的是更多独立样本和不同来源的知识。
 
@@ -169,23 +169,23 @@ Du 等人 2023-05 的论文让多个 chatGPT 实例各自作答，再互读答�
 
 MoA 分若干层，每层 Agent 参考上一层所有输出，最后由聚合者作答；只用开源模型的 MoA 在 AlpacaEval 2.0 上得到 65.1%，高于 GPT-4 Omni 的 57.5%[[27]](https://arxiv.org/abs/2406.04692)。它衡量的是开放式生成的偏好质量，不能直接外推到有标准答案的推理任务。
 
-### 4.5 怎么做一次公平的对照
+### 4.5 公平对照的设计方法
 
 1. 固定总预算（token 或美元），而不是固定 Agent 数。
 2. 至少放三个基线：单次思维链、同预算的自洽性投票、同预算的单 Agent 多次重试。
 3. 多跑几次报告误差范围；Du 等人的算术任务标准差就有 4–5 个点[[24]](https://arxiv.org/abs/2305.14325)。
 4. 辩论赢了再做消融：去掉辩论只留投票，看还剩多少收益。
 
-## 第 5 章 · 角色扮演与 SOP 框架、自动化工作流搜索
+## 第 5 章：角色扮演与 SOP 框架、自动化工作流搜索
 
 结论先行：2023 年的角色扮演框架留下的可复用经验有三件事，给 Agent 起“CEO”“程序员”的名字不在其中：把标准作业流程（SOP）写成固定阶段，Agent 之间传结构化消息，加入可执行的验证。2024 年起，一些研究让模型自己搜索工作流结构，在有明确指标的任务上效果不错。
 
 ### 5.1 四个代表框架
 
-- <b>CAMEL（2023-03）</b>：“AI 用户”和“AI 助手”两个角色对话，用起始提示词固定角色[[28]](https://arxiv.org/abs/2303.17760)。
-- <b>MetaGPT（2023）</b>：SOP 编码进提示词，流水线式分配角色；共享消息池，按订阅发布和读取结构化消息；HumanEval 85.9%、MBPP 87.7%（Pass@1），可执行反馈在 MBPP 上绝对提升 5.4%[[21]](https://arxiv.org/abs/2308.00352)。
-- <b>ChatDev（2023-07）</b>：设计、编码、测试的瀑布式阶段；“聊天链”规定沟通什么，“沟通去幻觉”规定怎么沟通；加入评审角色能发现更多漏洞[[29]](https://arxiv.org/abs/2307.07924)。
-- <b>AutoGen（2023-08）</b>：可对话的 Agent（背后可以是模型、工具或人），支持双 Agent、群聊等模式[[30]](https://arxiv.org/abs/2308.08155)。
+- **CAMEL（2023-03）**：“AI 用户”和“AI 助手”两个角色对话，用起始提示词固定角色[[28]](https://arxiv.org/abs/2303.17760)。
+- **MetaGPT（2023）**：SOP 编码进提示词，流水线式分配角色；共享消息池，按订阅发布和读取结构化消息；HumanEval 85.9%、MBPP 87.7%（Pass@1），可执行反馈在 MBPP 上绝对提升 5.4%[[21]](https://arxiv.org/abs/2308.00352)。
+- **ChatDev（2023-07）**：设计、编码、测试的瀑布式阶段；“聊天链”规定沟通什么，“沟通去幻觉”规定怎么沟通；加入评审角色能发现更多漏洞[[29]](https://arxiv.org/abs/2307.07924)。
+- **AutoGen（2023-08）**：可对话的 Agent（背后可以是模型、工具或人），支持双 Agent、群聊等模式[[30]](https://arxiv.org/abs/2308.08155)。
 
 真正起作用的往往是 SOP 和验证，而不是角色名：MetaGPT 的可执行反馈提升 5.4%[[21]](https://arxiv.org/abs/2308.00352)；MAST 在 ChatDev 上加入高层任务目标验证提升 15.6%，只改进角色说明提升 9.4%[[6]](https://arxiv.org/abs/2503.13657)。写死阶段的 SOP 框架本质上就是工作流，只是节点由 Agent 执行。
 
@@ -204,9 +204,9 @@ MoA 分若干层，每层 Agent 参考上一层所有输出，最后由聚合者
 
 ### 5.4 拓扑也会影响结果
 
-MultiAgentBench 比较了星形、链形、树形和图形四种拓扑：研究类场景里图形在任务表现、规划效率和 token 用量上都最好，树形最差（token 多、得分最低）；加入认知规划让里程碑达成率提高 3%[[35]](https://arxiv.org/abs/2503.01935)。层级越深不一定越好，每多一层就多一次转述。
+MultiAgentBench 比较了星形、链形、树形和图形四种拓扑：研究类场景里图形在任务表现、规划效率和 token 用量上都最好，树形最差（token 多、得分最低）；加入认知规划让里程碑达成率提高 3%[[35]](https://arxiv.org/abs/2503.01935)。层级越深未必越好，每多一层就多一次转述。
 
-## 第 6 章 · 通信与状态
+## 第 6 章：通信与状态
 
 结论先行：多 Agent 的质量问题大多出在“传了什么”和“谁能改什么”上。三条规则：按角色决定传完整上下文、分叉、任务书还是干净上下文；大块产物写到文件系统，Agent 之间只传引用；共享状态要么只有一个写者，要么有明确的锁、分区和合并规则。
 
@@ -256,7 +256,7 @@ Anthropic 让子 Agent 把产物写到文件系统，只向主 Agent 返回轻�
 
 📎 子 Agent 确实需要从同一个状态出发时，可以从父沙盒 fork：暂停并做一份快照，再并行恢复出 n 台，每台继承磁盘、内存和 shell 会话，各自试一种改法，最后只留最好的一台。这套机制见第 57 篇 [LLM-57｜工程｜全平台 Agent 沙盒实践：用一套 K8s 调度四种操作系统的虚拟机](./57-agent-sandbox-k8s.md) 第 10 章。
 
-## 第 7 章 · 并行子 Agent 实务：限额与默认值
+## 第 7 章 并行子 Agent 实务：限额与默认值
 
 结论先行：大多数团队接触多 Agent 的第一站是产品自带的子 Agent。各家默认设计高度一致：子 Agent 有独立上下文、只回摘要，嵌套深度和并发数有上限，并行要显式开启或显式要求。版本号变动频繁，以下核对于 2026-10。
 
@@ -290,7 +290,7 @@ Kimi K2.5 不靠提示词编排，而是用强化学习训练编排者。以下�
 
 📎 延伸阅读：并发上限之外给人的消息多留一个槽位，新活就挡不住人推进已有任务，主动式编码 Agent 的 Worker 槽位设计见 [LLM-67｜工程｜主动式编码 Agent 的领域模型：dsh-superagent 深研](./67-proactive-coding-agent.md) 第 5 章。
 
-## 第 8 章 · 多 Agent 为什么失败
+## 第 8 章：多 Agent 的典型失败模式
 
 结论先行：多 Agent 的失败大多出在设计和验收上，很少是因为模型不够聪明：任务和角色说明不清、不知道何时该停、Agent 之间对不齐、没人认真验证。规模变大后，还会出现抢锁、互相覆盖、设计分裂等单 Agent 没有的协调故障。
 
@@ -334,7 +334,7 @@ MAST-Data 包含 1642 条标注轨迹，来自 ChatDev、MetaGPT、HyperAgent、
 > - 验证类失败近四分之一：要验证，还要验证验证者。
 > - 规模化后的故障需要结构性修法：分区、参照答案、协调者。
 
-## 第 9 章 · 失败归因：是哪个 Agent、在哪一步出的错
+## 第 9 章 失败归因：是哪个 Agent、在哪一步出的错
 
 结论先行：知道任务失败了容易，知道哪个 Agent 在哪一步做错了很难。现有自动方法找“哪个 Agent”能做到五到七成，找“哪一步”则显著依赖数据子集：AgenTracer 论文中人工构造子集最好约 20.68%，算法生成子集上 AgenTracer 有标准答案时 42.86%、无标准答案时 37.30%，都不是通用上限。日志和回放能力要从设计阶段就按归因的需要准备。
 
@@ -344,9 +344,9 @@ MAST-Data 包含 1642 条标注轨迹，来自 ChatDev、MetaGPT、HyperAgent、
 
 ### 9.2 三种方法的成绩
 
-下表是论文表 1 的数字（GPT-4o），每格写“Agent 级 / 步骤级”[[7]](https://arxiv.org/abs/2505.00212)。“有标准答案”指把任务的正确答案提供给模型；“算法生成”和“人工构造”是两个子集。
+下表是论文表 1 的数字（GPT-4o），每格写“Agent 级与步骤级”（斜杠前为 Agent 级，斜杠后为步骤级）[[7]](https://arxiv.org/abs/2505.00212)。“有标准答案”指把任务的正确答案提供给模型；“算法生成”和“人工构造”是两个子集。
 
-| 方法 | 有标准答案 · 算法生成 | 有标准答案 · 人工构造 | 无标准答案 · 算法生成 | 无标准答案 · 人工构造 |
+| 方法 | 有标准答案（算法生成） | 有标准答案（人工构造） | 无标准答案（算法生成） | 无标准答案（人工构造） |
 |---|---|---|---|---|
 | 随机 | 29.10 / 19.06 | 12.00 / 4.16 | 29.10 / 19.06 | 12.00 / 4.16 |
 | 一次性全读 | 54.33 / 12.50 | 55.17 / 5.26 | 51.12 / 13.53 | 53.44 / 3.51 |
@@ -375,7 +375,7 @@ AgenTracer 指出，最先进的推理模型在失败归因上的准确率普遍
 > - 把整段日志丢给最强的模型直接问根因。找人尚可，找步骤基本不可靠。
 > - 引用 Who&amp;When 成绩时不说明设置。有无标准答案、哪个子集，数字能差好几倍。
 
-## 第 10 章 · 评测、可观测与预算
+## 第 10 章：评测、可观测与预算
 
 结论先行：多 Agent 评测要在单 Agent 评测之上多做三件事：按 Agent 拆开统计 token、轮次和成败；追踪里保留“工作流、Agent、工具”的调用树；给深度、并发、轮次和顾问次数设上限并写明终止条件。成本按“每个成功任务”算。
 
@@ -416,12 +416,12 @@ MAST 里“不知道终止条件”占 12.4%，“过早终止”占 6.20%[[6]](
 | 深度与并发 | Claude Code 默认三层、20 个并发[[36]](https://code.claude.com/docs/en/sub-agents)；Codex 可配置并发[[37]](https://developers.openai.com/codex/subagents) | 按下游限流和评审能力设 |
 | 轮次与时长 | Claude Code 的 `maxTurns`[[36]](https://code.claude.com/docs/en/sub-agents)；OpenAI Agents SDK 超过 `max_turns` 抛出 `MaxTurnsExceeded`，设为 `None` 不限制[[41]](https://openai.github.io/openai-agents-python/running_agents/)；Codex 的 `agents.job_max_runtime_seconds`[[37]](https://developers.openai.com/codex/subagents) | 每类 Agent 单独设，超限返回部分结果 |
 | 顾问次数 | advisor 工具的 `max_uses`[[23]](https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool) | 按任务难度分档 |
-| 派工规模 | Anthropic 在提示词里写明按复杂度分配子 Agent 数[[9]](https://www.anthropic.com/engineering/multi-agent-research-system) | 提示词写规则，代码兜底上限 |
+| 派工规模 | Anthropic 在提示词里写明按复杂度分配子 Agent 数[[9]](https://www.anthropic.com/engineering/multi-agent-research-system) | 提示词写规则，代码设硬上限 |
 | 终止判定 | OpenAI Agents SDK 评估循环判定通过才停[[15]](https://openai.github.io/openai-agents-python/multi_agent/)；Cursor 每轮由裁判决定是否继续[[19]](https://cursor.com/blog/scaling-agents) | 终止条件写成可检查的标准，由独立评审者判定 |
 
 📎 展开阅读：「Deep Research 与搜索 Agent」第 3 章 3.2 节（按复杂度分配子 Agent 数和调用数的具体规则）。
 
-## 第 11 章 · 生产案例与决策清单
+## 第 11 章：生产案例与决策清单
 
 结论先行：公开的成功案例分两类。一类是读多写少的调研和信息收集，用编排者-执行者，只有一个写者；另一类是大规模写代码，前提是近乎完美的自动测试、按文件或模块分区，以及持续改进的工程框架。
 
@@ -470,7 +470,7 @@ Anthropic Research 补充的上线经验[[9]](https://www.anthropic.com/engineer
 > - **用辩论代替验证**[[4]](https://arxiv.org/abs/2508.17536)。
 > - **只报平均提升，不报设置**。
 
-📎 展开阅读：「AIOps Agent 落地细化」第 6 章（运维根因分析里单 Agent、多 Agent 和状态机的实测对比）。
+📎 展开阅读：[LLM-17｜场景｜AIOps Agent 落地：基准、生产实践与工程模式](./17-aiops-agent.md) 第 6 章（运维根因分析里单 Agent、多 Agent 和状态机的实测对比）。
 
 📎 多 Agent 放进事件处理时，调查 Agent 的结论要再经过一轮对抗式复核，各个 Agent 的分工也要和事件里的角色对上，见第 56 篇 [LLM-56｜场景｜事件管理与变更 Agent：告警降噪、根因分析与发布门禁](./56-incident-change-agent.md) 第 1、5 章。
 

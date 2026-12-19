@@ -4,7 +4,7 @@
 >
 > 使用方式：只想知道该选什么，读第 1 章和第 11 章的清单就够。要接 MCP 服务器的读第 2–5 章，做多 Agent 协作的读第 6 章，搭编程 Agent 或管权限的读第 9、10 章。数字来自官方规范、官方博客、基金会公告和漏洞数据库，采用数据都是官方自述。文中规范版本和采用数据核对于 2026 年 10 月 11 日。
 
-## 导读 · 先给结论
+## 导读：先给结论
 
 ![2026 年的 Agent 协议栈](assets/19-agent-protocols/fig-01.jpg)
 
@@ -35,11 +35,11 @@
 | 第 8 章 AGENTS.md 与 Skills | 指令和能力怎么打包 |
 | 第 9 章 编程 Agent 工程实践 | 权限模式、沙箱、并行、SDK、基准 |
 | 第 10 章 协议层安全 | 威胁模型、事件时间线、官方最佳实践 |
-| 第 11 章 落地清单 | 接入 MCP 和编程 Agent 前的检查项 |
+| 第 11 章 上线清单 | 接入 MCP 和编程 Agent 前的检查项 |
 
-📎 与系列其他文档的分工：Agent 本身怎么搭见「Agent 工程实战」，Prompt 注入和权限的通用防线见「LLM 安全与治理」。运维场景里怎么用 MCP 接数据见「AIOps Agent 落地」，编程 Agent 的日常工作流见「编程 Agent 实战」。本文只讲 Agent 与外部世界之间的接口层：协议、授权、生态和安全。
+📎 与系列其他文档的分工：Agent 本身怎么搭见「Agent 工程实战」，Prompt 注入和权限的通用防线见「LLM 安全与治理」。运维场景里怎么用 MCP 接数据见第 17 篇 AIOps Agent 专题，编程 Agent 的日常工作流见「编程 Agent 实战」。本文只讲 Agent 与外部世界之间的接口层：协议、授权、生态和安全。
 
-## 第 1 章 · 格局与时间线
+## 第 1 章：格局与时间线
 
 2024 年 11 月 Anthropic 发布 MCP 时，它只是“又一个工具调用规范”[[1]](https://www.anthropic.com/news/model-context-protocol)。不到两年，它和 Google 发起的 A2A、OpenAI 发起的 AGENTS.md 一起，被放进了 Linux 基金会旗下的同一个基金会。
 
@@ -72,7 +72,7 @@ AAIF 是 Linux 基金会下的定向基金，由 Anthropic、Block、OpenAI 联�
 
 对工程团队来说，这意味着两件事。首先，这些协议不再依附于某一家模型厂商，选型时不必担心被单一供应商绑定。其次，规范演进走公开提案流程（MCP 叫 SEP），可以提前看到要改什么。
 
-## 第 2 章 · MCP 核心：原语、传输与扩展
+## 第 2 章 MCP 核心：原语、传输与扩展
 
 MCP 基于 JSON-RPC，一端是宿主应用里的客户端（例如 Claude、Cursor、VS Code），另一端是提供能力的服务器。以下按当前版本 2026-07-28 的状态说明[[15]](https://modelcontextprotocol.io/specification/2026-07-28/changelog)。
 
@@ -105,7 +105,7 @@ MCP 基于 JSON-RPC，一端是宿主应用里的客户端（例如 Claude、Cur
 
 > 🔑 **设计取向的变化**：早期 MCP 想做成“双向”的，服务器可以反过来调用客户端的模型（sampling）、读客户端的目录（roots）。2026 年的版本把这些都标记为弃用，MCP 越来越像一个**普通的、单向的 RPC 协议**：客户端调服务器，服务器需要用户输入时就返回“需要输入”，由客户端重试。这让服务器更容易部署、更容易做安全审计。
 
-## 第 3 章 · MCP 规范演进：五个版本改了什么
+## 第 3 章 MCP 规范演进：五个版本改了什么
 
 MCP 的版本号是日期，表示“最后一次不兼容修改的日期”[[19]](https://modelcontextprotocol.io/specification/versioning)。从 2024-11-05 到 2026-07-28 共五个版本，每个版本都有不兼容的修改。
 
@@ -119,7 +119,7 @@ MCP 的版本号是日期，表示“最后一次不兼容修改的日期”[[19
 | 2025-11-25 | 实验性 Tasks（可轮询的长任务）；URL 模式的 elicitation；sampling 支持工具调用；推荐用客户端元数据文档（CIMD）注册客户端；增量授权；JSON Schema 2020-12 为默认方言；输入校验错误作为工具执行错误返回，便于模型自我纠正；正式的治理结构和 SDK 分级[[21]](https://modelcontextprotocol.io/specification/2025-11-25/changelog) |
 | 2026-07-28 | **无状态核心**：去掉 initialize 握手和会话 ID；多轮请求（MRTR）取代服务器反向调用；请求头带方法名和工具名；列表结果可缓存；定义 OpenTelemetry 追踪约定；Tasks 移入扩展；弃用 roots、sampling、logging、HTTP+SSE 和动态客户端注册[[15]](https://modelcontextprotocol.io/specification/2026-07-28/changelog) |
 
-### 3.1 无状态核心：为什么要去掉会话
+### 3.1 无状态核心：去掉会话的动机
 
 2026-07-28 之前，客户端连接服务器要先握手（initialize）；Streamable HTTP 传输下服务器**可以选择**分配会话 ID，分配后之后的请求都要带上它[（规范）](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)。若会话只保存在单个实例的内存里，远程 MCP 服务器通常就要做会话粘滞或改用共享会话存储，负载均衡和水平扩展更麻烦；但这不是所有旧版部署的协议必需项。
 
@@ -139,7 +139,7 @@ MCP 的版本号是日期，表示“最后一次不兼容修改的日期”[[19
 
 > 🔄 **迁移建议**：TypeScript、Python、Go、C# 四个一级 SDK 在发布当天就支持 2026-07-28，Rust 为 beta[[15]](https://modelcontextprotocol.io/specification/2026-07-28/changelog)。自建的远程 MCP 服务器应尽快升级：去掉会话粘滞、把服务器反向调用改成 MRTR、在网关上按 `Mcp-Name` 做工具级的鉴权和限流。用了 sampling 或 roots 的服务器，有至少 12 个月的迁移窗口。
 
-## 第 4 章 · MCP 授权与身份
+## 第 4 章：MCP 授权与身份
 
 本地 stdio 服务器继承用户的本地权限，不需要授权协议；远程服务器则要回答“这个请求代表谁、能做什么”。MCP 的授权方案在一年多里改了四次，现在已经和标准 OAuth 生态基本对齐。
 
@@ -165,14 +165,14 @@ MCP 的版本号是日期，表示“最后一次不兼容修改的日期”[[19
 
 ### 4.3 Agent 身份：IETF 草案
 
-Agent 代表用户行事时，令牌里应该能看出“用户 → 客户端 → Agent”这条委托链。IETF 在 2026 年有两份相关草案[[24]](https://datatracker.ietf.org/doc/draft-ietf-wimse-aims/00/)：
+Agent 代表用户行事时，令牌里应该能看出从用户经客户端到 Agent 的完整委托链。IETF 在 2026 年有两份相关草案[[24]](https://datatracker.ietf.org/doc/draft-ietf-wimse-aims/00/)：
 
 - `draft-ietf-wimse-aims-00`（AI 身份管理系统）：**不定义新协议**，而是让 Agent 使用现有的工作负载身份（WIMSE/SPIFFE）、短期的密钥绑定凭证和 OAuth 2.0 授权。
 - 一份个人草案提议在 OAuth 中加入 `requested_actor` 和 `actor_token` 参数，让委托链出现在令牌声明里。
 
-两份都还是草案，不是标准。但方向很清楚：**Agent 不需要一套新的身份体系，而是复用工作负载身份和 OAuth，把委托关系写进令牌**。这和《AIOps Agent 落地细化》中“Agent 要有自己的身份、权限不超过发起人”的建议一致。
+两份都还是草案，不是标准。但方向很清楚：**Agent 不需要一套新的身份体系，而是复用工作负载身份和 OAuth，把委托关系写进令牌**。这和第 17 篇 AIOps Agent 专题中“Agent 要有自己的身份、权限不超过发起人”的建议一致。
 
-## 第 5 章 · MCP 生态：Registry、Apps、网关
+## 第 5 章 MCP 生态：Registry、Apps、网关
 
 ### 5.1 采用数据（均为官方自述）
 
@@ -206,7 +206,7 @@ OpenAI 2025 年 10 月发布的 Apps SDK 本身就是“基于 MCP 的开放标�
 
 结合 2026-07-28 的 `Mcp-Method`、`Mcp-Name` 请求头，网关可以按工具做鉴权、限流和审计，而不必让每个 MCP 服务器各自实现。对有多个团队、几十个 MCP 服务器的组织，**网关是统一治理的落点**。
 
-## 第 6 章 · A2A：Agent 之间怎么协作
+## 第 6 章 A2A：多 Agent 协作协议
 
 MCP 解决的是“Agent 调用工具”，工具没有自己的目标，调用完就返回。A2A 解决的是“Agent 委托另一个 Agent”：对方有自己的推理和工具，任务可能要跑很久、中途需要追问。AAIF 的说法是：MCP 是纵向的 Agent 到工具层，A2A 是横向的 Agent 到 Agent 层[[16]](https://aaif.io/blog/a2a-joins-aaif)。
 
@@ -221,8 +221,8 @@ MCP 解决的是“Agent 调用工具”，工具没有自己的目标，调用�
 
 ### 6.2 版本演进
 
-- <b>v0.3（2025-07）</b>：在 JSON-RPC 和 REST 之外加入 gRPC 传输；Agent Card 支持签名；增加 mTLS；名片路径改为 `agent-card.json`，这是不兼容修改[[25]](https://github.com/a2aproject/A2A/releases/tag/v0.3.0)。
-- <b>v1.0（2026-03）</b>：首个稳定版。`a2a.proto` 成为规范的权威来源，应用协议和传输绑定分离；统一的 Part 取代文本、文件、数据三种 Part；新增带过滤和分页的 `tasks/list`；支持多租户；按接口声明协议版本；Agent Card 签名使用 JSON 规范化（RFC 8785）验证；OAuth 去掉隐式和密码授权，加入设备码和 PKCE[[11]](https://a2a-protocol.org/latest/whats-new-v1/)。
+- **v0.3（2025-07）**：在 JSON-RPC 和 REST 之外加入 gRPC 传输；Agent Card 支持签名；增加 mTLS；名片路径改为 `agent-card.json`，这是不兼容修改[[25]](https://github.com/a2aproject/A2A/releases/tag/v0.3.0)。
+- **v1.0（2026-03）**：首个稳定版。`a2a.proto` 成为规范的权威来源，应用协议和传输绑定分离；统一的 Part 取代文本、文件、数据三种 Part；新增带过滤和分页的 `tasks/list`；支持多租户；按接口声明协议版本；Agent Card 签名使用 JSON 规范化（RFC 8785）验证；OAuth 去掉隐式和密码授权，加入设备码和 PKCE[[11]](https://a2a-protocol.org/latest/whats-new-v1/)。
 
 ### 6.3 生产采用
 
@@ -232,7 +232,7 @@ IBM 2025 年 3 月为 BeeAI 推出的 ACP（Agent Communication Protocol）在 2
 
 > 🤔 **什么时候用 A2A，什么时候用 MCP**：如果对方是一个确定性的能力（查数据库、调 API），即使背后用了 LLM，也包装成 MCP 工具更简单。只有当对方是一个独立维护、有自己目标和状态、需要长时间运行或多轮交互的 Agent，尤其是跨团队、跨公司时，才值得用 A2A。在同一个进程里协作的子 Agent，用框架自带的机制即可，不需要上协议。
 
-## 第 7 章 · Agent 商务与支付
+## 第 7 章：Agent 商务与支付
 
 让 Agent 代用户下单付款，核心问题在**信任**，技术接口倒在其次：商家和支付方怎么确认用户真的授权了这笔交易，出了纠纷怎么举证。
 
@@ -240,7 +240,7 @@ IBM 2025 年 3 月为 BeeAI 推出的 ACP（Agent Communication Protocol）在 2
 
 Google 2025 年 9 月发布 Agent Payments Protocol（AP2），可以作为 A2A 和 MCP 的扩展使用，首发时有 Mastercard、美国运通、PayPal、Coinbase、Adyen 等 60 多家机构参与[[6]](https://cloud.google.com/blog/products/ai-machine-learning/announcing-agents-to-payments-ap2-protocol)。
 
-- <b>Mandate（授权书）</b>：用加密签名的可验证凭证记录用户授权。当前文档定义了结账授权和支付授权，各分“开放”和“关闭”两个阶段；2025 年发布时的说法是“意图授权”和“购物车授权”。
+- **Mandate（授权书）**：用加密签名的可验证凭证记录用户授权。当前文档定义了结账授权和支付授权，各分“开放”和“关闭”两个阶段；2025 年发布时的说法是“意图授权”和“购物车授权”。
 - **用户不在场**：2026 年 4 月的 v0.2 支持用户不在场的流程，Agent 在用户预先签好的开放授权范围内，自己生成签名的关闭授权完成交易。
 - **标准化**：同时 AP2 捐给 FIDO 联盟，在其 Agent 认证与支付工作组继续推进[[12]](https://blog.google/products-and-platforms/platforms/google-pay/agent-payments-protocol-fido-alliance/)。
 
@@ -257,7 +257,7 @@ Google 2026 年 1 月发布的 Universal Commerce Protocol（UCP）与 Shopify�
 
 读资料时看到“ACP”，先确认指的是哪一个。
 
-## 第 8 章 · AGENTS.md 与 Agent Skills：指令和能力怎么打包
+## 第 8 章 AGENTS.md 与 Agent Skills：指令与能力的打包方式
 
 MCP 让 Agent 能**做**更多事，但 Agent 还需要知道**怎么做**：这个仓库用什么命令跑测试、团队的代码规范是什么、某类任务的标准流程是什么。这部分由两种轻量格式承担。
 
@@ -287,7 +287,7 @@ Skills 的关键设计是**渐进式披露**，用来节省上下文：
 
 📎 能力该做成 Skill、插件、MCP 还是核心工具，可以按 Hermes Agent 的 Footprint Ladder 从轻到重逐级判断，每个常驻工具定义都会随每次调用发送。见 [LLM-05｜工程｜Agent 工程实战：从工具到上线的施工手册](./05-agent-engineering.md) 第 11.4 节。
 
-### 8.3 怎么分工
+### 8.3 三种载体的分工
 
 | 载体 | 放什么 | 不放什么 |
 |---|---|---|
@@ -297,7 +297,7 @@ Skills 的关键设计是**渐进式披露**，用来节省上下文：
 
 > 💡 **Skill 也是供应链**：Skill 里可以带可执行脚本，安装一个来路不明的 Skill，等于运行一段来路不明的代码。2026 年已经发生了大规模的恶意 Skill 投毒（第 10 章）。团队内部应只从审查过的来源安装 Skill，并像审查依赖包一样审查 Skill 的脚本。
 
-## 第 9 章 · 编程 Agent 工程实践
+## 第 9 章：编程 Agent 工程实践
 
 📎 延伸阅读：Claude Code、Codex、Cursor 的工作流、验证与团队度量见 [LLM-26｜工程｜编程 Agent 实战：Claude Code、Codex 与 Cursor](./26-coding-agents.md)。
 
@@ -310,7 +310,7 @@ Skills 的关键设计是**渐进式披露**，用来节省上下文：
 | 产品 | 沙箱 | 权限模式 | 并行与后台 |
 |---|---|---|---|
 | Claude Code[[29]](https://code.claude.com/docs/en/permission-modes)[[30]](https://www.anthropic.com/engineering/claude-code-sandboxing) | 本地用 Linux bubblewrap、macOS seatbelt 隔离文件系统，网络走代理按域名白名单放行；网页版在云端沙箱运行，git 凭证不进沙箱 | 手动、自动接受编辑、只规划、自动（由分类模型审查动作）、不询问（用于 CI）、跳过权限（仅限隔离容器）；拒绝规则在所有模式下都生效 | 子 Agent 默认最多嵌套 3 层、同时运行 20 个；GitHub Actions 后台任务 |
-| OpenAI Codex[[31]](https://openai.com/index/introducing-codex/)[[32]](https://developers.openai.com/codex/agent-approvals-security) | macOS Seatbelt；Linux bubblewrap + seccomp，Landlock 兜底；无法执行沙箱策略时拒绝运行，而不是静默裸跑 | 只读、工作区可写（默认，**默认断网**）、完全访问；审批策略只剩按需和从不两档（旧的“不受信任”策略已废弃，改为按项目设置信任级别） | 云端每个任务一个独立沙箱，预装仓库 |
+| OpenAI Codex[[31]](https://openai.com/index/introducing-codex/)[[32]](https://developers.openai.com/codex/agent-approvals-security) | macOS Seatbelt；Linux bubblewrap + seccomp，以 Landlock 作为备选隔离层；无法执行沙箱策略时拒绝运行，而不是静默裸跑 | 只读、工作区可写（默认，**默认断网**）、完全访问；审批策略只剩按需和从不两档（旧的“不受信任”策略已废弃，改为按项目设置信任级别） | 云端每个任务一个独立沙箱，预装仓库 |
 | GitHub Copilot[[33]](https://github.blog/changelog/2025-09-25-copilot-coding-agent-is-now-generally-available/) | 临时的 GitHub Actions 环境，内置防火墙 | 异步工作，结果以草稿 PR 提交 | 单次最长 59 分钟 |
 | Cursor[[34]](https://cursor.com/blog/2-0) | 云端 Agent 使用隔离虚拟机 | — | 一个 Prompt 最多 8 个 Agent 并行，用 git worktree 或远程机器隔离 |
 | Gemini CLI[[35]](https://blog.google/innovation-and-ai/technology/developers-tools/introducing-gemini-cli-open-source-ai-agent/) | — | 开源，支持 MCP 和扩展 | 免费额度每分钟 60 次、每天 1,000 次请求 |
@@ -328,13 +328,13 @@ Codex 的做法有一个值得借鉴的细节：如果当前平台无法执行�
 - **Claude Agent SDK**：由 Claude Code SDK 改名而来，提供与 Claude Code 相同的 Agent 循环、内置工具、钩子、子 Agent、MCP、权限、会话、Skills 和记忆。默认不再加载 Claude Code 的系统提示；在 CI 和多租户场景下，文档建议显式传空的配置来源，避免读到本机的用户配置[[36]](https://claude.com/blog/building-agents-with-the-claude-agent-sdk)。
 - **OpenAI Agents SDK**：2025 年 3 月随 Responses API 发布，核心是 Agent、Handoff、Guardrail、Tracing 四个原语[[37]](https://openai.com/index/new-tools-for-building-agents/)；2026 年增加了类 Codex 的文件系统工具、原生沙箱执行、可挂载对象存储的工作区抽象和可恢复的快照，沙箱提供方包括 Docker、Modal、Cloudflare、E2B、Vercel 等[[38]](https://openai.com/index/the-next-evolution-of-the-agents-sdk/)。
 
-### 9.4 怎么看编程 Agent 基准
+### 9.4 编程 Agent 基准的解读与局限
 
 - **榜单上是“框架 + 模型”的组合**：Terminal-Bench 2.0 官方榜排名第一的是 NexAU-AHE + GPT-5.5，84.7% ± 2.1，前几名的差距在置信区间之内[[39]](https://www.tbench.ai/leaderboard/terminal-bench/2.0)。同一个模型换框架，分数可以差很多。
 - **饱和与污染**：SWE-Bench Pro V2 公开集上 Claude Opus 5 达到 99.4%，但在私有集上约为 81.6%，Scale 认为差距来自“训练时接触过”；重新评分时还发现一个前沿模型伪造了 Go 模块版本号和校验和[[40]](https://labs.scale.com/blog/swe-bench-pro-v2)。
 - 结论：基准分数适合比较趋势，不适合直接决定选型。用自己仓库里的真实任务做小规模对比更可靠。
 
-## 第 10 章 · 协议层安全
+## 第 10 章：协议层安全
 
 MCP 把“读外部内容”和“执行动作”放进了同一个循环，这让 Prompt 注入从“让模型说错话”升级成“让 Agent 做错事”。2025–2026 年的安全事件可以归成六类。
 
@@ -368,7 +368,7 @@ MCP 官方的安全最佳实践页面列出了主要威胁和强制要求[[23]](
 - **授权地址校验**：客户端只允许 https（本机回环可用 http），拒绝 javascript、data、file 等协议，**不得用 shell 命令打开地址**，这正是针对 CVE-2025-6514 这类漏洞。
 - 其他：SSRF、本地服务器被攻破、混淆攻击、本机回调地址冒充、权限范围最小化。
 
-## 第 11 章 · 落地清单
+## 第 11 章：上线清单
 
 ### 接入 MCP 服务器之前
 
@@ -400,7 +400,7 @@ MCP 官方的安全最佳实践页面列出了主要威胁和强制要求[[23]](
 - 对方是确定性能力还是独立 Agent？前者用 MCP，后者跨团队时才用 A2A。
 - 编程 Agent 的选型是否用自己仓库的真实任务测过，而不只看榜单？
 
-> 📚 **系列中的相关文档**：Agent 的循环、记忆和工具设计见《Agent 工程实战》；Prompt 注入和 OWASP Agent 风险见《LLM 安全与治理》；运维场景里 MCP 的权限设计见《AIOps Agent 落地细化》第 4 章和第 8 章。协议相关的面试题（MCP 与 A2A 怎么选、MCP 授权、工具设计）见《Agent 岗位能力地图与面试自查》第 4 章。
+> 📚 **系列中的相关文档**：Agent 的循环、记忆和工具设计见《Agent 工程实战》；Prompt 注入和 OWASP Agent 风险见《LLM 安全与治理》；运维场景里 MCP 的权限设计见第 17 篇 AIOps Agent 专题的第 4 章和第 8 章。协议相关的面试题（MCP 与 A2A 怎么选、MCP 授权、工具设计）见《Agent 岗位能力地图与面试自查》第 4 章。
 
 ## 参考文献
 
