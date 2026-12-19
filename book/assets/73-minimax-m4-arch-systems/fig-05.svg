@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 492.2" width="1200" height="492.2">
+<svg font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 492.2" width="1200" height="492.2">
 <rect x="0" y="0" width="1200" height="492.2" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">模态分离路由加全链路低精度，把 1M 中训到 RL 的训练推理口径拉齐</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从输入模态分流到混合精度量化与草稿接力；绿色为针对多模态与 1M 长文的新增机制</text>
