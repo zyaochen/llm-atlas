@@ -45,7 +45,7 @@ GEPA 论文在 GPT-4.1 Mini 上把几代方法放在同一组 6 个任务比较�
 
 > 💡 **常见误区**：把论文里的“最多提升 X%”当成预期收益。这些数字是多个任务里的最大值，且大多来自 2023–2024 年的模型。第 7 章的大规模评测给的中位数要小得多。
 
-## 第 2 章 优化的到底是什么：指令、示例、工具描述、权重与程序结构
+## 第 2 章 优化对象谱系：指令、示例、工具描述、权重与程序结构
 
 不同优化器改动的对象完全不同，对象决定了需要多少数据、产物能否跨模型复用、会不会推高服务成本。先分清对象，再选工具。
 
@@ -132,12 +132,12 @@ DSPy 文档建议验证集取最小的有代表性样本；不给验证集时优
 ### 4.2 过拟合长什么样
 
 - **照抄样本**：Dropbox 发现优化器把训练样本里的关键词、用户名和原句写进提示词[[5]](https://dropbox.tech/machine-learning/optimizing-dropbox-dash-relevance-judge-with-dspy)。
-- **改题**：同案例中有候选把 1–5 分范围改成 1–3 或 1–4[[5]](https://dropbox.tech/machine-learning/optimizing-dropbox-dash-relevance-judge-with-dspy)；Dropbox 的修补是在反馈里加护栏：避免过拟合、不包含具体示例、不改评分范围。
+- **改题**：同案例中有候选把 1–5 分范围改成 1–3 或 1–4[[5]](https://dropbox.tech/machine-learning/optimizing-dropbox-dash-relevance-judge-with-dspy)；Dropbox 的修补是在反馈里加约束：避免过拟合、不包含具体示例、不改评分范围。
 - **验证集涨、测试集跌**：LangProBe 观察到验证集过拟合导致测试集下降[[3]](https://aclanthology.org/2025.findings-emnlp.1172/)；一篇 2026 年的 CTB@ICML 2026 workshop 论文发现迭代式方法在 20 条训练题时训练-测试差距最高 5.6 分，非迭代的 APE 没有此现象[[4]](https://arxiv.org/abs/2604.14585)；DLPO 报告最优点训练-验证约 10% 准确率差距[[24]](https://arxiv.org/abs/2503.13413)。
 
 ### 4.3 小验证集的分辨率
 
-验证集的大小决定了能分辨多小的差距。按「LLM 应用评测与可观测」第 5 章的公式，100 条样本、通过率 0.8 时 95% 置信区间半宽约 ±7.8 个百分点。本文按同一公式估算，111–300 条验证集对应约 ±4.5 到 ±7.4 个百分点，和很多论文报告的增益同一量级。论文用单独测试集报告，增益未必假；但在自己的 100 条验证集上看到 3 分差距，不足以说明 A 比 B 好。格式本身也带来大波动：LLaMA-2-13B 仅因格式不同准确率最多相差 76 个百分点[[25]](https://arxiv.org/abs/2310.11324)，GPT-3.5 上模板格式最多也带来约 40% 波动[[26]](https://arxiv.org/abs/2411.10541)。
+验证集的大小决定了能分辨多小的差距。按「LLM 应用评测与可观测」第 5 章的公式，100 条样本、通过率 0.8 时 95% 置信区间半宽约 ±7.8 个百分点。本文按同一公式估算，111–300 条验证集对应约 ±4.5 到 ±7.4 个百分点，和很多论文报告的增益同一量级。论文用单独测试集报告，增益未必假；但在自己的 100 条验证集上看到 3 分差距，无法判断 A 优于 B。格式本身也带来大波动：LLaMA-2-13B 仅因格式不同准确率最多相差 76 个百分点[[25]](https://arxiv.org/abs/2310.11324)，GPT-3.5 上模板格式最多也带来约 40% 波动[[26]](https://arxiv.org/abs/2411.10541)。
 
 📎 展开阅读：「用好模型」第 9.2 节（格式敏感性的两组数据）；「LLM 应用评测与可观测」第 5 章（置信区间、配对差和所需用例数）。
 
@@ -187,7 +187,7 @@ import dspyclass Classify(dspy.Signature):    ticket: str = dspy.InputField()   
 | SIMBA | 找出输出波动大的样本，生成反思规则或把成功样本加为示例 | 批大小 32、候选 6、最多 8 步、最多 4 个示例[[19]](https://github.com/stanfordnlp/dspy) |
 | GEPA | 反思轨迹、改写指令、Pareto 前沿选择（第 6 章） | auto 档位候选数 6 / 12 / 18；auto、max_full_evals、max_metric_calls 三者只能设一个[[19]](https://github.com/stanfordnlp/dspy) |
 
-### 5.4 预算：auto 档位到底要多少次评测
+### 5.4 预算：auto 档位的评测调用次数
 
 文档说 auto="light" “大约评估六个候选提示词”[[21]](https://dspy.ai/learn/optimization/optimizers/)，但决定成本的是指标调用次数。GEPA 代码的预算公式由初始完整验证、候选生成、小批量评估和定期完整验证几部分相加[[19]](https://github.com/stanfordnlp/dspy)。
 
@@ -241,7 +241,7 @@ GEPA（含合并）在 6 个任务上的总 rollout 次数分别是 HotpotQA 6,8
 - 反思模型每次运行只调用 17–92 次[[2]](https://arxiv.org/abs/2507.19457)，成本大头是被优化模型的 rollout 和打分。
 - 跨模型迁移：Qwen3 8B 上优化的提示词用在 GPT-4.1 Mini 上，聚合 62.03（+9.00），HotpotQA 最高 +27.67[[2]](https://arxiv.org/abs/2507.19457)；反例见第 9.4 节。
 
-### 6.5 和 GRPO、SFT 怎么分工
+### 6.5 与 GRPO、SFT 的分工
 
 | 维度 | GEPA 类提示词优化 | GRPO 类强化学习 |
 |---|---|---|
@@ -290,7 +290,7 @@ AWS（Generative AI Innovation Center）与 HSBC 的作者在 2026-04 发布、�
 
 - Haiku 的 72 次运行中 49% 低于零样本（二项检验 p = 0.91，与随机无异）；Nova Lite 的 24 个“方法 × 任务”均值中 14 个低于零样本。
 - 4 个任务中 3 个平均增益为负：Feedback-Bench −0.20、WildBench −0.82、XSum −0.17；这些任务最佳增益只有 +1.1、+0.7、+0.6，落在 20 题评测噪声范围内。
-- 例外是 HelpSteer2（要求按评分细则输出 JSON）：Haiku 上 6 种方法全胜零样本，最佳 +6.8（EvoPrompt，68.0→74.8）。作者总结为“能做但默认不做”：模型能产出某种结构但默认不这么做时，优化才有空间。
+- 例外是 HelpSteer2（要求按评分细则输出 JSON）：Haiku 上 6 种方法全胜零样本，最佳 +6.8（EvoPrompt，从 68.0 升至 74.8）。作者总结为“能做但默认不做”：模型能产出某种结构但默认不这么做时，优化才有空间。
 - 哪个任务可优化随模型反转：HelpSteer2 在 Haiku 上 6/6 有效、Nova Lite 上 1/6；Feedback-Bench 从 1/6 变为 4/6。主导因素是模型而非提示词；两个 Agent 流水线里提示词交互效应从不显著（p > 0.52）。
 
 ![同一个问题，两种答案：优化有没有用取决于任务和条件](assets/46-prompt-optimization/fig-05.jpg)
@@ -318,8 +318,8 @@ AWS（Generative AI Innovation Center）与 HSBC 的作者在 2026-04 发布、�
 
 UBC / Vector Institute 与 Sakana AI 的 Darwin Gödel Machine（DGM，2025-05，v3 于 2026-03）让编程 Agent 修改自己的代码，用存档做开放式探索，迭代 80 轮[[23]](https://arxiv.org/abs/2505.22954)（代码见[[40]](https://github.com/jennyzzt/dgm)）：
 
-- SWE-bench（Verified 子集）20.0%→50.0%，Polyglot 14.2%→30.7%。
-- 搜索出的 Agent 换基座仍有效：200 个 SWE-bench 任务上 o3-mini 23.0%→33.0%，Claude 3.7 Sonnet 19.0%→59.5%。
+- SWE-bench（Verified 子集）从 20.0% 升至 50.0%，Polyglot 从 14.2% 升至 30.7%。
+- 搜索出的 Agent 换基座仍有效：200 个 SWE-bench 任务上 o3-mini 从 23.0% 升至 33.0%，Claude 3.7 Sonnet 从 19.0% 升至 59.5%。
 - 代价：SWE-bench 上跑一次 DGM 约 22,000 美元，基线变体约 10,000 美元。
 
 DSPy 3.3 的实验性 dspy.Flex 把类似思路带进框架：GEPA 改写整个模块源码（控制流、哪些步骤用 Python 哪些用模型），代码在沙箱里执行，用 `max_predictor_calls` 限制调用次数[[20]](https://github.com/stanfordnlp/dspy/releases)。
@@ -332,7 +332,7 @@ ACE（Agentic Context Engineering，2025-10）把上下文当成不断增补的�
 
 - 所有角色都用 DeepSeek-V3.1；AppWorld 上提升 10.6%，金融任务提升 8.6%，可只靠执行反馈、不用标注[[18]](https://arxiv.org/abs/2510.04618)。
 - 2025-09-20 的 AppWorld 榜单上，ReAct 加 ACE 平均 59.4%，榜首 IBM CUGA（GPT-4.1）为 60.3%，在更难的 test-challenge 划分上 ACE 超过榜首[[18]](https://arxiv.org/abs/2510.04618)。
-- 和 GEPA 比离线适配成本：rollout 1,434→357 次，耗时 53,898→9,517 秒；代价是推理时上下文比 GEPA 提示词长[[18]](https://arxiv.org/abs/2510.04618)。
+- 和 GEPA 比离线适配成本：rollout 从 1,434 次降到 357 次，耗时从 53,898 秒降到 9,517 秒；代价是推理时上下文比 GEPA 提示词长[[18]](https://arxiv.org/abs/2510.04618)。
 
 ![优化对象从提示词扩大到 Agent 代码和上下文](assets/46-prompt-optimization/fig-06.jpg)
 
@@ -350,7 +350,7 @@ ACE 改的是运行时上下文。2026 年 5 月开源的 SkillOpt 把类似思�
 
 ## 第 9 章 工程化流水线：数据、版本、CI 门禁、模型迁移与何时停止
 
-跑通优化器不难，难在让它成为可重复的作业：数据和指标有版本，配置在仓库里，产物过门禁才上线，换模型时一条命令重跑。
+跑通优化器不难，难在让它成为可重复的作业：数据和指标有版本，配置在仓库里，产物通过发布门禁才上线，换模型时一条命令重跑。
 
 ### 9.1 数据从哪来
 
@@ -364,7 +364,7 @@ ACE 改的是运行时上下文。2026 年 5 月开源的 SkillOpt 把类似思�
 
 ### 9.3 CI 门禁
 
-Promptfoo 是 MIT 许可的开源评测和红队工具，npm 最新版 0.124.1（2026-10-13）。2026-03 OpenAI 宣布收购 Promptfoo，官方称保持开源并接入其 Frontier 平台[[44]](https://openai.com/index/openai-to-acquire-promptfoo/)[[45]](https://www.promptfoo.dev/blog/promptfoo-joining-openai/)。它的 CI 文档示例：PR 改动 `prompts/**` 时运行 `npx promptfoo@latest eval -c promptfooconfig.yaml`，通过率低于 95% 判构建失败，按提示词文件哈希缓存、可跨模型提供商矩阵并行[[46]](https://www.promptfoo.dev/docs/integrations/ci-cd/)。门禁怎么判“变差了”见「LLM 应用评测与可观测」第 8 章。
+Promptfoo 是 MIT 许可的开源评测和红队工具，npm 最新版 0.124.1（2026-10-13）。2026-03 OpenAI 宣布收购 Promptfoo，官方称保持开源并接入其 Frontier 平台[[44]](https://openai.com/index/openai-to-acquire-promptfoo/)[[45]](https://www.promptfoo.dev/blog/promptfoo-joining-openai/)。它的 CI 文档示例：PR 改动 `prompts/**` 时运行 `npx promptfoo@latest eval -c promptfooconfig.yaml`，通过率低于 95% 判构建失败，按提示词文件哈希缓存、可跨模型提供商矩阵并行[[46]](https://www.promptfoo.dev/docs/integrations/ci-cd/)。发布门禁对退化的判定方法见「LLM 应用评测与可观测」第 8 章。
 
 ### 9.4 模型迁移：重优化是一项作业，不是一个项目
 
@@ -441,7 +441,7 @@ Promptfoo 是 MIT 许可的开源评测和红队工具，npm 最新版 0.124.1�
 
 > 💡 **常见误区**：只算优化的一次性花费，不算服务成本的变化。提示词可能变长（Databricks），也可能变短（GEPA 论文）。上线前按实际流量估算 token 变化，和质量提升一起比较。
 
-## 第 11 章：落地清单与反模式
+## 第 11 章：上线清单与反模式
 
 清单里的做法来自前文引用的一手资料，组合方式是本文的建议。
 
@@ -457,7 +457,7 @@ Promptfoo 是 MIT 许可的开源评测和红队工具，npm 最新版 0.124.1�
 ### 11.2 运行中
 
 > 📌 - 反思或优化模型比被优化模型更强（DSPy 文档建议[[21]](https://dspy.ai/learn/optimization/optimizers/)；Databricks 用 Claude Sonnet 4 做优化模型比自我优化多 0.3 分[[6]](https://www.databricks.com/blog/building-state-art-enterprise-agents-90x-cheaper-automated-prompt-optimization)）。
-> - 反馈或反思提示词里写明护栏：不照抄样本里的具体字符串、不改任务参数（第 4.2 节）。
+> - 反馈或反思提示词里写明约束：不照抄样本里的具体字符串、不改任务参数（第 4.2 节）。
 > - 重复采样时调高温度并设置不同的 rollout 编号，避免缓存让多次运行变成一次（第 4.4 节）。
 > - 至少跑 2–3 个种子；选候选按置信下界，不按最高分。
 > - 运行后核对候选数、调用次数和产物，防止静默失败（第 5.5 节）。
@@ -485,7 +485,7 @@ Promptfoo 是 MIT 许可的开源评测和红队工具，npm 最新版 0.124.1�
 
 ### 11.5 延伸阅读顺序
 
-延伸阅读顺序：GEPA 论文 v2 实验与附录 E.3[[2]](https://arxiv.org/abs/2507.19457) → DSPy 优化器指南的数据切分与反馈[[21]](https://dspy.ai/learn/optimization/optimizers/) → “抛硬币”论文[[4]](https://arxiv.org/abs/2604.14585)和 LangProBe[[3]](https://aclanthology.org/2025.findings-emnlp.1172/)判断余量 → Dropbox 案例做模型迁移[[5]](https://dropbox.tech/machine-learning/optimizing-dropbox-dash-relevance-judge-with-dspy)。优化器之外的整条调优流程，包括目标表、读失败 trace、按成本排序的杠杆和验收回归门，见 [LLM-58｜工程｜Agent 调优：从 trace 找到该改的那一层](./58-agent-tuning.md)。
+延伸阅读顺序：先读 GEPA 论文 v2 实验与附录 E.3[[2]](https://arxiv.org/abs/2507.19457)，再看 DSPy 优化器指南的数据切分与反馈[[21]](https://dspy.ai/learn/optimization/optimizers/)，接着结合“抛硬币”论文[[4]](https://arxiv.org/abs/2604.14585)和 LangProBe[[3]](https://aclanthology.org/2025.findings-emnlp.1172/)判断余量，最后对照 Dropbox 案例做模型迁移[[5]](https://dropbox.tech/machine-learning/optimizing-dropbox-dash-relevance-judge-with-dspy)。优化器之外的整条调优流程，包括目标表、读失败 trace、按成本排序的杠杆和验收回归门，见 [LLM-58｜工程｜Agent 调优：从 trace 找到该改的那一层](./58-agent-tuning.md)。
 
 ## 参考文献
 

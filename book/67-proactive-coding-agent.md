@@ -12,7 +12,7 @@
 - **研判有协议，模型要逐条交代**。每条启用规则恰好判一次，接单要写出三项独立事实和原话出处，不确定就安静忽略[[4]](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/6337fc823ce20251c8de8085948165c81aaa701e/prompts/admission.md#L17-L34)。
 - **人的追问永远有槽位**。并发上限之外给人的消息多留一个槽，唤醒先于新开工，新活挤不掉人正在跟的活[[5]](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/6337fc823ce20251c8de8085948165c81aaa701e/src/executor/dsh.ts#L165-L199)。
 - **持久化用一个 SQLite 文件撑住全部一致性**。单一写入口、SAVEPOINT 嵌套事务、事务内入队的副作用表和按会话保序的发件箱，让重启不重放、不漏发[[6]](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/6337fc823ce20251c8de8085948165c81aaa701e/src/app/store.ts#L138-L162)[[7]](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/6337fc823ce20251c8de8085948165c81aaa701e/src/app/effects.ts#L42-L146)。
-- **它的护栏是默认值，不是安全边界**。原文明说命令包装和目录只是默认，Worker 用绝对路径照样能跑程序，隔离要靠专用系统账号[[8]](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/6337fc823ce20251c8de8085948165c81aaa701e/docs/003-execution.md#L76-L80)[[9]](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/6337fc823ce20251c8de8085948165c81aaa701e/docs/006-deployment.md#L13-L19)。
+- **它的默认约束不是安全边界**。原文明说命令包装和目录只是默认，Worker 用绝对路径照样能跑程序，隔离要靠专用系统账号[[8]](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/6337fc823ce20251c8de8085948165c81aaa701e/docs/003-execution.md#L76-L80)[[9]](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/6337fc823ce20251c8de8085948165c81aaa701e/docs/006-deployment.md#L13-L19)。
 
 ![一条消息的路：先判授权，再开 Ticket，结果原路写回](assets/67-proactive-coding-agent/fig-01.jpg)
 
@@ -54,7 +54,7 @@ README 开头把定位说得很直白：这是研究原型，大部分工程由�
 
 从摘要看，这些研究主要回答对单个用户什么时候该主动、该给什么帮助。dsh-superagent 面对的是一个团队和一个仓库，多出了谁有权让它开工、自动工作和人的追问怎么抢资源、重启后消息会不会重发这几类问题。专门微调过的模型做主动判断，F1 也只有六成多，本文据此认为默认只记录、要求逐条交代证据是必要的保守。这些工程问题是它往前走的部分，也是后面十章的主要内容。
 
-它还没证明的东西也要说清。仓库是研究原型，只盯一个仓库，没有公布接单准确率、噪音或效率数据，护栏只是默认值[[13]](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/6337fc823ce20251c8de8085948165c81aaa701e/README.md#L1-L7)[[8]](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/6337fc823ce20251c8de8085948165c81aaa701e/docs/003-execution.md#L76-L80)。它的先进体现在问题拆得清、规则写得硬，效果还要各团队用 observe 记录自己去量。
+它还没证明的东西也要说清。仓库是研究原型，只盯一个仓库，没有公布接单准确率、噪音或效率数据，内置约束只是默认值[[13]](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/6337fc823ce20251c8de8085948165c81aaa701e/README.md#L1-L7)[[8]](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/6337fc823ce20251c8de8085948165c81aaa701e/docs/003-execution.md#L76-L80)。它的先进体现在问题拆得清、规则写得硬，效果还要各团队用 observe 记录自己去量。
 
 ### 1.3 第一原则：少占注意力
 
@@ -310,9 +310,9 @@ Outbox 在 Effects 之上管消息回执。send 在一个事务里写回执并�
 
 > 💡 **常见误区**：在事务里直接调外部 API，或者提交后用内存回调发消息。前者回滚时外部动作收不回来，后者进程崩溃时消息就丢了。副作用先作为一行数据和状态一起提交，再由独立循环投递，配合确定性 id 去重，重启时既不丢也不重。
 
-## 第 8 章 运行时与安全：护栏是默认值，隔离另想办法
+## 第 8 章 运行时与安全：默认约束不等于隔离
 
-dsh-superagent 对自己的安全边界说得很坦白：命令包装和目录只是默认值，不构成安全边界[[8]](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/6337fc823ce20251c8de8085948165c81aaa701e/docs/003-execution.md#L76-L80)。本章把它实际做了的护栏列清楚，再说清它没做什么。
+dsh-superagent 对自己的安全边界说得很坦白：命令包装和目录只是默认值，不构成安全边界[[8]](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/6337fc823ce20251c8de8085948165c81aaa701e/docs/003-execution.md#L76-L80)。本章把它实际做了的默认约束列清楚，再说清它没做什么。
 
 📎 展开阅读：[LLM-41｜工程｜Agent 运行时与沙箱：隔离、持久执行与规模化](./41-agent-runtime-sandbox.md) 第 1 章和第 6 章（威胁模型、网络出口与凭据代理，隔离技术本身在那里讲）。
 
@@ -324,7 +324,7 @@ Worker 和主 Session 两个预设都以 danger-full-access 运行，身份是�
 
 ### 8.2 凭据剥离与命令垫片
 
-在这个前提下，environment.ts 做了几层默认护栏[[43]](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/6337fc823ce20251c8de8085948165c81aaa701e/src/infra/environment.ts#L40-L103)：
+在这个前提下，environment.ts 做了几层默认约束[[43]](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/6337fc823ce20251c8de8085948165c81aaa701e/src/infra/environment.ts#L40-L103)：
 
 - 清掉环境里的 GH_TOKEN 和 GITHUB_TOKEN，以及会让 git 定位到宿主仓库的变量，Worker 的 git 只从自己的目录找仓库。
 - GIT_CONFIG_GLOBAL 指向状态目录里专用的 git 配置，GIT_CONFIG_NOSYSTEM 设为 1，清掉经环境变量注入的 git 配置。
@@ -423,7 +423,7 @@ start 在 tmux 里拉起专用 profile，至多等一分钟到就绪或报出缺
 
 对一个大部分工程由编码 Agent 完成的项目，这些测试把第 1 章的“文档按顺序读”和第 9 章的提示词约束变成了回归检查。测试和源码行数接近一比一，也说明这套写法的维护成本主要花在守卫上。
 
-## 第 11 章：怎么选与上线清单
+## 第 11 章：适用场景与上线清单
 
 dsh-superagent 是研究原型，不建议直接拿去生产。它的价值在于把主动式编码 Agent 的一组难题写成了可核对的规则，团队可以按需抄走其中几块[[48]](https://github.com/deepseek-ai/dsh-superagent-prototype)。
 
@@ -431,7 +431,7 @@ dsh-superagent 是研究原型，不建议直接拿去生产。它的价值在�
 
 ### 11.1 什么时候值得照着做
 
-适合的场景是团队已经有一个编码 Agent，想让它从“被点名才干”扩展到“自己从 Issue 和群聊里捡小活”，并且活的类型可以用几条文字规则说清，比如文案修正和局部样式修正。不适合的场景有三类：需要跨仓库或跨产品的改动，原型只盯一个仓库，且准入提示词把范围限死在小的内部改动；需要强隔离的环境，原型的护栏只是默认值；需要跑在 GitHub Enterprise Server 上，原型明确不支持[[42]](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/6337fc823ce20251c8de8085948165c81aaa701e/docs/006-deployment.md)。
+适合的场景是团队已经有一个编码 Agent，想让它从“被点名才干”扩展到“自己从 Issue 和群聊里捡小活”，并且活的类型可以用几条文字规则说清，比如文案修正和局部样式修正。不适合的场景有三类：需要跨仓库或跨产品的改动，原型只盯一个仓库，且准入提示词把范围限死在小的内部改动；需要强隔离的环境，原型的内置约束只是默认值；需要跑在 GitHub Enterprise Server 上，原型明确不支持[[42]](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/6337fc823ce20251c8de8085948165c81aaa701e/docs/006-deployment.md)。
 
 原型依赖 DeepSeek Harness 的会话、预设和插件机制，换别的运行时要重写执行层和面板。领域核心不做 I/O，加一个新 Source 的步骤在 docs/008 里有完整示例，从事件映射到注册插件共十一步，这部分最容易移植[[49]](https://github.com/deepseek-ai/dsh-superagent-prototype/blob/6337fc823ce20251c8de8085948165c81aaa701e/docs/008-cookbook.md)。
 
@@ -464,7 +464,7 @@ dsh-superagent 是研究原型，不建议直接拿去生产。它的价值在�
 > - 状态目录纳入备份，并规划 Trigger、Decision 和回执的归档，原型不会自己清理。
 > - 团队沟通段落标明哪些普通账号是自动评审机器人。
 
-> 🔑 **全文小结**：dsh-superagent 往前走的一步，是让编码 Agent 从被点名才干变成按团队规则自己找活，同时把主动带来的代价管住。它把“少占人的注意力”当成第一原则，推出了一套少而硬的领域概念：授权在 gate 和 Mandate 里判，研判要逐条规则交代证据，主动工作默认只记录，人的追问永远有槽位，每条消息有用途和字数上限，副作用和状态同事务落库。它对自己的边界也很诚实，护栏是默认值，隔离要另做。想做主动式编码 Agent 的团队，最值得带走的是这种先写规则、再写代码、最后用测试守住规则的做法。
+> 🔑 **全文小结**：dsh-superagent 往前走的一步，是让编码 Agent 从被点名才干变成按团队规则自己找活，同时把主动带来的代价管住。它把“少占人的注意力”当成第一原则，推出了一套少而硬的领域概念：授权在 gate 和 Mandate 里判，研判要逐条规则交代证据，主动工作默认只记录，人的追问永远有槽位，每条消息有用途和字数上限，副作用和状态同事务落库。它对自己的边界也很诚实，内置约束只是默认值，隔离要另做。想做主动式编码 Agent 的团队，最值得带走的是这种先写规则、再写代码、最后用测试守住规则的做法。
 
 ## 参考文献
 

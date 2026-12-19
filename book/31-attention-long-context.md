@@ -15,7 +15,7 @@
 
 📎 与系列其他文档的分工：RoPE 直觉、FlashAttention 基本思想、“中间丢失”和长上下文与 RAG 对照表在「多模态与长上下文」第 6、7 章；MHA/GQA/MLA 对照和混合架构比例表在「LLM 基础」第 3.5、3.6 节；PagedAttention 和多级 KV 缓存在「大模型推理系统学习手册」第 6 章；KV 量化在「模型压缩与端侧部署」第 6 章；长对话记忆在「Agent 记忆」；2026 年 12 月 MiniMax-M4 的 MSA2（128:1 共享 KV、无旋转 Value、16-token = 4 KiB 块与双层前瞻）见 [LLM-73｜系统｜MiniMax-M4 架构与系统全解剖：从 MSA2 与功耗墙到多教师蒸馏](./73-minimax-m4-arch-systems.md)。本文只往下挖一层。
 
-## 第 1 章 长上下文为什么难：三道墙
+## 第 1 章 长上下文的三道瓶颈
 
 把上下文从 8K 拉到 1M，会同时撞上三道墙：注意力计算随长度平方增长；KV 缓存随长度线性增长，且每步解码都要整块读一遍；模型真正能用的长度远小于标称值。后面各章的技术都在拆其中一道或几道。
 
@@ -87,7 +87,7 @@ MLA 公式里为什么多出一个“rope维度”：DeepSeek-V2 把 K、V 压�
 
 > 🔑 **小结**：1M 长度上，架构选择带来的 KV 差距是 10–40 倍，FP8 量化只有 2 倍。先选架构，再谈量化。
 
-## 第 3 章 内核演进：FlashAttention 2→4 与解码内核
+## 第 3 章 内核演进：从 FlashAttention 2 到 4 与解码内核
 
 FlashAttention 每一代都在回答同一个问题：当代 GPU 上注意力卡在哪个部件。FA1 卡在显存读写，FA2 卡在并行划分，FA3 卡在 Hopper 的异步硬件没用上，FA4 卡在 Blackwell 上张量核心太快、其他部件跟不上。
 
@@ -174,7 +174,7 @@ DeepSeek-V4（2026-04）在 DSA 前面加了压缩[[6]](https://arxiv.org/abs/26
 - **LongCat 稀疏注意力 LSA**：针对 DSA 索引器的 `O(L²)` 和离散访存，用连续布局、跨层复用索引和由粗到细的分层索引，原生训练到 1M[[37]](https://arxiv.org/abs/2608.01662)。
 - **SpotAttention**：给冻结的 Qwen3 加装 DSA 式块级选择器，用 KL 蒸馏训练，到 128K（训练长度 8 倍）与稠密持平，128K 解码比 FlashAttention 快 3.9 倍[[38]](https://arxiv.org/abs/2606.22874)。
 
-稀疏化不一定掉点：QSA 在 512K–1M 的 RULER 从全注意力的 90.08 升到 93.00，但 128K、256K 的 MRCR 略低（第 9.3 节）[[7]](https://arxiv.org/abs/2608.30320)。另有一类只在推理时做的稀疏，如 Quest 按每页键的最小值和最大值估算注意力上界、只加载前 K 页，自注意力最多快 2.23 倍；它只省带宽，不省容量[[39]](https://arxiv.org/abs/2406.10774)。
+稀疏化在某些长序列基准上反而会涨分：QSA 在 512K–1M 的 RULER 从全注意力的 90.08 升到 93.00，但 128K、256K 的 MRCR 略低（第 9.3 节）[[7]](https://arxiv.org/abs/2608.30320)。另有一类只在推理时做的稀疏，如 Quest 按每页键的最小值和最大值估算注意力上界、只加载前 K 页，自注意力最多快 2.23 倍；它只省带宽，不省容量[[39]](https://arxiv.org/abs/2406.10774)。
 
 > 🔑 **小结**：2026 年的稀疏注意力基本按同一模板构造：低精度少头数的打分器，KL 蒸馏预热，块级或 token 级 top-k，再保留小滑窗和汇聚点。差别在压缩比、选择粒度和索引器开销。
 
@@ -184,7 +184,7 @@ DeepSeek-V4（2026-04）在 DSA 前面加了压缩[[6]](https://arxiv.org/abs/26
 
 📎 展开阅读：「LLM 基础」第 3.6 节（Mamba、Jamba 等混合模型的比例表和纯 SSM 复制能力弱的研究）。
 
-### 6.1 状态怎么更新
+### 6.1 状态更新机制
 
 线性注意力可以看成维护一个“键到值”的矩阵记忆。早期只会累加，旧信息互相干扰。Gated DeltaNet 结合两种机制：门控负责快速整体擦除，delta 规则针对某个键做定向更新；它在语言建模、上下文检索、长度外推上都超过 Mamba2，与滑窗混合后还能提升[[40]](https://arxiv.org/abs/2412.06464)。Kimi Linear 的 KDA 把门控细化到逐通道[[2]](https://arxiv.org/abs/2510.26692)；MiniMax-01 的闪电注意力则是另一条高效分块实现路线[[20]](https://arxiv.org/abs/2501.08313)。
 
@@ -214,7 +214,7 @@ DeepSeek-V4（2026-04）在 DSA 前面加了压缩[[6]](https://arxiv.org/abs/26
 
 MiniMax 的博客还列出了基础设施缺口：线性注意力在训练中也受访存约束，低精度状态存储敏感，前缀缓存和投机解码难以适配，理论计算量交叉点只在几千 token 处[[42]](https://www.minimax.io/news/why-did-m2-end-up-as-a-full-attention-model)。
 
-### 6.4 两边证据怎么读
+### 6.4 正反证据的适用范围
 
 两边测的东西不同。Kimi Linear 的优势在 128K 的受控对比中[[2]](https://arxiv.org/abs/2510.26692)；Qwen3-Next（3:1）在 256K 以内不落后于稠密的 Qwen3-235B-2507，到 1M 时 RULER 为 80.3 对 84.5[[22]](https://huggingface.co/Qwen/Qwen3-Next-80B-A3B-Instruct)；MiniMax 的损失出现在更大规模的多跳和上下文学习上。工作结论是：线性层比例控制在 3:1 到 6:1[[41]](https://arxiv.org/abs/2507.06457)；评估混合模型必须包括 128K 以上的 CWE/MQ、MRCR 和上下文学习；收益要和推理栈成熟度一起算。
 
@@ -343,7 +343,7 @@ MRCR 是 2026 年各家报告 1M 能力的常用指标，但口径不一：
 
 同叫“MRCR 1M”，数字从 26% 到 93% 都有。另一个变量是思考档位：DeepSeek-V4-Flash 的 MRCR 1M 在不思考、高、最高三档分别为 37.5、76.9、78.7[[6]](https://arxiv.org/abs/2606.19348)，打开思考后约翻一倍。偏真实任务的 Fiction.LiveBench 也呈现同样趋势：Epoch AI 镜像的 120K 成绩中，o3（medium）100.0、GPT-5（medium）96.9，而不思考的 Claude Opus 4 为 37.5[[50]](https://epoch.ai/benchmarks/fictionlivebench)。
 
-### 9.3 稀疏与混合模型怎么评
+### 9.3 稀疏与混合模型的逐档评测
 
 评估稀疏或混合模型，最有用的是同一模型改造前后的逐档对比。Qwen 在 Qwen3.8-Flash-Next 上给出了全注意力与 QSA 的逐档对比（RULER 按区间分档，MRCR 八针按单点长度）[[7]](https://arxiv.org/abs/2608.30320)：
 
@@ -366,14 +366,14 @@ RULER 在 1M 仍有 90 分以上，MRCR 八针在 512K 以上跌到 20–40 分�
 
 ### 10.1 长提示的价格档位
 
-| 模型 | 档位边界 | 输入（低档 / 高档） | 输出（低档 / 高档） |
+| 模型 | 档位边界 | 输入（低档与高档） | 输出（低档与高档） |
 |---|---|---|---|
 | Gemini 3.1 Pro Preview | 200K | 2.00 / 4.00 | 12.00 / 18.00[[9]](https://ai.google.dev/gemini-api/docs/pricing) |
 | gpt-5.4 | 272K | 2.50 / 5.00 | 15.00 / 22.50[[10]](https://platform.openai.com/docs/pricing) |
 | gpt-6.1-sol | 272K | 2.00 / 4.00 | 10.00 / 15.00[[10]](https://platform.openai.com/docs/pricing) |
 | Claude Opus 4.6 / Sonnet 4.6 | 不分档（1M） | 5 / 3 | 25 / 15[[51]](https://docs.anthropic.com/en/docs/about-claude/pricing) |
 | Claude Haiku 5.5 | 100K | 0.10 / 0.50 | 0.50 / 2.50[[51]](https://docs.anthropic.com/en/docs/about-claude/pricing) |
-| DeepSeek V4-Pro（高峰 / 低谷） | 不分档（1M） | 未命中缓存 1.32 / 0.66 | 3.96 / 1.98[[52]](https://api-docs.deepseek.com/quick_start/pricing) |
+| DeepSeek V4-Pro（高峰与低谷） | 不分档（1M） | 未命中缓存 1.32 / 0.66 | 3.96 / 1.98[[52]](https://api-docs.deepseek.com/quick_start/pricing) |
 
 Opus 4.6 / Sonnet 4.6 一行中的斜杠分隔的是两个模型的单价。规律有三条：OpenAI 和 Gemini Pro 的高档都是输入 2 倍、输出 1.5 倍[[10]](https://platform.openai.com/docs/pricing)[[9]](https://ai.google.dev/gemini-api/docs/pricing)；Anthropic 写明 Claude 4.6 及之后的模型（Haiku 5.5 除外）1M 窗口按标准价计费[[51]](https://docs.anthropic.com/en/docs/about-claude/pricing)；越过边界时**整次请求**按高档计费，Haiku 5.5 连缓存读取也一并涨价[[51]](https://docs.anthropic.com/en/docs/about-claude/pricing)。缓存读取方面，Claude 为基础输入价的 0.1 倍[[51]](https://docs.anthropic.com/en/docs/about-claude/pricing)，Gemini 3.1 Pro 为 0.20 / 0.40，另收每百万 token 每小时 4.50 美元存储费[[9]](https://ai.google.dev/gemini-api/docs/pricing)。
 
@@ -383,12 +383,12 @@ Opus 4.6 / Sonnet 4.6 一行中的斜杠分隔的是两个模型的单价。规�
 
 下表由本文计算：输入 900K、输出 2K token，“命中缓存”指输入全部按缓存读取价计。本文没有核实到 OpenAI 高档的缓存读取价，OpenAI 只算未命中：gpt-5.4 为 0.9 × 5.00 + 0.002 × 22.50 ≈ 4.55 美元。
 
-| 模型 / 档位 | 未命中缓存 | 命中缓存 |
+| 模型与档位 | 未命中缓存 | 命中缓存 |
 |---|---|---|
 | Claude Opus 4.6 | 4.55 美元 | 0.50 美元 |
 | Claude Sonnet 4.6 | 2.73 美元 | 0.30 美元 |
 | Gemini 3.1 Pro（高于 200K） | 3.64 美元 | 0.40 美元，另加每小时 4.05 美元存储 |
-| DeepSeek V4-Pro（高峰 / 低谷） | 1.20 / 0.60 美元 | 0.048 / 0.024 美元 |
+| DeepSeek V4-Pro（高峰与低谷） | 1.20 / 0.60 美元 | 0.048 / 0.024 美元 |
 | Claude Haiku 5.5（高于 100K） | 0.455 美元 | 0.05 美元 |
 
 例如 Opus 4.6 未命中为 0.9 × 5 + 0.002 × 25 = 4.55 美元，命中为 0.9 × 0.5 + 0.05 = 0.50 美元。同一个问题用 RAG 只送 8K token，成本是 0.008 × 5 + 0.002 × 25 = 0.09 美元：比未命中的全文方案便宜约 50 倍，但只比命中缓存的便宜约 5.5 倍。**重复查询同一语料时，前缀缓存会改变长上下文与 RAG 的取舍**。
@@ -405,7 +405,7 @@ Opus 4.6 / Sonnet 4.6 一行中的斜杠分隔的是两个模型的单价。规�
 
 对照第 2.2 节：同样 1M token，DeepSeek-V3 是 68.6 GiB，Kimi Linear 是 7.9 GiB，DeepSeek-V4 约为 GQA8 基线的 2%[[6]](https://arxiv.org/abs/2606.19348)。1M 级别的自建服务，瓶颈通常是并发和解码带宽，而不是预填充算力。
 
-## 第 11 章：怎么选与上线清单
+## 第 11 章：选型指南与上线清单
 
 落到工程上是三个问题：用长上下文、RAG 还是记忆；用长上下文时选什么模型、提示怎么摆；上线前测什么。
 

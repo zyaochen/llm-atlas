@@ -155,7 +155,7 @@ Firecracker 文档写明，同一快照恢复多次会复制出相同的标识�
 
 保留期不统一带来两个问题。第一个是**有的永不过期**：E2B 暂停的沙箱无限期保留，不会自动删除[[33]](https://e2b.dev/docs/sandbox/persistence)，平台必须自己清理；NVIDIA 也提醒要避免长期运行的沙箱里积累代码和密钥[[4]](https://developer.nvidia.com/blog/practical-security-guidance-for-sandboxing-agentic-workflows-and-managing-execution-risk/)。第二个是**有的不能延长**：Modal 内存快照 7 天必然失效[[34]](https://modal.com/docs/guide/sandbox-snapshots)，“暂停一周等审批”的流程会在第 8 天失败。建议在控制面维护快照台账（ID、类型、租户、过期时间），按租户保留要求删除。
 
-### 4.5 分叉快慢取决于内存和磁盘怎么共享
+### 4.5 分叉快慢取决于内存与磁盘的共享方式
 
 4.3 里各家的分叉接口看上去差不多，都是从一个状态复制出 N 份。E2B 文档写了单次最多 20 个、默认 15 秒超时，却没给时延[[36]](https://docs.e2b.dev/sandbox/fork.md)。真正拉开差距的是两件事：新实例的磁盘和内存从哪里来，写时复制由谁来做。按这个标准看，公开实现大致分三条路线。
 
@@ -221,7 +221,7 @@ Cloudflare Workflows 处于睡眠、重试或 `waitForEvent` 状态的实例不�
 | Codex CLI | workspace-write 断网 | 代理白名单，拒绝优先，默认禁私有地址[[18]](https://developers.openai.com/codex/agent-approvals-security) | DNS 重绑定只做尽力检查[[18]](https://developers.openai.com/codex/agent-approvals-security) |
 | Anthropic 代码执行 | 完全禁止联网[[32]](https://platform.claude.com/docs/en/agents-and-tools/tool-use/code-execution-tool) | 无 | 不能运行时装包 |
 
-### 6.2 域名白名单为什么不够
+### 6.2 域名白名单的局限
 
 多数“域名白名单”只在 TLS 的 SNI 或 HTTP 的 Host 头上匹配，不解密流量，厂商自己写明了几个缺口：
 
@@ -243,14 +243,14 @@ NVIDIA 同样建议用密钥注入代替环境变量，并按任务限定作用�
 
 上面几项都是托管能力。自建时可以参考 CubeSandbox 的 CubeEgress，它把 6.2 的缺口和本节的凭据注入放进同一个宿主侧代理[[58]](https://github.com/TencentCloud/CubeSandbox/blob/master/docs/guide/security-proxy.md)。沙箱发起连接时，eBPF 先给 SYN 打标，iptables 的 TPROXY 再把流量转给节点上的 OpenResty。HTTPS 由代理按 SNI 现场签发叶子证书，根证书预装在模板里，所以代理能解开 TLS。解开之后，规则才能按 scheme、端口、SNI、host、method 和 path 匹配，首条命中生效，默认拒绝，被拒的请求直接返回 403，不连上游。注入规则在代理侧加上 `Authorization: Bearer ${SECRET}`，密钥不会出现在沙箱的环境变量、文件和进程里，每个请求记一行 JSONL 审计[[58]](https://github.com/TencentCloud/CubeSandbox/blob/master/docs/guide/security-proxy.md)。
 
-L3 这一层由 CubeVS 负责。三个 eBPF 程序分别挂在 TAP 和宿主网卡的 TC 钩子上，不用网桥、OVS 或 iptables NAT。每个沙箱有自己的 CIDR 允许和拒绝表，域名规则从沙箱的 DNS 应答里学习 IP，到期失效[[59]](https://github.com/TencentCloud/CubeSandbox/blob/master/docs/architecture/network.md)。这套组合回答了 6.2 的结论：域前置靠 L7 解密后按 host 和 path 判断来挡，CIDR 白名单在 eBPF 层兜底。落地时有两点要注意。代理能看到明文，根 CA 私钥和注入用的密钥就要按生产密钥管理。官方文档也提醒，对明文 HTTP 注入凭据可能因 DNS 欺骗泄露，注入规则只配给 HTTPS[[58]](https://github.com/TencentCloud/CubeSandbox/blob/master/docs/guide/security-proxy.md)。
+L3 这一层由 CubeVS 负责。三个 eBPF 程序分别挂在 TAP 和宿主网卡的 TC 钩子上，不用网桥、OVS 或 iptables NAT。每个沙箱有自己的 CIDR 允许和拒绝表，域名规则从沙箱的 DNS 应答里学习 IP，到期失效[[59]](https://github.com/TencentCloud/CubeSandbox/blob/master/docs/architecture/network.md)。这套组合回答了 6.2 的结论：域前置靠 L7 解密后按 host 和 path 判断来挡，CIDR 白名单在 eBPF 层作最后防线。部署时有两点要注意。代理能看到明文，根 CA 私钥和注入用的密钥就要按生产密钥管理。官方文档也提醒，对明文 HTTP 注入凭据可能因 DNS 欺骗泄露，注入规则只配给 HTTPS[[58]](https://github.com/TencentCloud/CubeSandbox/blob/master/docs/guide/security-proxy.md)。
 
 > 💡 **常见误区**
 >
 > - 在沙箱里看“连接成功”来验证出口规则。E2B 的防火墙会先接受再丢弃，要在应用层验证[[44]](https://e2b.dev/docs/sandbox/internet-access)。
 > - 迁移时照搬规则。E2B 放行优先[[44]](https://e2b.dev/docs/sandbox/internet-access)，Codex 和 Cursor 拒绝优先[[18]](https://developers.openai.com/codex/agent-approvals-security)[[21]](https://cursor.com/docs/reference/sandbox)；E2B 的 `updateNetwork` 是整体替换而不是合并[[44]](https://e2b.dev/docs/sandbox/internet-access)。
 
-📎 延伸阅读：剥离令牌和 git 注入变量、用命令垫片限定 Agent 账号，研究原型 dsh-superagent 把这些当作默认护栏，同时明说它们不是安全边界，逐层列出的护栏和挡不住的情形见 [LLM-67｜工程｜主动式编码 Agent 的领域模型：dsh-superagent 深研](./67-proactive-coding-agent.md) 第 8 章。
+📎 延伸阅读：剥离令牌和 git 注入变量、用命令垫片限定 Agent 账号，研究原型 dsh-superagent 把这些当作默认防护措施，同时明说它们不是安全边界，逐层列出的防护措施和挡不住的情形见 [LLM-67｜工程｜主动式编码 Agent 的领域模型：dsh-superagent 深研](./67-proactive-coding-agent.md) 第 8 章。
 
 ## 第 7 章 权限与配置面加固：11 个沙箱逃逸漏洞复盘
 
@@ -463,7 +463,7 @@ gVisor 在 T2 是底线：NVIDIA 认为它的保证可能弱于完整虚拟化[[
 | **创建** | 相同 CPU、内存和模板，分别测单并发、50 并发和按业务峰值填充热池 | 8.1 Little 定律 |
 | **首次执行** | 从 API 创建或领取开始，到沙箱里第一条命令执行完 | 8.2 预热领取 |
 | **状态恢复** | 热页和冷页分开测，本节点和跨节点分开测 | 4.1、4.5 |
-| **分叉** | 保留进程和内存，测 1→10、1→100 的总时间和子实例增量内存，重新播种和轮换令牌计入时延 | 4.2、4.5 |
+| **分叉** | 保留进程和内存，测 1 扩 10、1 扩 100 的总时间和子实例增量内存，重新播种和轮换令牌计入时延 | 4.2、4.5 |
 | **网络** | 默认拒绝、域名白名单、私网阻断、域前置、凭据在沙箱内不可见、审计记录完整 | 6.2、6.3 |
 | **故障** | 节点掉电、控制面共享状态（如 Redis）不可用、对象存储抖动、本地镜像损坏 | 5.4 |
 | **成本** | 每千次任务的计算、内存、本地盘、对象存储和跨区流量 | 第 10 章 |

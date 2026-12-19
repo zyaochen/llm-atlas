@@ -6,7 +6,7 @@
 >
 > 配套阅读：全流程方法论先看第 51 篇 [LLM-51｜系统｜自部署推理实战：DeepSeek-V4-Flash 从单机到弹性上线](./51-deepseek-v4-flash-deploy.md)；原理看 [LLM-08｜系统｜大模型推理系统：全栈学习手册](./08-inference-systems.md)；算账看 [LLM-13｜系统｜自建推理成本与 GPU 选型：算账手册](./13-inference-cost-gpu.md)；许可证与选型看 [LLM-44｜系统｜开源权重模型选型与自托管：许可证、节奏与微调](./44-open-weights.md)；上线后的稳定性看 [LLM-07｜系统｜LLM 服务稳定性工程：SRE 上线手册](./07-serving-reliability.md)。
 >
-> 📎 起点：消费级单卡（4090 / 5090）上的显存账、量化文件选择和单卡测法见第 50 篇 [LLM-50｜系统｜消费级单卡自部署：Qwen3.8-27B 跑在 4090 / 5090 上](./50-consumer-gpu-deploy.md)；三档顺序是第 50 篇（单卡）→ 第 51 篇（单机）→ 本篇（多节点）。
+> 📎 起点：消费级单卡（4090 / 5090）上的显存账、量化文件选择和单卡测法见第 50 篇 [LLM-50｜系统｜消费级单卡自部署：Qwen3.8-27B 跑在 4090 / 5090 上](./50-consumer-gpu-deploy.md)；三档依次为第 50 篇（单卡）、第 51 篇（单机）与本篇（多节点）。
 >
 > 📎 边界：同一个 K3 在一台 CPU、8 GB 内存上能不能算对，要付出什么代价，见第 53 篇 [LLM-53｜系统｜单台 CPU 跑万亿参数 MoE：Kimi-K3-in-C 工程解剖](./53-kimi-k3-in-c.md)。那篇的字节账、校验闸门和测量纪律可以直接搬回本篇的多节点部署。
 
@@ -16,7 +16,7 @@
 - **许可证有两条商业条款**：以 K3 提供模型即服务且 12 个月收入超过 2000 万美元，需要另签协议；月活超过 1 亿或月收入超过 2000 万美元的产品要显著标注“Kimi K3”。仅内部使用、不对第三方提供时这两条都不触发[[2]](https://github.com/MoonshotAI/Kimi-K3/blob/main/LICENSE)。
 - **显存要按两个池子算**：K3 是 KDA 线性注意力和 Gated MLA 的混合（69 层 + 24 层）[[1]](https://github.com/MoonshotAI/Kimi-K3)[[10]](https://arxiv.org/abs/2510.26692)。KDA 状态池按最坏情况预留，决定并发上限；MLA KV 池按页分配，决定能放多长的上下文。只调 context-length 不会让容量变大[[3]](https://docs.sglang.io/cookbook/autoregressive/Moonshotai/Kimi-K3)。
 - **起步档位**：B300 / GB300 / MI355X 单机 8 卡能放下 MXFP4 权重；B200、H200 要 2 机 16 卡；H100 要 4 机 32 卡且余量最少[[3]](https://docs.sglang.io/cookbook/autoregressive/Moonshotai/Kimi-K3)。Hopper 走 Marlin 内核，速度和 Blackwell 不在一个量级。
-- **容量杠杆按收益排序**：FP8 KV 缓存 → BF16 的 KDA 状态 → extra_buffer_lazy 前缀缓存策略 → 静态显存比例 0.90–0.92 → DCP 分片 MLA KV。投机解码（DSPARK / DFLASH）会把默认并发上限压到 48，要和不开投机的基线对比后再上。
+- **容量杠杆按收益排序**：从高到低依次为 FP8 KV 缓存、BF16 的 KDA 状态、extra_buffer_lazy 前缀缓存策略、静态显存比例 0.90–0.92、DCP 分片 MLA KV。投机解码（DSPARK / DFLASH）会把默认并发上限压到 48，要和不开投机的基线对比后再上。
 - **多节点是常态，不是优化项**：并行维度有 TP、EP、attention-DP、DCP、PP 五个，Prefill 和 Decode 的最优形状不同。长输入场景用 PD 分离时，要同时传 MLA KV 和 KDA 状态[[3]](https://docs.sglang.io/cookbook/autoregressive/Moonshotai/Kimi-K3)[[13]](https://arxiv.org/abs/2401.09670)。
 - **K3 有几处和别的模型不一样**：思考模式常开，多轮对话必须把带 reasoning_content 和 tool_calls 的完整 assistant 消息回传；输出偏长（约为同类中位数的 2 倍）；logprobs 和 stop_token_ids 目前不支持，在分离部署里可能导致崩溃[[1]](https://github.com/MoonshotAI/Kimi-K3)[[4]](https://docs.nvidia.com/dynamo/dev/recipes/kimi-k3)[[6]](https://northflank.com/blog/what-is-kimi-k3-self-hosting)。
 
@@ -40,7 +40,7 @@
 
 以 Dynamo recipe 的 Agent 负载为例：输入 64K、输出 400、KV 命中 90%[[4]](https://docs.nvidia.com/dynamo/dev/recipes/kimi-k3)。按官方 API 价格[[6]](https://northflank.com/blog/what-is-kimi-k3-self-hosting)，一次请求约 \$0.0425：命中部分 57.6K × \$0.30/M ≈ \$0.017，未命中 6.4K × \$3/M ≈ \$0.019，输出 400 × \$15/M = \$0.006。自部署这边按每卡每小时 \$4–6 估算（假设值，请替换成你的实际单价）。
 
-| 部署（来自 Dynamo 实测） | 卡数 | 每卡吞吐 tok/s | 满载请求/小时 | 等价 API 花费/小时 | 集群成本/小时（\$4–6/卡） | 盈亏点利用率 |
+| 部署（来自 Dynamo 实测） | 卡数 | 每卡吞吐 tok/s | 满载请求/小时 | 等价每小时 API 花费 | 每小时集群成本（\$4–6/卡） | 盈亏点利用率 |
 |---|---|---|---|---|---|---|
 | SGLang · GB300 聚合 ×2 | 16 | 91.3 | ≈ 13,100 | ≈ \$558 | \$64–96 | ≈ 11%–17% |
 | vLLM · GB300 聚合 | 16 | 62.2 | ≈ 9,000 | ≈ \$380 | \$64–96 | ≈ 17%–25% |
@@ -71,10 +71,10 @@
 
 | 参数 | Kimi K3 | 对部署的影响 |
 |---|---|---|
-| 总参数 / 激活 | 2.8T / 104B | 权重决定最少卡数；激活量决定每 token 计算量 |
+| 总参数与激活参数 | 2.8T / 104B | 权重决定最少卡数；激活量决定每 token 计算量 |
 | 层数 | 93 层（1 层稠密），69 层 KDA + 24 层 Gated MLA | 只有 24 层产生随长度增长的 KV |
 | 专家 | 896 个，每 token 选 16 个，2 个共享 | EP 的通信量和负载均衡是多节点的主要瓶颈 |
-| 隐藏维度 / 注意力头 | 7168 / 96 | TP 切分粒度 |
+| 隐藏维度与注意力头 | 7168 / 96 | TP 切分粒度 |
 | 上下文 | 1,048,576 | MLA KV 池决定实际能服务多长 |
 | 权重格式 | MXFP4 权重 + MXFP8 激活（从 SFT 起做 QAT） | Blackwell 原生支持；Hopper 走 Marlin 反量化 |
 | 多模态 | MoonViT-V2 视觉编码器（4 亿参数），图像输入 | 视觉特征占额外显存；仅支持图像 |
@@ -220,7 +220,7 @@ curl -s http://localhost:30000/v1/chat/completions -H 'Content-Type: application
 
 > 🔑 **采样参数**：官方评测用 temperature 1.0；单步任务 top_p 0.95，Agent 任务 top_p 1.0[[1]](https://github.com/MoonshotAI/Kimi-K3)。思考模式常开，没有“关闭思考”的选项，只能用 reasoning_effort 控制预算，默认是 max。
 
-## 第 6 章 并行形状：五个维度怎么组合
+## 第 6 章 并行形状：五个维度的组合
 
 | 维度 | 切什么 | 什么时候用 |
 |---|---|---|
@@ -361,7 +361,7 @@ kubectl apply -f model-cache-pvc.yamlkubectl apply -f model-download-job.yamlkub
 
 | 问题 | 原因 | 处理 |
 |---|---|---|
-| 副本被反复判定不健康 | 健康检查的探测请求只有 3 秒超时（DYN_HEALTH_CHECK_REQUEST_TIMEOUT），K3 思考加长 Prefill 很容易超时 | 调大超时；recipe 的临时办法是 DYN_HEALTH_CHECK_ENABLED=false，此时要靠 K8s 探针兜底 |
+| 副本被反复判定不健康 | 健康检查的探测请求只有 3 秒超时（DYN_HEALTH_CHECK_REQUEST_TIMEOUT），K3 思考加长 Prefill 很容易超时 | 调大超时；recipe 的临时办法是 DYN_HEALTH_CHECK_ENABLED=false，此时由 K8s 探针承担健康检查 |
 | 结构化输出跑进 reasoning_content | 顶层不是对象的 JSON 结构化输出 | 让 schema 顶层为对象；客户端兼容从 reasoning_content 取 |
 | logprobs / stop_token_ids | 暂不支持，在分离部署里可能导致崩溃 | 在网关层拦截这两个参数 |
 
@@ -382,7 +382,7 @@ startupProbe:            # 覆盖权重加载 + 编译 + CUDA graph 捕获  http
 
 Dynamo recipe 用一份模拟 Agent 编码的负载做基准：输入 64K、输出 400、KV 命中 90%，目标是每用户 50 token/s、TTFT P50 不超过 5 秒[[4]](https://docs.nvidia.com/dynamo/dev/recipes/kimi-k3)。这比“1K 进 1K 出”更接近 K3 的真实用途：长上下文、高命中、短输出（但思考 token 会让真实输出更长）。
 
-| 引擎 / 部署 | 并发 | 每卡系统吞吐 tok/s | 每用户 tok/s | TTFT ms |
+| 引擎与部署 | 并发 | 每卡系统吞吐 tok/s | 每用户 tok/s | TTFT ms |
 |---|---|---|---|---|
 | SGLang · GB200 聚合 ×2 | 28 | 32.9 | 56.1 | 828 |
 | SGLang · GB200 2P1D | 24 | 29.3 | 77.9 | 3090 |
@@ -404,7 +404,7 @@ Dynamo recipe 用一份模拟 Agent 编码的负载做基准：输入 64K、输�
 
 1. 用自己的 trace 统计输入长度、输出长度（含思考）、前缀命中率和推理档位分布。
 2. 按并发扫描，记录每档的每卡吞吐、每用户速度和 TTFT 分位数，找 SLO 内的最大并发（方法见第 51 篇第 5 章）。
-3. 分别测“开 / 不开投机解码”“聚合 / PD 分离”“DCP 开 / 关”，每次只改一项。
+3. 分别对比开启与关闭投机解码、聚合与 PD 分离、开启与关闭 DCP，每次只改一项。
 4. 把结果代回第 1 章的盈亏点公式，确认规模和成本。
 5. 上线前用公开评测集或业务评测集复测精度：cookbook 说明各配置的精度尚未逐一复测。
 
@@ -486,7 +486,7 @@ K3 发布后，社区里最完整的一份第一手记录是 16 × H200 的部�
 
 > 🔑 **这些坑的共同规律**：多节点的问题大多出在“每个节点都要一致”的环境变量、缓存目录和驱动上，而且健康检查发现不了；超时要按 TB 级权重的加载时间配；模型特有的调用约束放在网关统一处理。
 
-## 第 13 章 资源与平台：一线大模型的落地约束
+## 第 13 章 资源与平台：一线大模型的上线约束
 
 引擎跑通之后，一线大模型能不能长期上线，往往取决于资源形态和平台能力。下面是从自部署项目中提炼的通用经验。
 

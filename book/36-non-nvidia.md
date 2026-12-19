@@ -16,7 +16,7 @@
 
 📎 与系列其他文档的分工：NVIDIA 硬件代际见「大模型推理系统学习手册」和「深入浅出 GPU 优化」；成本公式见「自建推理成本与 GPU 选型」；Gemini 和 PaLM 的 TPU 训练见「训练工程」。本文只讲非 NVIDIA 平台和迁移成本。
 
-## 第 1 章：为什么要考虑非 NVIDIA 算力
+## 第 1 章：采用非 NVIDIA 算力的动因与阻力
 
 动因通常有三类：拿不到足够的 NVIDIA 卡、某个负载在别的芯片上单位成本更低、已经绑定某家云。阻力几乎都来自软件。
 
@@ -102,7 +102,7 @@ TPU 软件栈最完整、规模最大，但编程模型和 GPU 差别也最大�
 
 ### 3.3 价格
 
-截至 2026-10 的官网价格（美元/芯片小时）[[28]](https://cloud.google.com/tpu/pricing)：
+截至 2026-10 的官网价格（美元每芯片小时）[[28]](https://cloud.google.com/tpu/pricing)：
 
 | 代际 | 按需 | 1 年承诺 | 3 年承诺 |
 |---|---|---|---|
@@ -117,7 +117,7 @@ TPU 软件栈最完整、规模最大，但编程模型和 GPU 差别也最大�
 
 - **编译**：JAX 或 PyTorch 降到 StableHLO，由 XLA 编译；集合通信由 XLA 自动生成（第 8 章）。
 - **自定义内核**：用 Pallas 写，块大小受片上 VMEM 限制[[29]](https://docs.jax.dev/en/latest/pallas/tpu/index.html)。
-- **推理**：2025-10 vLLM 的 `tpu-inference` 插件取代 PyTorch/XLA 路径，PyTorch 和 JAX 模型走同一条 JAX→XLA 路径；项目称不改模型代码吞吐提升约 20%[[30]](https://vllm.ai/blog/2025-10-16-vllm-tpu)。推荐 v7x、v5e、v6e[[31]](https://github.com/vllm-project/tpu-inference)。
+- **推理**：2025-10 vLLM 的 `tpu-inference` 插件取代 PyTorch/XLA 路径，PyTorch 和 JAX 模型走同一条从 JAX 到 XLA 的编译路径；项目称不改模型代码吞吐提升约 20%[[30]](https://vllm.ai/blog/2025-10-16-vllm-tpu)。推荐 v7x、v5e、v6e[[31]](https://github.com/vllm-project/tpu-inference)。
 - **PyTorch**：2026-04 发布的 TorchTPU 将取代 PyTorch/XLA（第 7 章）[[32]](https://developers.googleblog.com/torchtpu-running-pytorch-natively-on-tpus-at-google-scale/)。
 
 ### 3.5 公开训练案例
@@ -190,11 +190,11 @@ SemiAnalysis 测得 BF16 GEMM 实测 MI300X 约 620 TFLOP/s（标称 1,307），
 
 | 阶段与系统 | 每卡 tok/s | 每 TFLOPS tok/s |
 |---|---|---|
-| 预填充 · CloudMatrix384 | 6,688 | 4.45 |
-| 预填充 · SGLang H100 | 7,417 | 3.75 |
-| 解码 · CloudMatrix384（TPOT &lt; 50 ms） | 1,943 | 1.29 |
-| 解码 · DeepSeek H800 | 1,850 | 0.93 |
-| 解码 · SGLang H100 | 2,172 | 1.10 |
+| 预填充：CloudMatrix384 | 6,688 | 4.45 |
+| 预填充：SGLang H100 | 7,417 | 3.75 |
+| 解码：CloudMatrix384（TPOT &lt; 50 ms） | 1,943 | 1.29 |
+| 解码：DeepSeek H800 | 1,850 | 0.93 |
+| 解码：SGLang H100 | 2,172 | 1.10 |
 
 预填充两行都是理想负载均衡下的数字。**昇腾赢在每 TFLOPS 效率，不是每卡吞吐**。论文也暴露了工程问题：CANN EP 的 dispatch 带宽在大 EP 规模下显著下降；671 GB 模型 8 个实例同时从对象存储拉取，冷启动每个约 2,560 秒[[5]](https://arxiv.org/abs/2506.12708)。论文没有和 GB200 NVL72 直接对比。
 
@@ -276,13 +276,13 @@ docker pull quay.nju.edu.cn/ascend/vllm-ascend:deepseek-v4.1-flash-openeulerSKIP
 
 ### 7.2 Triton 与 StableHLO：两条可移植路线
 
-Triton 上游支持 NVIDIA（计算能力 8.0 及以上）和 AMD（ROCm 6.2 及以上），同一内核分别编译成 PTX 和 AMDGCN[[47]](https://github.com/triton-lang/triton)。这是 vLLM、SGLang 能在两种 GPU 上共享后端的原因。但 Triton 内核不一定最快，常见做法是先用 Triton 跑通，再换厂商算子库。
+Triton 上游支持 NVIDIA（计算能力 8.0 及以上）和 AMD（ROCm 6.2 及以上），同一内核分别编译成 PTX 和 AMDGCN[[47]](https://github.com/triton-lang/triton)。这是 vLLM、SGLang 能在两种 GPU 上共享后端的原因。但 Triton 内核在性能上常落后于手写实现，常见做法是先用 Triton 跑通，再换厂商算子库。
 
 StableHLO 是框架和编译器之间的算子集，提供版本管理和前后向兼容[[48]](https://github.com/openxla/stablehlo)。JAX 和 TorchTPU 都降到 StableHLO 再交给 XLA。这条路线下，开发者用分片注解表达并行，优化交给编译器；代价是调优要看编译器输出。
 
 ### 7.3 PyTorch 的设备无关接口
 
-- **`torch.accelerator`**：覆盖 CUDA、XPU、MPS、MTIA 等后端的统一接口，`is_available()` 和 `device_count()` 在 PyTorch v2.9.0 中委托给具体后端，能否在 fork 前安全调用取决于 NVML 是否可用及后端是否已初始化，并非无条件安全[[49]](https://docs.pytorch.org/docs/stable/accelerator)。新代码应写 `torch.accelerator.current_accelerator()`，而不是硬编码 `"cuda"`。
+- **`torch.accelerator`**：覆盖 CUDA、XPU、MPS、MTIA 等后端的统一接口，`is_available()` 和 `device_count()` 在 PyTorch v2.9.0 中委托给具体后端，能否在 fork 前安全调用取决于 NVML 是否可用及后端是否已初始化，存在前置条件[[49]](https://docs.pytorch.org/docs/stable/accelerator)。新代码应写 `torch.accelerator.current_accelerator()`，而不是硬编码 `"cuda"`。
 - **PrivateUse1**：新加速器在 PyTorch 核心之外注册后端的分派键。TorchTPU 就用它实现，Google 称“就是 TPU 上的普通 PyTorch 张量”[[32]](https://developers.googleblog.com/torchtpu-running-pytorch-natively-on-tpus-at-google-scale/)。
 
 ### 7.4 TorchTPU 取代 PyTorch/XLA
@@ -321,7 +321,7 @@ StableHLO 是框架和编译器之间的算子集，提供版本管理和前后�
 
 | 平台 | INT8 | FP8 | MXFP8 | MXFP4 |
 |---|---|---|---|---|
-| TPU v5p / Ironwood | — | 模拟 / 原生 | — | — |
+| TPU v5p / Ironwood | — | v5p 模拟，Ironwood 原生 | — | — |
 | Trainium2 | — | cFP8 | 否 | 否 |
 | Trainium3 | — | 是 | 是 | 是 |
 | MI355X | 是 | 是 | 是 | 是 |
@@ -341,7 +341,7 @@ FP8 训练的模型搬到 MI355X 或 Trainium3 可以直接用 FP8；搬到 910C
 - **TPU**：XProf，也是 TensorBoard 的 Profiler 插件[[56]](https://github.com/openxla/xprof)。
 - **昇腾**：msProf，导出时间线和 `op_summary`，按任务时长找热点[[57]](https://www.hiascend.com/document/detail/zh/canncommercial/80RC1/devaids/auxiliarydevtool/atlasprofiling_16_0001.html)。
 
-> 💡 **常见误区**：API 兼容只保证能编译，不保证多机扩展效率；格式名字相近不代表数值相同。两者都要在目标平台上单独验证。
+> 💡 **常见误区**：API 兼容只保证能编译，不保证多机扩展效率；格式名字相近，底层数值编码仍可能不同。两者都要在目标平台上单独验证。
 
 ## 第 9 章：基准与实测
 
@@ -385,7 +385,7 @@ v6.0（2026-04）中 MI355X 的 Llama 2 70B 单节点 Offline 103,480 tok/s、Se
 
 > 🔑 **读数字的三条规则**：分清厂商自报、MLPerf 和独立基准；看延迟区间；看对比基线是否调优过。
 
-## 第 10 章：迁移成本、怎么选与上线清单
+## 第 10 章：迁移成本、选型方法与上线清单
 
 非 NVIDIA 芯片已经有竞争力，差距在软件成熟度、scale-up 规模和格式支持。是否划算取决于负载落在哪个区间、能投入多少人力、能拿到什么容量。
 
@@ -414,7 +414,7 @@ AMD 对 PyTorch 团队迁移成本最低，难点在多机和调优；TPU 难在
 
 | 成本项 | 怎么估 | 参考 |
 |---|---|---|
-| 硬件或租用 | 用承诺价，按实测利用率折算 | Ironwood 按需 12.00 美元/芯片小时，3 年承诺 5.40 美元（截至 2026-10 的官网价格）[[28]](https://cloud.google.com/tpu/pricing) |
+| 硬件或租用 | 用承诺价，按实测利用率折算 | Ironwood 按需 12.00 美元每芯片小时，3 年承诺 5.40 美元（截至 2026-10 的官网价格）[[28]](https://cloud.google.com/tpu/pricing) |
 | 网络 | 网卡、交换机、通信效率 | 16k 卡成本差距近 40% 来自网络[[1]](https://semianalysis.com/2024/12/22/mi300x-vs-h100-vs-h200-benchmark-part-1-training/) |
 | 移植与调优 | 内核重写、精度验证、默认与调优配置的差距 | ROCm 默认注意力后端慢 3–4 倍[[9]](https://vllm.ai/blog/2026-02-27-rocm-attention-backend) |
 | 软件换代 | 未来 12–24 个月的变化 | Neuron 约 18 个月三套服务栈[[2]](https://awsdocs-neuron.readthedocs-hosted.com/en/latest/about-neuron/whats-new.html) |

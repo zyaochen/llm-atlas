@@ -2,7 +2,7 @@
 
 > 🎯 **这篇文档解决什么问题**：线上故障的大头来自变更，Google SRE 的估计是大约七成 [[1]](https://sre.google/sre-book/introduction/)。故障一来，值班的人要在几十条告警里认出同一个问题，定严重度，叫来对的人，一边查根因一边止血，还要不停对外同步，事后再写复盘。这条链上每一段都已经有人在用 LLM Agent，从告警聚合、根因调查到复盘起草，再往前一步，是发布前的风险评分和灰度门禁。本篇按一次事件的顺序把这些做法摆开，讲清每一段 Agent 能做什么、公开数字是多少、哪些地方还不能放手。
 >
-> 使用方式：第 1 到 7 章沿着一次事件往下走，依次是生命周期、告警聚合、值班负担、分诊、根因调查、沟通和复盘。第 8 到 10 章把视线挪到引发事件的变更上，讲风险评分、灰度门禁和回滚止血。第 11 章讲 Agent 被允许动生产以后怎样约束它，第 12 章是评测和落地顺序。数字都来自原文，引用处标了编号；厂商新闻稿里的数字单独标注“厂商口径”。
+> 使用方式：第 1 到 7 章沿着一次事件往下走，依次是生命周期、告警聚合、值班负担、分诊、根因调查、沟通和复盘。第 8 到 10 章把视线挪到引发事件的变更上，讲风险评分、灰度门禁和回滚止血。第 11 章讲 Agent 被允许动生产以后怎样约束它，第 12 章是评测与实施顺序。数字都来自原文，引用处标了编号；厂商新闻稿里的数字单独标注“厂商口径”。
 
 ## 导读：先给结论
 
@@ -34,7 +34,7 @@ Agent 进入这套体系，最自然的位置是给每个角色当助手：替 I
 | 调查 | 翻指标、日志、Trace 和变更记录，提假设再验证 | 并行查数据，给出带证据的候选根因 | Meta、incident.io、Azure 与 AWS 的 Agent [[14]](https://engineering.fb.com/2024/06/24/data-infrastructure/leveraging-ai-for-efficient-incident-response/)[[15]](https://incident.io/blog/building-investigations-what-it-takes-to-build-an-ai-sre)[[16]](https://techcommunity.microsoft.com/blog/appsonazureblog/announcing-general-availability-for-the-azure-sre-agent/4500682)[[18]](https://aws.amazon.com/about-aws/whats-new/2026/03/aws-devops-agent-generally-available/) |
 | 止血 | 回滚、切流、降级、扩容 | 推荐动作；在白名单内执行低风险动作 | Azure 的审批与自主模式 [[35]](https://learn.microsoft.com/en-us/azure/sre-agent/run-modes) |
 | 沟通 | 更新状态页，同步公司里的各方 | 按时间线起草更新，给晚加入的人写摘要 | Google Cloud 事故报告的教训 [[24]](https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW) |
-| 复盘 | 写时间线、根因和改进项，跟踪落地 | 起草初稿，抽取行动项 | Datadog [[23]](https://www.datadoghq.com/blog/engineering/llms-for-postmortems/) |
+| 复盘 | 写时间线、根因和改进项，跟踪落实 | 起草初稿，抽取行动项 | Datadog [[23]](https://www.datadoghq.com/blog/engineering/llms-for-postmortems/) |
 
 ### 1.1 事件从哪里来
 
@@ -44,7 +44,7 @@ Workbook 附录 C 统计了 Google 的复盘数据 [[6]](https://sre.google/work
 
 ## 第 2 章：告警降噪与聚合
 
-一次故障常常伴随几十上百条告警：上游服务报错，下游超时，数据库连接池打满，各自触发各自的规则。SRE Workbook 的值班一章定了一个口径：同一个问题不管触发多少条告警，只算一次事件 [[4]](https://sre.google/workbook/on-call/)。聚合要做的就是把这些告警归到同一个事件下，让值班的人面对一件事。
+一次故障常常伴随几十上百条告警：上游服务报错，下游超时，数据库连接池耗尽，各自触发各自的规则。SRE Workbook 的值班一章定了一个口径：同一个问题不管触发多少条告警，只算一次事件 [[4]](https://sre.google/workbook/on-call/)。聚合要做的就是把这些告警归到同一个事件下，让值班的人面对一件事。
 
 | 方法 | 思路 | 报告结果 |
 |---|---|---|
@@ -140,7 +140,7 @@ Google Cloud 2025 年 6 月 12 日那次事故的报告里有一条沟通方面�
 
 ## 第 7 章 复盘：起草交给模型，判断留给人
 
-SRE 书的复盘文化有两个前提：复盘对事不对人，以及写复盘本身不是惩罚 [[22]](https://sre.google/sre-book/postmortem-culture/)。复盘的价值在后续行动项能不能落地。现实里复盘常常拖延，因为整理时间线、汇总指标、回忆谁在什么时候做了什么，本身就要几个小时。
+SRE 书的复盘文化有两个前提：复盘对事不对人，以及写复盘本身不是惩罚 [[22]](https://sre.google/sre-book/postmortem-culture/)。复盘的价值在后续行动项能不能落实。现实里复盘常常拖延，因为整理时间线、汇总指标、回忆谁在什么时候做了什么，本身就要几个小时。
 
 Datadog 2024 年公开了用 LLM 起草复盘的做法 [[23]](https://www.datadoghq.com/blog/engineering/llms-for-postmortems/)。输入是事件元数据和事件群的 Slack 消息，每一节用单独的提示生成，并行调用。几个具体结论：
 
@@ -175,7 +175,7 @@ Datadog 2024 年公开了用 LLM 起草复盘的做法 [[23]](https://www.datado
 
 Meta 2025 年公开了 Diff Risk Score（DRS）[[33]](https://engineering.fb.com/2025/08/06/developer-tools/diff-risk-score-drs-ai-risk-aware-software-development-meta/)：用微调过的 Llama 模型，根据 diff 内容和元数据预测这个变更引发 SEV 的概率。最直接的收益在封网期：过去高风险时段一律冻结代码，有了风险分以后，低风险变更可以照常合入。2024 年一次重大合作伙伴活动的封网期间，有 1 万多个过去不能合入的代码变更照常上线，对生产的影响很小。文章说基于风险的用法已有 19 个，包括挑选评审人、优化构建和测试选择、分析发布风险；配置变更在 Meta 也是 SEV 的一大来源，风险模型正在扩展到配置 [[33]](https://engineering.fb.com/2025/08/06/developer-tools/diff-risk-score-drs-ai-risk-aware-software-development-meta/)。
 
-同一方向上有一篇 2024 年的论文给了更细的对照 [[34]](https://arxiv.org/abs/2410.06351)。基线是逻辑回归，只拦风险最高的 5%、10%、50% 的 diff 时，分别能拦下 18.7%、27.9%、84.6% 的 SEV。换成 LLM 模型后，同样的拦截比例下能拦下的 SEV 数分别是基线的 1.40 倍、1.52 倍和 1.05 倍。论文按影响面把门禁分成不拦、周末拦、中等影响、高影响几档。收益集中在“只拦一小部分”的区间，实际部署也只能在这个区间工作，拦一半变更的门禁没人能接受。
+同一方向上有一篇 2024 年的论文给了更细的对照 [[34]](https://arxiv.org/abs/2410.06351)。基线是逻辑回归，只拦风险最高的 5%、10%、50% 的 diff 时，分别能拦下 18.7%、27.9%、84.6% 的 SEV。换成 LLM 模型后，同样的拦截比例下能拦下的 SEV 数分别是基线的 1.40 倍、1.52 倍和 1.05 倍。论文按影响面把发布门禁分成不拦、周末拦、中等影响、高影响几档。收益集中在“只拦一小部分”的区间，实际部署也只能在这个区间工作，拦一半变更的发布门禁没人能接受。
 
 AWS DevOps Agent 也提供了发布前的就绪评审，结论分成阻止、谨慎发布和正常发布三档 [[17]](https://aws.amazon.com/blogs/aws/aws-devops-agent-helps-you-accelerate-incident-response-and-improve-system-reliability-preview/)。
 
@@ -202,7 +202,7 @@ Kayenta 用新建的基线集群和灰度集群比较，没有直接拿灰度和
 
 Cloudflare 在 11 月 18 日和 12 月 5 日连续出了两次全球性故障，前一次约 2 小时 10 分钟，后一次影响 28% 的应用约 25 分钟，两次都来自瞬间推到全网的配置变更。他们的配置存储 Quicksilver 能在几秒内把改动送到 90% 的服务器，这个速度平时是优点，出错时就成了扩散速度。随后的 Code Orange 计划要求配置变更和代码发布一样走分批和健康检查 [[28]](https://blog.cloudflare.com/fail-small-resilience-plan/)。Google Cloud 6 月那次事故的改进项也写了同一件事：全球复制的数据要增量传播，关键的二进制改动放在默认关闭的功能开关后面 [[24]](https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW)。
 
-灰度判断是 LLM 能补上的地方。规则版的门禁只会比较预先定好的几个指标，模型可以读灰度期间新出现的错误日志，判断它和这次发布的改动是否相关，再写一段说明给发布负责人。它给的仍然是建议，放行或回滚由门禁规则决定。
+灰度判断是 LLM 能补上的地方。规则版的灰度门禁只会比较预先定好的几个指标，模型可以读灰度期间新出现的错误日志，判断它和这次发布的改动是否相关，再写一段说明给发布负责人。它给的仍然是建议，放行或回滚由发布门禁规则决定。
 
 把所有能改变线上行为的通道列一张表：代码发布、配置中心、功能开关、数据推送、权限变更。逐一回答三个问题：有没有分批，每批之后有没有自动比较指标，指标变差会不会自动停下。答不上来的通道，就是下一次大事故最可能的来源。
 
@@ -245,7 +245,7 @@ Agent 运行时的沙箱和权限隔离见 [LLM-41｜工程｜Agent 运行时与
 
 给 Agent 的每一种写操作单独登记四件事：触发它需要哪些前置状态，执行前控制面要重新检查什么，执行后多久内要确认效果，效果不对怎么自动回退。四件事写不清的动作，留在审批档。
 
-## 第 12 章：评测与落地顺序
+## 第 12 章：评测与实施顺序
 
 事件管理 Agent 的评测比一般 Agent 难：事件少、每次都不一样，标准答案要等复盘写完才有。公开基准大多用故障注入或录制的遥测来补数据。
 
@@ -258,11 +258,11 @@ Agent 运行时的沙箱和权限隔离见 [LLM-41｜工程｜Agent 运行时与
 | ITBench-AA [[41]](https://huggingface.co/blog/ibm-research/itbench-aa) | 59 个 SRE 任务（19 个不公开），最多 100 轮，按“全召回下的精确率”打分 | Claude Opus 4.7 47%（每题 5.38 美元），GPT-5.5 46%，Gemma 4 31B 37%（每题 0.14 美元），Gemini 3.1 Pro 30% |
 | ORCA-bench [[42]](https://arxiv.org/abs/2607.28545) | 1,079 个根因任务，约 50 GB 遥测，经 Prometheus、Jaeger、OpenSearch 查询 | 最好的 Agent 中等难度 25.3%，困难 10.0% |
 
-几组数字里有两点对落地有用。ITBench-AA 发现查得多不等于查得好：GPT-5.5 平均 31 轮，Gemini 3.1 Pro 平均 83 轮，后者分数反而低，调查越久，引入的误报越多 [[41]](https://huggingface.co/blog/ibm-research/itbench-aa)。ORCA-bench 里最弱的模型有 40% 的情况编造了根因，拿掉源代码访问后所有模型都变差；它用 LLM 当裁判，和人工评分的一致性 κ_w 为 0.91 [[42]](https://arxiv.org/abs/2607.28545)。前一点说明调查 Agent 要有停下来的规则，后一点说明代码仓库应该在它的只读工具里。评测基准的全景见 [LLM-17｜场景｜AIOps Agent 落地：基准、生产实践与工程模式](./17-aiops-agent.md)。
+几组数字里有两点对工程实践有用。ITBench-AA 发现查得多不等于查得好：GPT-5.5 平均 31 轮，Gemini 3.1 Pro 平均 83 轮，后者分数反而低，调查越久，引入的误报越多 [[41]](https://huggingface.co/blog/ibm-research/itbench-aa)。ORCA-bench 里最弱的模型有 40% 的情况编造了根因，拿掉源代码访问后所有模型都变差；它用 LLM 当裁判，和人工评分的一致性 κ_w 为 0.91 [[42]](https://arxiv.org/abs/2607.28545)。前一点说明调查 Agent 要有停下来的规则，后一点说明代码仓库应该在它的只读工具里。评测基准的全景见 [LLM-17｜场景｜AIOps Agent 落地：基准、生产实践与工程模式](./17-aiops-agent.md)。
 
 ![评测基准与落地顺序](assets/56-incident-change-agent/fig-07.jpg)
 
-### 12.1 落地顺序
+### 12.1 实施顺序
 
 1. 先统计：过去半年的事件有多少由变更触发，各阶段耗时多少（第 1 章）。
 2. 先做只读、低风险的部分：告警聚合、分诊时列出最近变更、沟通和复盘起草（第 2、4、6、7 章）。

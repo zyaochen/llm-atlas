@@ -24,7 +24,7 @@
 
 📎 与系列其他文档的分工：本篇是自部署三部曲的第一档。单机数据中心卡看 [LLM-51｜系统｜自部署推理实战：DeepSeek-V4-Flash 从单机到弹性上线](./51-deepseek-v4-flash-deploy.md)（第 51 篇），万亿参数级多节点看 [LLM-52｜系统｜一线大模型部署：Kimi K3 从选型算账到多节点上线](./52-kimi-k3-deploy.md)（第 52 篇）；原理看 [LLM-08｜系统｜大模型推理系统：全栈学习手册](./08-inference-systems.md)，算账看 [LLM-13｜系统｜自建推理成本与 GPU 选型：算账手册](./13-inference-cost-gpu.md)，开源模型选型看 [LLM-44｜系统｜开源权重模型选型与自托管：许可证、节奏与微调](./44-open-weights.md)。三档之后还有一篇边界案例，同一个 Kimi K3 不用 GPU、只用一台 CPU 和 NVMe 跑通，见第 53 篇 [LLM-53｜系统｜单台 CPU 跑万亿参数 MoE：Kimi-K3-in-C 工程解剖](./53-kimi-k3-in-c.md)。
 
-## 第 1 章 三档路线：为什么从单卡开始
+## 第 1 章 三档路线：单卡起步的定位
 
 ### 1.1 三档的分工
 
@@ -43,13 +43,13 @@
 
 > 💡 **先想清楚“谁在用”**：如果答案是“团队里十几个人一起用”，单卡大概率撑不住。单卡上一次 128K 的长输入就要预填充近 3 分钟，期间其他请求只能排队。这种场景直接看第 51 篇。
 
-## 第 2 章 为什么是 Qwen3.8-27B：架构决定显存
+## 第 2 章 选择 Qwen3.8-27B 的依据：架构决定显存
 
 ### 2.1 和部署相关的参数
 
 | 参数 | Qwen3.8-27B | 对部署的影响 |
 |---|---|---|
-| 参数量 / 结构 | 27B 稠密，视觉语言模型 | 每个 token 都要读全部权重，解码速度受显存带宽约束 |
+| 参数量与结构 | 27B 稠密，视觉语言模型 | 每个 token 都要读全部权重，解码速度受显存带宽约束 |
 | 层布局 | 64 层 = 16 × (3 层 Gated DeltaNet + 1 层 Gated Attention) | 只有 16 层产生随长度增长的 KV |
 | 注意力 | GQA：24 个 Q 头、4 个 KV 头，head_dim 256 | KV 头少，每 token 的 KV 小 |
 | 线性注意力 | 48 个 V 头、16 个 QK 头，head_dim 128；状态按 float32 保存 | 每个序列一份固定大小的循环状态，与长度无关，与并发数成正比 |
@@ -60,7 +60,7 @@
 
 数据来自模型卡[[1]](https://huggingface.co/Qwen/Qwen3.8-27B)。选它做单卡示例，最主要的原因是混合注意力让长上下文在消费卡上第一次变得现实，下一节细算。另外两点也合适：27B 在 4 bit 下约 15–17 GB，正好落在 24 GB 和 32 GB 卡的可用区间。许可证干净，模型卡在编码和 Agent 类评测上的成绩（如 SWE-bench Pro 61.7）足够当日常主力[[1]](https://huggingface.co/Qwen/Qwen3.8-27B)。
 
-### 2.2 为什么 KV 这么便宜
+### 2.2 KV 缓存开销低的原因
 
 常规 Transformer 每一层都存 K 和 V，KV 随上下文线性增长。Qwen3.8-27B 用的 Gated DeltaNet 是一种带门控和 delta 更新规则的线性注意力[[13]](https://arxiv.org/abs/2412.06464)，它把历史压缩进一个固定大小的状态矩阵，不存逐 token 的 KV。只有每 4 层里的那 1 层全注意力需要 KV，再加上 GQA 只有 4 个 KV 头[[14]](https://arxiv.org/abs/2305.13245)：
 
@@ -77,7 +77,7 @@
 
 ### 2.3 思考模式默认开启
 
-Qwen3.8 默认先输出一段思考内容再给答案，推理档位默认 xhigh，多轮对话默认保留历史思考（preserve_thinking）[[1]](https://huggingface.co/Qwen/Qwen3.8-27B)。这对单卡有两个直接影响：短问题也可能生成上千 token 的思考，体感延迟比非思考模型长；多轮 Agent 任务的上下文增长更快。第 7 章会讲怎么按场景调 reasoning_effort、怎么关掉思考。
+Qwen3.8 默认先输出一段思考内容再给答案，推理档位默认 xhigh，多轮对话默认保留历史思考（preserve_thinking）[[1]](https://huggingface.co/Qwen/Qwen3.8-27B)。这对单卡有两个直接影响：短问题也可能生成上千 token 的思考，实际等待时间比非思考模型长；多轮 Agent 任务的上下文增长更快。第 7 章会讲怎么按场景调 reasoning_effort、怎么关掉思考。
 
 ## 第 3 章 显存账：24 GB 与 32 GB
 
@@ -142,7 +142,7 @@ Qwen3.8 默认先输出一段思考内容再给答案，推理档位默认 xhigh
 
 下载前要多看几眼。unsloth 在 2026-08-19 删掉了非 Dynamic 的 Q4_K_M、Q5_K_M、IQ4_NL 等文件，只保留 UD- 前缀版本，旧教程里的文件名现在会 404[[4]](https://smeltcore.com/recipes/qwen3-8-27b-on-rtx-4090-128k-context-vision-chat-via-llama-cpp-q4-k-m/)[[8]](https://huggingface.co/unsloth/Qwen3.8-27B-GGUF)。同名量化在不同发布者那里大小不同：Q4_K_M 从 16.81 GB 到 18.97 GB 都有，下载前看字节数，不要只看标签[[4]](https://smeltcore.com/recipes/qwen3-8-27b-on-rtx-4090-128k-context-vision-chat-via-llama-cpp-q4-k-m/)。截至 2026-10-16，Qwen 官方账号下的 Qwen3.8-27B 只有 BF16 和 FP8 版本，未见官方 GGUF，市面上的 GGUF 都是社区转换[[4]](https://smeltcore.com/recipes/qwen3-8-27b-on-rtx-4090-128k-context-vision-chat-via-llama-cpp-q4-k-m/)。其他 Qwen 型号曾有官方 GGUF（如 [Qwen2.5-7B-Instruct-GGUF](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct-GGUF)），这一条只对 Qwen3.8-27B 成立。下载时核对发布账号、转换者和校验值。
 
-### 4.2 NVFP4 为什么适合 5090
+### 4.2 NVFP4 在 5090 上的硬件适配
 
 NVFP4 是 NVIDIA 的 4 bit 浮点格式：每 16 个数共享一个 FP8 缩放因子，再叠加一个张量级缩放，精度损失比常规 4 bit 整数量化小[[17]](https://developer.nvidia.com/blog/introducing-nvfp4-for-efficient-and-accurate-low-precision-inference/)。Blackwell（含消费级 sm120）有原生 FP4 张量核，vLLM 在 5090 上选的是 FlashInfer 的 CUTLASS NVFP4 内核，不是模拟回退[[2]](https://recipes.vllm.ai/Qwen/Qwen3.8-27B)。
 
@@ -300,16 +300,16 @@ from openai import OpenAIcli = OpenAI(base_url="http://127.0.0.1:8080/v1", api_k
 - **多轮保留思考**：模型默认 preserve_thinking，Agent 多轮调用时把上一轮的 reasoning_content 原样回传，效果更稳；但上下文增长更快，长会话要设压缩或截断策略[[1]](https://huggingface.co/Qwen/Qwen3.8-27B)。
 - **max_tokens 要给思考留空间**：xhigh 档位下短问题也可能先写上千 token，max_tokens 设成 1024 时常见“只有思考、没有答案”。
 
-> 💡 **单卡上思考档位就是延迟档位**：4090 上 40 token/s 时，2,000 token 的思考就是 50 秒。日常问答默认 low 或关思考，只在编码和复杂推理时开 xhigh，体感差别比换显卡还大。
+> 💡 **单卡上思考档位就是延迟档位**：4090 上 40 token/s 时，2,000 token 的思考就是 50 秒。日常问答默认 low 或关思考，只在编码和复杂推理时开 xhigh，响应速度的差别比换显卡还大。
 
-## 第 8 章：单卡怎么测
+## 第 8 章：单卡压测方法
 
 ### 8.1 测四个数
 
 | 指标 | 怎么读 | 决定了什么 |
 |---|---|---|
 | Prefill 速度（token/s） | llama-server 响应里的 timings.prompt_per_second；vLLM / SGLang 用流式请求测首 token 时间再换算 | 长文档、长代码库输入的等待时间 |
-| TTFT（秒） | 发出请求到第一个 token | 交互体感；思考模式下还要加上思考时长 |
+| TTFT（秒） | 发出请求到第一个 token | 交互响应体验；思考模式下还要加上思考时长 |
 | 解码速度（token/s） | timings.predicted_per_second；或输出 token 数 ÷（总时长 − TTFT） | 答案和思考的生成速度 |
 | MTP 接受率 | llama.cpp 的 draft 统计；vLLM 的 spec_decode 指标；SGLang 的平均接受长度 | 投机解码值不值得开 |
 
@@ -324,7 +324,7 @@ from openai import OpenAIcli = OpenAI(base_url="http://127.0.0.1:8080/v1", api_k
 
 ### 8.2 社区实测的量级
 
-| 硬件 / 配置 | 短上下文解码 | 长上下文解码 | Prefill | 来源 |
+| 硬件与配置 | 短上下文解码 | 长上下文解码 | Prefill | 来源 |
 |---|---|---|---|---|
 | RTX A5000 24 GB，IQ3_S-mtp，q4_0 KV，MTP | 57–58 token/s | 128K 约 33，250K 约 27.5 | 2K–32K 约 900；128K 645（TTFT 约 170 秒） | mikecovlee[[5]](https://github.com/mikecovlee/qwen3.8-27b-24gb-recipe) |
 | RTX 4090，UD-Q4_K_XL，fork 版 KV 量化，165K | 60–70 token/s（32K 内） | 160K 约 41–47 | 32K 内 2400–2500；160K 约 1500–1600 | ryan4yin[[6]](https://gist.github.com/ryan4yin/19db9fa44972c5735c1d181e8888d4fe) |

@@ -1,16 +1,16 @@
 # LLM-15｜索引｜LLM 必读论文清单与速查卡
 
-> 🎯 **这篇文档解决什么问题**：LLM 方向的论文每周上百篇，新人不知道从哪读起，老手也常常只记得名字、说不清每篇到底贡献了什么。本文从工程师的角度挑出 47 篇真正塑造了今天技术栈的论文，按主题分成六组，每篇用一句话说清核心贡献、关键数字和“读它为了什么”；第七组另收 150 篇 2022–2026 年提出新思路的前沿论文，并标注目前是已落地、值得跟进还是有争议；第八组收录 DeepSeek、Kimi、通义千问、智谱、MiniMax、字节 Seed、NVIDIA 在 2025–2026 年的 19 篇技术报告，看工业界怎么把方法组合落地；最后附一页速查卡，把日常估算最常用的公式和数字放在一起。
+> 🎯 **这篇文档解决什么问题**：LLM 方向的论文每周上百篇，新人不知道从哪读起，老手也常常只记得名字、说不清每篇到底贡献了什么。本文从工程师的角度挑出 47 篇真正塑造了今天技术栈的论文，按主题分成六组，每篇用一句话说清核心贡献、关键数字和“读它为了什么”；第七组另收 150 篇 2022–2026 年提出新思路的前沿论文，并标注目前是已采用、值得跟进还是有争议；第八组收录 DeepSeek、Kimi、通义千问、智谱、MiniMax、字节 Seed、NVIDIA 在 2025–2026 年的 19 篇技术报告，看工业界怎么把方法组合进生产；最后附一页速查卡，把日常估算最常用的公式和数字放在一起。
 >
 > 这是 LLM 系列的“索引卷”：每一组论文后面都标注了系列中展开讲解的文档，可以先读论文清单建立地图，再按需跳到对应专题。
 
-## 导读：怎么用这份清单
+## 导读：清单的使用方式
 
 ### 挑选标准
 
 - **今天还在用**：方法本身或它的直接后代仍是主流做法，例如 RoPE、LoRA、PagedAttention。
 - **改变了做法**：读完会改变你对某个问题的判断，例如 Chinchilla 改变了“模型越大越好”，Lost in the Middle 改变了“窗口越长越好”。
-- **工程可落地**：优先选有开源实现、能在自己项目里复现或直接使用的工作。
+- **工程可复用**：优先选有开源实现、能在自己项目里复现或直接使用的工作。
 
 每篇标注优先级：**★ 必读**（建立基本认知，建议读全文）、**☆ 选读**（按方向挑着读，摘要加关键章节即可）。
 
@@ -30,7 +30,7 @@
 | 第 4 章 检索、长上下文与多模态 | 稠密检索、RAG、位置编码、图文模型 | RAG 与知识工程；多模态与长上下文 |
 | 第 5 章 推理服务 | 注意力优化、显存管理、投机解码、量化、分离式部署 | 大模型推理系统学习手册；vLLM 学习路径；自建推理成本与 GPU 选型 |
 | 第 6 章 评测与安全 | 通用基准、代码基准、LLM 评审、对抗攻击、间接注入 | LLM 应用评测与可观测；LLM 安全与治理 |
-| 第 7 章 前沿与新思路 | 新架构与优化器、推理强化学习、Agent 记忆与接口、可解释性、推理服务、安全与对齐 | 7.1–7.2 看 LLM 数学补课；7.3 看 Agent 工程实战、AIOps Agent 落地细化；7.4 看 LLM 可解释性与模型行为；7.5 看深入浅出 GPU 优化；7.6 看 LLM 安全与治理、LLM 可解释性与模型行为 |
+| 第 7 章 前沿与新思路 | 新架构与优化器、推理强化学习、Agent 记忆与接口、可解释性、推理服务、安全与对齐 | 7.1–7.2 看 LLM 数学补课；7.3 看 Agent 工程实战、第 17 篇 AIOps Agent 专题；7.4 看 LLM 可解释性与模型行为；7.5 看深入浅出 GPU 优化；7.6 看 LLM 安全与治理、LLM 可解释性与模型行为 |
 | 第 8 章 工业界实践：2025–2026 技术报告 | DeepSeek、Kimi、通义千问、智谱、MiniMax、字节 Seed、NVIDIA 的模型与系统报告 | 深入浅出 GPU 优化；自建推理成本与 GPU 选型；Agent 工程实战 |
 | 第 9 章 一页速查卡 | 算力、显存、吞吐的估算公式和常用数字 | — |
 
@@ -40,11 +40,11 @@
 
 ![三条阅读路线](assets/15-papers/fig-02.jpg)
 
-- **应用工程师**（做 RAG、Agent、业务集成）：GPT-3 → 思维链 → ReAct → RAG → Lost in the Middle → LLM-as-a-Judge → 间接提示注入。重点是理解模型的能力边界和失败方式。
-- **推理和平台工程师**（做部署、成本、性能）：Transformer → FlashAttention → PagedAttention → 投机解码 → AWQ → DistServe → SGLang → DeepSeek-V3 的基础设施章节。重点是显存带宽和 KV Cache。
-- **算法和微调工程师**（做后训练、领域模型）：Chinchilla → InstructGPT → LoRA → DPO → GRPO → DeepSeek-R1 → 测试时计算。重点是数据、奖励和评测闭环。
-- **想跟进前沿**：读完自己方向的经典后，到第 7 章找对应小节。先读“已落地”的，再把“有争议”的正反两方对照着读，例如 DeepSeek-R1 和“强化学习真的带来新推理能力吗”。
-- **想看业界怎么落地**：按自己关心的环节读第 8 章：长上下文看 DeepSeek-V3.2、V4 和 Kimi Linear，Agent 强化学习看 Kimi K2、GLM-5 和 MiniMax-M2，部署看 Insights into DeepSeek-V3 和 MegaScale-Infer。
+- **应用工程师**（做 RAG、Agent、业务集成）：依次读 GPT-3、思维链、ReAct、RAG、Lost in the Middle、LLM-as-a-Judge 与间接提示注入。重点是理解模型的能力边界和失败方式。
+- **推理和平台工程师**（做部署、成本、性能）：依次读 Transformer、FlashAttention、PagedAttention、投机解码、AWQ、DistServe、SGLang 以及 DeepSeek-V3 的基础设施章节。重点是显存带宽和 KV Cache。
+- **算法和微调工程师**（做后训练、领域模型）：依次读 Chinchilla、InstructGPT、LoRA、DPO、GRPO、DeepSeek-R1 与测试时计算。重点是数据、奖励和完整的评测反馈循环。
+- **想跟进前沿**：读完自己方向的经典后，到第 7 章找对应小节。先读“已采用”的，再把“有争议”的正反两方对照着读，例如 DeepSeek-R1 和“强化学习真的带来新推理能力吗”。
+- **想看业界怎么组合进生产**：按自己关心的环节读第 8 章：长上下文看 DeepSeek-V3.2、V4 和 Kimi Linear，Agent 强化学习看 Kimi K2、GLM-5 和 MiniMax-M2，部署看 Insights into DeepSeek-V3 和 MegaScale-Infer。
 
 ## 第 1 章：架构与规模
 
@@ -85,7 +85,7 @@
 | 级别 | 论文 | 核心贡献 | 读它为了什么 |
 |---|---|---|---|
 | ☆ | PPO（2017）[[11]](https://arxiv.org/abs/1707.06347) | 用截断的概率比限制每次策略更新幅度，稳定、易实现的策略梯度算法 | RLHF 里默认的强化学习算法；读懂目标函数即可 |
-| ★ | InstructGPT（2022）[[12]](https://arxiv.org/abs/2203.02155) | 监督微调 → 训练奖励模型 → PPO 强化学习三步走；1.3B 的 InstructGPT 在人工评价中胜过 175B 的 GPT-3 | RLHF 的标准流程；理解“对齐比规模更影响可用性” |
+| ★ | InstructGPT（2022）[[12]](https://arxiv.org/abs/2203.02155) | 依次经过监督微调、训练奖励模型、PPO 强化学习三步；1.3B 的 InstructGPT 在人工评价中胜过 175B 的 GPT-3 | RLHF 的标准流程；理解“对齐比规模更影响可用性” |
 | ☆ | Constitutional AI（2022）[[13]](https://arxiv.org/abs/2212.08073) | 用一组书面原则让模型自我批评和修改，再用 AI 反馈代替人工偏好标注（RLAIF） | 用规则和 AI 反馈降低人工标注成本的思路 |
 | ★ | DPO（2023）[[14]](https://arxiv.org/abs/2305.18290) | 证明偏好优化可以直接写成一个分类式损失，不需要单独训练奖励模型，也不需要强化学习采样 | 今天最常用的偏好对齐方法；实现简单，适合中小团队 |
 | ★ | LoRA（2021）[[15]](https://arxiv.org/abs/2106.09685) | 冻结原权重，只训练注入到每层的低秩矩阵；相比 Adam 全量微调 GPT-3 175B，可训练参数减少 1 万倍、显存需求降为三分之一，推理无额外延迟 | 参数高效微调的事实标准 |
@@ -170,7 +170,7 @@ InstructGPT 确立了“监督微调 + 人类偏好强化学习”；Constitutio
 
 ### 补充：自动化攻击与文本水印
 
-GCG 之后，越狱有了只靠黑盒查询的自动化方法；攻击对象也从输出扩展到模型参数。防守一侧，文本水印开始在产品里落地。
+GCG 之后，越狱有了只靠黑盒查询的自动化方法；攻击对象也从输出扩展到模型参数。防守一侧，文本水印开始在产品里上线。
 
 | 级别 | 论文 | 核心贡献 | 读它为了什么 |
 |---|---|---|---|
@@ -182,7 +182,7 @@ GCG 之后，越狱有了只靠黑盒查询的自动化方法；攻击对象也�
 
 ## 第 7 章：前沿与新思路
 
-前六章是经过时间检验的经典；这一章收录 2022–2026 年提出、改变了某个方向思路的 150 篇论文，其中 7.10 到 7.16 的 47 篇是 2026 年 10–11 月补充的，7.17 与 7.18 的 19 篇同批补入，分别覆盖 KV Cache 的信任边界与外置系统，和第 8、11、12、13、14、22、29、42 篇里由专题改写的章节对应；7.19 与 7.20 的 15 篇为 2026 年 11 月补入，覆盖奖励机制的失效边界与 KV 缓存的时间、格式维度，另有 13 篇同批追加进 7.2、7.3、7.5 至 7.8、7.13 各节。它们离“定论”还有距离，所以不用 ★ / ☆，改为标注目前的判断：**已落地**（主流开源框架或生产系统已经在用）、**值得跟进**（证据较强，但还没有普及）、**有争议**（结论有反例或仍在讨论）。
+前六章是经过时间检验的经典；这一章收录 2022–2026 年提出、改变了某个方向思路的 150 篇论文，其中 7.10 到 7.16 的 47 篇是 2026 年 10–11 月补充的，7.17 与 7.18 的 19 篇同批补入，分别覆盖 KV Cache 的信任边界与外置系统，和第 8、11、12、13、14、22、29、42 篇里由专题改写的章节对应；7.19 与 7.20 的 15 篇为 2026 年 11 月补入，覆盖奖励机制的失效边界与 KV 缓存的时间、格式维度，另有 13 篇同批追加进 7.2、7.3、7.5 至 7.8、7.13 各节。它们离“定论”还有距离，所以不用 ★ / ☆，改为标注目前的判断：**已采用**（主流开源框架或生产系统已经在用）、**值得跟进**（证据较强，但还没有普及）、**有争议**（结论有反例或仍在讨论）。
 
 ![前沿论文地图：6 个方向 · 22 篇](assets/15-papers/fig-06.jpg)
 
@@ -190,7 +190,7 @@ GCG 之后，越狱有了只靠黑盒查询的自动化方法；攻击对象也�
 
 | 判断 | 论文 | 新在哪里 | 读它为了什么 |
 |---|---|---|---|
-| 已落地 | Mamba（2023）[[48]](https://arxiv.org/abs/2312.00752) | 选择性状态空间模型：参数随输入变化，计算量随序列长度线性增长；推理吞吐约为 Transformer 的 5 倍，Mamba-3B 与两倍大小的 Transformer 效果相当 | 注意力之外最主要的一条路线；如今多以和注意力层混合的形式出现在开源模型里 |
+| 已采用 | Mamba（2023）[[48]](https://arxiv.org/abs/2312.00752) | 选择性状态空间模型：参数随输入变化，计算量随序列长度线性增长；推理吞吐约为 Transformer 的 5 倍，Mamba-3B 与两倍大小的 Transformer 效果相当 | 注意力之外最主要的一条路线；如今多以和注意力层混合的形式出现在开源模型里 |
 | 值得跟进 | Differential Transformer（2024）[[49]](https://arxiv.org/abs/2410.05258) | 用两张 softmax 注意力图之差作为注意力分数，抵消分配给无关上下文的“噪声”；长上下文检索、幻觉和激活离群值都有改善 | 理解“注意力分配不准”这个问题，以及它对长上下文和量化的影响 |
 | 值得跟进 | Gated Attention（2025）[[50]](https://arxiv.org/abs/2505.06708) | 在 15B MoE 和 1.7B 稠密模型、3.5 万亿 token 上对比 30 种变体，发现只需在注意力输出后加一个按头的 sigmoid 门，就能稳定提升效果和训练稳定性，并缓解注意力汇聚（attention sink） | 改动极小、实验证据充分的架构改进；顺带理解 attention sink 是什么 |
 | 值得跟进 | Native Sparse Attention（2025）[[51]](https://arxiv.org/abs/2502.11089) | 粗粒度压缩加细粒度选取的分层稀疏注意力，从预训练开始就用稀疏注意力训练，算子按硬件特性设计；效果持平或超过全注意力，在 64K 序列上解码、前向和反向都明显更快 | 理解稀疏注意力为什么要“原生训练”和“对齐硬件”；长上下文降本的主要方向 |
@@ -198,9 +198,9 @@ GCG 之后，越狱有了只靠黑盒查询的自动化方法；攻击对象也�
 | 值得跟进 | Titans（2024）[[53]](https://arxiv.org/abs/2501.00663) | 加入在测试时学习记忆历史上下文的神经长期记忆模块：注意力当短期记忆，神经记忆当长期记忆；可扩展到 2M token 以上的上下文 | 把“记忆”当作架构组件来设计的代表 |
 | 值得跟进 | Muon is Scalable（2025）[[54]](https://arxiv.org/abs/2502.16982) | 基于矩阵正交化的 Muon 优化器，加上权重衰减并调整每个参数的更新尺度后，可直接用于大规模训练；算力最优训练下计算效率约为 AdamW 的 2 倍，并用它训练了 16B（激活 3B）的 MoE 模型 Moonlight | 少有的能挑战 AdamW 的优化器；接数学补课的优化一章 |
 | 值得跟进 | ParaTTT（2026）[[154]](https://arxiv.org/abs/2610.38255) | 把 TTT 层的非线性快权重记忆改成迭代细化的内层梯度轨迹，每次细化用三个 chunkwise 并行 pass；4K 上下文内层轨迹评估比同精度块近似快 32×，340M 完整模型训练快 4.9×，语言建模与零样本持平或超过 Gated DeltaNet、Mamba-2 | TTT 第一次有了可比 chunkwise 线性注意力的并行训练效率；接 📎[53] Titans |
-| 有争议 | Select-TTT（2026）[[155]](https://arxiv.org/abs/2610.36794) | 反证：复用 MLP down-projection 的 In-Place TTT 在真实网页长上下文 QA 上收益基本消失（33.4%→33.6%）；用冻结输出头上块文本的生成概率质量做无监督查询相关度、逐块缩放写强度后才稳定见效，无新参数 | TTT 方法必须连反证一起读；理解“均匀写记忆为什么没用” |
+| 有争议 | Select-TTT（2026）[[155]](https://arxiv.org/abs/2610.36794) | 反证：复用 MLP down-projection 的 In-Place TTT 在真实网页长上下文 QA 上收益基本消失（从 33.4% 仅微增至 33.6%）；用冻结输出头上块文本的生成概率质量做无监督查询相关度、逐块缩放写强度后才稳定见效，无新参数 | TTT 方法必须连反证一起读；理解“均匀写记忆为什么没用” |
 | 值得跟进 | Multi-Token Prediction Done Right / Soft-MTP（2026）[[156]](https://arxiv.org/abs/2610.38331) | 把标准 MTP 梯度精确分解为 KL 自蒸馏项加一个低信噪比残差，残差同时干扰单 token 与多 token 学习且随规模放大；共享输出头时用 straight-through 路由即可恢复 KL 梯度，一行代码改动，167M–1.2B 上困惑度、投机解码、零样本全面改善 | 对 📎[108] MTP 原始配方的直接修正；投机解码辅助头该怎么训 |
-| 值得跟进 | Dual DeltaNet（2026）[[157]](https://arxiv.org/abs/2610.38578) | delta rule 只纠 key 侧，Dual DeltaNet 增加 value 侧读操作按值特征重组记忆；给出 chunkwise 并行训练与 rank-2 推理递归，算术强度约 1.75→2.75 FLOPs/byte，130M–1B 上综合强于 Gated DeltaNet-2、Mamba-3 | 线性注意力“记忆管理”在 delta rule 之后的下一步；接 📎[106] |
+| 值得跟进 | Dual DeltaNet（2026）[[157]](https://arxiv.org/abs/2610.38578) | delta rule 只纠 key 侧，Dual DeltaNet 增加 value 侧读操作按值特征重组记忆；给出 chunkwise 并行训练与 rank-2 推理递归，算术强度从约 1.75 升至 2.75 FLOPs/byte，130M–1B 上综合强于 Gated DeltaNet-2、Mamba-3 | 线性注意力“记忆管理”在 delta rule 之后的下一步；接 📎[106] |
 
 注意区分：这里的测试时训练（TTT）是快权重在推理中按上下文在线更新，与 📎[56] s1、📎[98] 的“测试时计算”（同一权重多采样、多思考）不是一回事；TTT 线的全景见 [LLM-37｜地基｜推理模型与测试时计算：长思维链何时值得](./37-reasoning-models.md)。
 
@@ -210,7 +210,7 @@ GCG 之后，越狱有了只靠黑盒查询的自动化方法；攻击对象也�
 |---|---|---|---|
 | 有争议 | Let's Verify Step by Step（2023）[[55]](https://arxiv.org/abs/2305.20050) | 对比只看最终答案的结果监督和给每一步打分的过程监督：过程监督训练的奖励模型在 MATH 子集上解出 78% 的题；公开了 80 万条步骤级标注 PRM800K | 过程奖励模型（PRM）的源头；DeepSeek-R1 报告把 PRM 列为没有成功的尝试，是否值得用仍在讨论 |
 | 值得跟进 | s1（2025）[[56]](https://arxiv.org/abs/2501.19393) | 只用 1000 条精选推理数据微调 Qwen2.5-32B，再用“预算强制”控制思考长度：模型想结束时追加 “Wait” 让它继续想；竞赛数学上最多超过 o1-preview 27% | 理解测试时扩展可以做得多简单，以及数据质量比数量更重要 |
-| 已落地 | DAPO（2025）[[57]](https://arxiv.org/abs/2503.14476) | 公开大规模推理强化学习的四个关键技巧（解耦截断、动态采样、token 级损失、超长回答的奖励处理）以及完整代码和数据；Qwen2.5-32B 基座在 AIME 2024 上达到 50 分 | 复现推理强化学习时的工程参考，接在 GRPO 之后读 |
+| 已采用 | DAPO（2025）[[57]](https://arxiv.org/abs/2503.14476) | 公开大规模推理强化学习的四个关键技巧（解耦截断、动态采样、token 级损失、超长回答的奖励处理）以及完整代码和数据；Qwen2.5-32B 基座在 AIME 2024 上达到 50 分 | 复现推理强化学习时的工程参考，接在 GRPO 之后读 |
 | 有争议 | Does RL Really Incentivize Reasoning…（2025）[[58]](https://arxiv.org/abs/2504.13837) | 用 k 很大时的 pass@k 衡量能力边界：可验证奖励强化学习（RLVR）在 k = 1 时提升明显，但 k 很大时基座模型反而更高；推理能力来自基座，也受限于基座 | 对“强化学习让模型学会新推理”的重要质疑；分清 pass@1 提升和能力边界扩大 |
 | 有争议 | There Is No Free Lunch in RLVR（2026）[[158]](https://arxiv.org/abs/2610.39295) | 用指数倾斜建模 RLVR 并证明：每个抬高 pass@1 的更新都严格压低部分 prompt 在大采样预算下的 pass@k；交叉次数有紧的符号变差上界，受约束更新描出精确的 pass@1–pass@k 价格前沿——彻底消除交叉等于放弃全部 pass@1 收益。经验部分基于已发表曲线二次分析，无新训练分数 | 📎[58]“RL 是否真给推理”争论的定理版收口；报 RL 结果时必须同时给 pass@1 与大 k pass@k |
 | 值得跟进 | Audit Where Hacks Pay（2026）[[159]](https://arxiv.org/abs/2610.35716) | 强验证器预算有限时，把“审计谁”与“抓到怎么罚”分离：镜像惩罚可 negate 整个 hack 组优势，“弱通过最少的组优先”的预算审计在 39 个真实 run 中预测对 33 个 hack 是否被压下（含 16 个预注册 run 中 13 个），只用全量审计约 28% 的标签且 held-out 准确率差约 2 分内 | 弱验证器经济学：GRPO 里的验证预算该怎么花；接 📎[94] Spurious Rewards、📎[93] Dr.GRPO |
@@ -223,9 +223,9 @@ GCG 之后，越狱有了只靠黑盒查询的自动化方法；攻击对象也�
 |---|---|---|---|
 | 值得跟进 | Generative Agents（2023）[[59]](https://arxiv.org/abs/2304.03442) | 25 个 Agent 生活在类似《模拟人生》的小镇里：用自然语言完整记录经历，定期归纳成更高层的“反思”，按需检索来规划行为，出现了自发的社交行为 | Agent 记忆设计（记录、反思、检索）的经典范例 |
 | 值得跟进 | Voyager（2023）[[60]](https://arxiv.org/abs/2305.16291) | Minecraft 里的终身学习 Agent：自动课程、由可执行代码组成的技能库、结合环境反馈和自我验证的迭代提示；不微调模型，获得的物品种类是此前最好方法的 3.3 倍 | “把学会的技能存成代码、下次直接复用”的思路 |
-| 已落地 | SWE-agent（2024）[[61]](https://arxiv.org/abs/2405.15793) | 提出 Agent–计算机接口（ACI）：专门为 Agent 设计查看、编辑、搜索代码和运行测试的命令；SWE-bench 上 pass@1 达到 12.5%，远超此前的非交互方法 | 工具和界面设计对 Agent 的影响往往不亚于换模型；接 Agent 工程实战的工具设计一章 |
-| 值得跟进 | Your Policy Is Secretly a Harness（2026，v2）[[161]](https://arxiv.org/abs/2610.37255) | KL 正则下最优策略的 log odds 恰好恢复 harness（提示、工具、控制逻辑）对动作的偏好；部署回报 = harness 天花板 − 策略错配，换 harness 两项都动。仅调换观测字段顺序（最优决策不变）就能让再训模型成功率 85.0%→19.2% | “只换 harness 不重训”的评测惯例在理论上不成立；做 Agent 评测与框架迁移前的必读提醒 |
-| 值得跟进 | VeriCUA（2026）[[162]](https://arxiv.org/abs/2610.40578) | 把计算机使用 agent 的任务完成验证从“VLM 看截图打分”升级为平台无关的主动取证：环境感知 rubric、混合动作空间、证据纪律与规则仲裁；AndroidWorld F1 89.2 对 VLM judge 74.2，误报率 7.7% 对 20%+，在线/离线与 RL 数据构造共用一套流程 | CUA 的“完成判定”本身要做成 agentic 探索；论文实验口径，非产品指标 |
+| 已采用 | SWE-agent（2024）[[61]](https://arxiv.org/abs/2405.15793) | 提出 Agent–计算机接口（ACI）：专门为 Agent 设计查看、编辑、搜索代码和运行测试的命令；SWE-bench 上 pass@1 达到 12.5%，远超此前的非交互方法 | 工具和界面设计对 Agent 的影响往往不亚于换模型；接 Agent 工程实战的工具设计一章 |
+| 值得跟进 | Your Policy Is Secretly a Harness（2026，v2）[[161]](https://arxiv.org/abs/2610.37255) | KL 正则下最优策略的 log odds 恰好恢复 harness（提示、工具、控制逻辑）对动作的偏好；部署回报 = harness 天花板 − 策略错配，换 harness 两项都动。仅调换观测字段顺序（最优决策不变）就能让再训模型成功率从 85.0% 跌至 19.2% | “只换 harness 不重训”的评测惯例在理论上不成立；做 Agent 评测与框架迁移前的必读提醒 |
+| 值得跟进 | VeriCUA（2026）[[162]](https://arxiv.org/abs/2610.40578) | 把计算机使用 agent 的任务完成验证从“VLM 看截图打分”升级为平台无关的主动取证：环境感知 rubric、混合动作空间、证据纪律与规则仲裁；AndroidWorld F1 89.2 对 VLM judge 74.2，误报率 7.7% 对 20%+，在线与离线评测以及 RL 数据构造共用一套流程 | CUA 的“完成判定”本身要做成 agentic 探索；论文实验口径，非产品指标 |
 | 值得跟进 | Outcome-Mass Alignment：控制长度相关的轨迹影响（2026）[[221]](https://arxiv.org/abs/2611.16816) | 多轮 Agent 分步组相对训练把一条轨迹物化成多个响应行与有效 token，长轨迹被过度计权；给出控制长度相关轨迹影响的对齐方法 | 多轮 Agent RL 里防止长轨迹天然占优的计权修正 |
 
 ### 7.4 可解释性
@@ -233,19 +233,19 @@ GCG 之后，越狱有了只靠黑盒查询的自动化方法；攻击对象也�
 | 判断 | 论文 | 新在哪里 | 读它为了什么 |
 |---|---|---|---|
 | 值得跟进 | Scaling Monosemanticity（2024）[[62]](https://transformer-circuits.pub/2024/scaling-monosemanticity/index.html) | 用稀疏自编码器从 Claude 3 Sonnet 的中间层提取出数以百万计的可解释特征，很多特征跨语言、跨图文；放大某个特征就能改变模型行为 | 理解“模型内部有可识别的概念”，以及特征可以用来解释和干预行为 |
-| 值得跟进 | On the Biology of a LLM（2025）[[63]](https://transformer-circuits.pub/2025/attribution-graphs/biology.html) | 用电路追踪（归因图）观察 Claude 3.5 Haiku 内部的计算：多步推理、写诗时提前规划押韵词、多语言共享的电路、思维链是否忠实于真实计算 | 看模型内部“怎么想”；提醒思维链不一定反映模型真实的计算过程 |
+| 值得跟进 | On the Biology of a LLM（2025）[[63]](https://transformer-circuits.pub/2025/attribution-graphs/biology.html) | 用电路追踪（归因图）观察 Claude 3.5 Haiku 内部的计算：多步推理、写诗时提前规划押韵词、多语言共享的电路、思维链是否忠实于真实计算 | 看模型内部“怎么想”；提醒思维链未必反映模型真实的计算过程 |
 
 ### 7.5 推理服务
 
 | 判断 | 论文 | 新在哪里 | 读它为了什么 |
 |---|---|---|---|
-| 已落地 | EAGLE（2024）[[64]](https://arxiv.org/abs/2401.15077) | 不再用独立的小模型猜 token，而是在大模型倒数第二层的特征上做草稿预测，并输入提前一步的 token 消除不确定性；LLaMA2-Chat 70B 延迟加速 2.7–3.5 倍、吞吐翻倍，输出分布不变 | 投机解码在主流推理引擎里最常见的实现之一 |
-| 已落地 | FlashAttention-3（2024）[[65]](https://arxiv.org/abs/2407.08608) | 利用 Hopper GPU 的异步 Tensor Core 和 TMA，让计算和数据搬运重叠，并支持 FP8；H100 上 FP16 达到 740 TFLOPs/s（约 75% 利用率），FP8 接近 1.2 PFLOPs/s | 看新硬件特性如何变成算子性能；接深入浅出 GPU 优化 |
-| 已落地 | Mooncake（2024）[[66]](https://arxiv.org/abs/2407.00079) | Kimi 的服务架构：以 KV Cache 为中心，预填充和解码集群分离，用 GPU 集群里闲置的 CPU、内存和 SSD 组成分布式 KV Cache 池；过载时按预测提前拒绝请求；真实负载下多处理 75% 的请求 | 把 KV Cache 当一等资源来调度的生产级设计；接自建推理成本与 GPU 选型 |
-| 值得跟进 | Why Speculative Decoding Works Better Than Predicted on Sparse MoE（2026）[[163]](https://arxiv.org/abs/2610.38981) | 跨 10 个 30B–1T、8–512 专家的 MoE 实测推翻“加速比随 batch 凹形、中等 batch 最优”的旧预测：细专家新模型在小 batch 反而更快；草稿 token 间路由时间重叠 35.1%→26.4%（step 1→3），约为独立基线的 3 倍；验证 4 token 时每层只载 2.4×k 个独立专家而非 3.6×k | 给 MoE 做投机解码先看路由相关性与唯一专家倍数，别套稠密模型的凹形曲线；接 📎[37][64] |
-| 值得跟进 | DolphinRouting（2026）[[164]](https://arxiv.org/abs/2610.40292) | PD 分离下按 prompt 长度、两池 cache 调整后输入长度、输出长度聚类，离线为每簇搜一个“本地/远端 prefill”二值动作、在线只查表；H20 真机混合负载上 P90 TTFT 降 5.7–7.9%、P90 TPOT 降 2.6–10.1%（对 Dynamo） | 路由策略可以是学出来的簇级二值表，而非启发式；接 📎[66] Mooncake、📎[151] AIBrix |
-| 已落地 | FlatCake（2026）[[165]](https://arxiv.org/abs/2610.38355) | 七条对话 trace 中 53–94% KV 块只用一次，而 Claude Code agentic trace 83.4% 块被复用但单会话多 GB 击穿 DRAM 分层；改用全局 64 位虚拟地址把 DRAM/NVMe 当对等介质（不可变块零回写），重放 agentic trace 命中率维持 94%+（Mooncake 跌到 64%），消除 6.5× SSD 读放大，均 TTFT 降 1.6× | “KV 分层缓存”的前提在 agentic 多 GB 会话下不成立；接 📎[66][152] LMCache |
-| 值得跟进 | PDScope（2026）[[166]](https://arxiv.org/abs/2610.39216) | CPU-GPU 混合节点上 MoE prefill 算密、decode I/O 密，相位无关调度必陷跷跷板；用路由相位可预测性（Top-6 准确率 94%）配静态图、预取与零拷贝，A100 上 prefill 吞吐 2.5–10.3×、decode 2.1–6.1× | 消费级/混合节点自托管 MoE 的调度范式；与系列自部署案例同源问题 |
+| 已采用 | EAGLE（2024）[[64]](https://arxiv.org/abs/2401.15077) | 不再用独立的小模型猜 token，而是在大模型倒数第二层的特征上做草稿预测，并输入提前一步的 token 消除不确定性；LLaMA2-Chat 70B 延迟加速 2.7–3.5 倍、吞吐翻倍，输出分布不变 | 投机解码在主流推理引擎里最常见的实现之一 |
+| 已采用 | FlashAttention-3（2024）[[65]](https://arxiv.org/abs/2407.08608) | 利用 Hopper GPU 的异步 Tensor Core 和 TMA，让计算和数据搬运重叠，并支持 FP8；H100 上 FP16 达到 740 TFLOPs/s（约 75% 利用率），FP8 接近 1.2 PFLOPs/s | 看新硬件特性如何变成算子性能；接深入浅出 GPU 优化 |
+| 已采用 | Mooncake（2024）[[66]](https://arxiv.org/abs/2407.00079) | Kimi 的服务架构：以 KV Cache 为中心，预填充和解码集群分离，用 GPU 集群里闲置的 CPU、内存和 SSD 组成分布式 KV Cache 池；过载时按预测提前拒绝请求；真实负载下多处理 75% 的请求 | 把 KV Cache 当一等资源来调度的生产级设计；接自建推理成本与 GPU 选型 |
+| 值得跟进 | Why Speculative Decoding Works Better Than Predicted on Sparse MoE（2026）[[163]](https://arxiv.org/abs/2610.38981) | 跨 10 个 30B–1T、8–512 专家的 MoE 实测推翻“加速比随 batch 凹形、中等 batch 最优”的旧预测：细专家新模型在小 batch 反而更快；草稿 token 间路由时间重叠从 35.1% 降到 26.4%（第 1 步到第 3 步），约为独立基线的 3 倍；验证 4 token 时每层只载 2.4×k 个独立专家而非 3.6×k | 给 MoE 做投机解码先看路由相关性与唯一专家倍数，别套稠密模型的凹形曲线；接 📎[37][64] |
+| 值得跟进 | DolphinRouting（2026）[[164]](https://arxiv.org/abs/2610.40292) | PD 分离下按 prompt 长度、两池 cache 调整后输入长度、输出长度聚类，离线为每簇搜一个“本地或远端 prefill”二值动作、在线只查表；H20 真机混合负载上 P90 TTFT 降 5.7–7.9%、P90 TPOT 降 2.6–10.1%（对 Dynamo） | 路由策略可以是学出来的簇级二值表，而非启发式；接 📎[66] Mooncake、📎[151] AIBrix |
+| 已采用 | FlatCake（2026）[[165]](https://arxiv.org/abs/2610.38355) | 七条对话 trace 中 53–94% KV 块只用一次，而 Claude Code agentic trace 83.4% 块被复用但单会话多 GB 击穿 DRAM 分层；改用全局 64 位虚拟地址把 DRAM/NVMe 当对等介质（不可变块零回写），重放 agentic trace 命中率维持 94%+（Mooncake 跌到 64%），消除 6.5× SSD 读放大，均 TTFT 降 1.6× | “KV 分层缓存”的前提在 agentic 多 GB 会话下不成立；接 📎[66][152] LMCache |
+| 值得跟进 | PDScope（2026）[[166]](https://arxiv.org/abs/2610.39216) | CPU-GPU 混合节点上 MoE prefill 算密、decode I/O 密，相位无关调度必陷跷跷板；用路由相位可预测性（Top-6 准确率 94%）配静态图、预取与零拷贝，A100 上 prefill 吞吐 2.5–10.3×、decode 2.1–6.1× | 消费级或混合节点自托管 MoE 的调度范式；与系列自部署案例同源问题 |
 | 值得跟进 | TAO（2026）[[167]](https://arxiv.org/abs/2610.37230) | 首个把工具返回就绪度纳入准入与放置的联合调度：近期就绪度 + 时间衰减的节点 cache credit + token footprint，动态规划在容量约束下选会话并放置，工具执行期间释放 GPU；12 组模型-负载-并发下延迟最多降 26.8%、均 TTFT 最多降 36.3%、decode 吞吐最多升 29.5% | Agentic 负载的调度原语与对话不同；接本节末尾的 Agentic serving 说明与 [LLM-41｜工程｜Agent 运行时与沙箱：隔离、持久执行与规模化](./41-agent-runtime-sandbox.md) |
 | 值得跟进 | Decode Token Parallelism：显存高效的分布式注意力并行（2026）[[222]](https://arxiv.org/abs/2611.13293) | 数据并行复制权重限制 KV 容量、张量并行在注意力带宽处停止扩展；提出显存高效的分布式注意力并行，面向高并发长上下文解码 | 高并发长上下文解码的并行维度还能怎么切 |
 | 值得跟进 | The Noise Floor of a Quantization Comparison：量化对比的噪声地板（2026）[[223]](https://arxiv.org/abs/2611.15671) | 量化对比常同时换了服务引擎、实例、批方式，部分栈还按权重格式选不同 kernel；在两个决策模型上实测引擎、重启、批、kernel 漂移的噪声地板并对照 8bit 与 4bit 效果 | 读量化论文前先确认效果差是否高于栈漂移噪声 |
@@ -271,13 +271,13 @@ GCG 之后，越狱有了只靠黑盒查询的自动化方法；攻击对象也�
 
 | 判断 | 论文 | 新在哪里 | 读它为了什么 |
 |---|---|---|---|
-| 已落地 | FineWeb（2024）[[87]](https://arxiv.org/abs/2406.17557) | 从 96 个 Common Crawl 快照清洗出 15T token；按快照分别去重比全局去重效果更好；FineWeb-Edu 用 Llama-3-70B 标注训练教育质量分类器，保留 1.3T token，在 MMLU 上用约十分之一的 token 追平对照数据集 | 预训练数据过滤的公开基线；接训练工程的数据章节 |
-| 已落地 | DCLM（2024）[[88]](https://arxiv.org/abs/2406.11794) | 240T token 的公共数据池加统一实验协议；结论是基于模型的过滤最关键，简单的 fastText 分类器效果最好；7B 模型用 2.6T token 达到 MMLU 64% | 比较数据过滤方法的对照实验平台 |
-| 值得跟进 | RegMix（2024）[[89]](https://arxiv.org/abs/2407.01492) | 用 512 个 1M 参数的小模型拟合“配比 → 效果”的回归，再把挑出的配比用到 1B 模型；用 DoReMi 约 10% 的算力达到或超过它 | 数据配比怎么用小实验决定 |
-| 已落地 | Revisiting Reliability in Large-Scale ML Research Clusters（Meta，2024）[[90]](https://arxiv.org/abs/2410.21680) | 两个集群 11 个月、400 万个作业的故障统计：作业平均无故障时间与节点数成反比，1024 卡约 7.9 小时，外推到 16384 卡约 1.8 小时；剔除反复出错的节点后，512 卡以上作业失败率从 14% 降到 4% | 估算检查点间隔和有效训练时间（ETTR）的数据来源 |
-| 已落地 | ByteRobust（字节，SOSP 2025）[[91]](https://arxiv.org/abs/2509.16293) | 9600 卡训练三个月 ETTR 97%；77.8 万个训练作业的故障里 CUDA 错误占 36%，作业挂起、MFU 下降、NaN 等隐式故障约占 11%；热备节点与热更新让恢复最多快约 11 倍 | 万卡训练的故障分布与自动处置；接训练工程的稳定性章节 |
+| 已采用 | FineWeb（2024）[[87]](https://arxiv.org/abs/2406.17557) | 从 96 个 Common Crawl 快照清洗出 15T token；按快照分别去重比全局去重效果更好；FineWeb-Edu 用 Llama-3-70B 标注训练教育质量分类器，保留 1.3T token，在 MMLU 上用约十分之一的 token 追平对照数据集 | 预训练数据过滤的公开基线；接训练工程的数据章节 |
+| 已采用 | DCLM（2024）[[88]](https://arxiv.org/abs/2406.11794) | 240T token 的公共数据池加统一实验协议；结论是基于模型的过滤最关键，简单的 fastText 分类器效果最好；7B 模型用 2.6T token 达到 MMLU 64% | 比较数据过滤方法的对照实验平台 |
+| 值得跟进 | RegMix（2024）[[89]](https://arxiv.org/abs/2407.01492) | 用 512 个 1M 参数的小模型拟合配比与效果之间的回归关系，再把挑出的配比用到 1B 模型；用 DoReMi 约 10% 的算力达到或超过它 | 数据配比怎么用小实验决定 |
+| 已采用 | Revisiting Reliability in Large-Scale ML Research Clusters（Meta，2024）[[90]](https://arxiv.org/abs/2410.21680) | 两个集群 11 个月、400 万个作业的故障统计：作业平均无故障时间与节点数成反比，1024 卡约 7.9 小时，外推到 16384 卡约 1.8 小时；剔除反复出错的节点后，512 卡以上作业失败率从 14% 降到 4% | 估算检查点间隔和有效训练时间（ETTR）的数据来源 |
+| 已采用 | ByteRobust（字节，SOSP 2025）[[91]](https://arxiv.org/abs/2509.16293) | 9600 卡训练三个月 ETTR 97%；77.8 万个训练作业的故障里 CUDA 错误占 36%，作业挂起、MFU 下降、NaN 等隐式故障约占 11%；热备节点与热更新让恢复最多快约 11 倍 | 万卡训练的故障分布与自动处置；接训练工程的稳定性章节 |
 | 值得跟进 | Improving Data-Constrained Scaling with Hyperparameter Transfer and Ensembling（2026）[[172]](https://arxiv.org/abs/2610.37842) | weight decay 等关键超参随规模与 epoch 数大幅漂移，固定旧处方会让 compute-optimal loss 在某点后反随预算上升、最终塌回单 epoch；用幂律做超参迁移并把集成纳入计算分配，FineWeb 100M token 上验证 loss 降 0.15 nats 以上（困惑度降 14%），处方在最高 12× 预算外推验证 | 数据约束预训练的旧处方需要修正；接 📎[87] FineWeb、📎[88] DataComp-LM、📎[107] |
-| 已落地 | The Endgame of FSDP Communication / TIDE（2026）[[173]](https://arxiv.org/abs/2610.38228) | FSDP2 按参数存张量而集合通信走扁平 buffer，仅布局转换就占 Llama-3.1-70B、8K token/GPU step 的 6.4%，默认 NCCL reduce-scatter 可让并发 GEMM 慢 69%；基于 NCCL 2.31+ 做零拷贝集合通信（NVSwitch multicast、混精归约、Latin-square 波次），64 GPU step 时间最多降 27.1%，RS 的 SM 时间降 12.5–14.5× | 训练通信优化已经打到布局转换这一层；接 📎[91] ByteRobust |
+| 已采用 | The Endgame of FSDP Communication / TIDE（2026）[[173]](https://arxiv.org/abs/2610.38228) | FSDP2 按参数存张量而集合通信走扁平 buffer，仅布局转换就占 Llama-3.1-70B、8K token/GPU step 的 6.4%，默认 NCCL reduce-scatter 可让并发 GEMM 慢 69%；基于 NCCL 2.31+ 做零拷贝集合通信（NVSwitch multicast、混精归约、Latin-square 波次），64 GPU step 时间最多降 27.1%，RS 的 SM 时间降 12.5–14.5× | 训练通信优化已经打到布局转换这一层；接 📎[91] ByteRobust |
 | 值得跟进 | Pretraining Data Statistics Shape Entity Comparison：数据统计量塑造学习阶段（2026）[[227]](https://arxiv.org/abs/2611.16882) | 受控训练 163 个小 LM，在五类实体、九个比较任务上证明预训练数据统计量塑造实体比较能力的学习阶段 | 用受控小模型证据理解数据分布怎样长出具体能力 |
 | 值得跟进 | Human or Synthetic? 固定预算下后训练数据性价比（2026）[[229]](https://arxiv.org/abs/2611.16895) | 人类与合成偏好数据单样本成本差异大，既往按样本数对齐；本文固定预算比较 SFT 加 DPO 后训练里两种数据的性价比 | 按预算而不是按样本数规划偏好数据采购 |
 
@@ -285,11 +285,11 @@ GCG 之后，越狱有了只靠黑盒查询的自动化方法；攻击对象也�
 
 | 判断 | 论文 | 新在哪里 | 读它为了什么 |
 |---|---|---|---|
-| 已落地 | LoRA Learns Less and Forgets Less（2024）[[92]](https://arxiv.org/abs/2405.09673) | 在代码和数学上，LoRA 学到的比全参微调少，但遗忘也少；全参微调学到的权重扰动，秩比常用 LoRA 配置高 10 到 100 倍；代码指令微调在 r = 256 时追平全参 | 选 LoRA 还是全参微调时的取舍依据 |
+| 已采用 | LoRA Learns Less and Forgets Less（2024）[[92]](https://arxiv.org/abs/2405.09673) | 在代码和数学上，LoRA 学到的比全参微调少，但遗忘也少；全参微调学到的权重扰动，秩比常用 LoRA 配置高 10 到 100 倍；代码指令微调在 r = 256 时追平全参 | 选 LoRA 还是全参微调时的取舍依据 |
 | 值得跟进 | Dr. GRPO（2025）[[93]](https://arxiv.org/abs/2503.20783) | 指出 GRPO 按回答长度和奖励标准差归一化会带来优化偏差，把错误回答越拉越长；去掉后 7B 基座在 8 张 A100 上训练 27 小时，AIME 2024 达到 43.3% | 读 GRPO 时配套读，和 DAPO 一起看 |
 | 有争议 | Spurious Rewards（2025）[[94]](https://arxiv.org/abs/2506.10947) | 随机奖励也能让 Qwen2.5-Math-7B 在 MATH-500 上提升 21.4 分（真实奖励为 29.1 分），但在 Llama3、OLMo2 上多数不成立 | 提醒 RLVR 的结论要跨模型族验证 |
 | 值得跟进 | RL's Razor（2025）[[95]](https://arxiv.org/abs/2509.04259) | 新任务效果相近时，在线强化学习比 SFT 遗忘更少；遗忘程度可以用微调后模型相对基座在新任务上的 KL 散度预测 | 理解 SFT 与强化学习的分工 |
-| 值得跟进 | Efficient Scalable Oversight via Rewinding（2026）[[174]](https://arxiv.org/abs/2610.40535) | 提出可回卷交互式证明：弱验证者可把强证明者回卷到交互早期再继续，只需“回卷后回答不依赖验证者后续行为”的可靠性，不要 debate 的“两 prover 至少一个诚实”假设，也无密码学承诺开销；MNIST 原型在 oracle 门数 2^8→2^26 时验证者查询中位数稳定在约 76 次 | 可扩展监督的交互证明降本新模型；理论加初步实验，尚未用于 LLM 训练 |
+| 值得跟进 | Efficient Scalable Oversight via Rewinding（2026）[[174]](https://arxiv.org/abs/2610.40535) | 提出可回卷交互式证明：弱验证者可把强证明者回卷到交互早期再继续，只需“回卷后回答不依赖验证者后续行为”的可靠性，不要 debate 的“两 prover 至少一个诚实”假设，也无密码学承诺开销；MNIST 原型在 oracle 门数从 2^8 增至 2^26 时验证者查询中位数稳定在约 76 次 | 可扩展监督的交互证明降本新模型；理论加初步实验，尚未用于 LLM 训练 |
 | 值得跟进 | Turing LLM Post-Training（2026）[[175]](https://arxiv.org/abs/2610.39876) | 动态路由 MoE 整合独立训练的专才模型：校准多教师 on-policy 蒸馏（局部 Top-K 支撑匹配、教师级归一化裁剪）加容量约束的有界宽度 dispatch、final-route replay 与异步 rollout；20B/A2B 模型四域整合保留各专才实测增益的 90.16%，整合步 GPU 耗时降 2.86× | “多个专才模型并成一个 MoE”的完整工程配方；厂商论文口径，接 [LLM-22｜地基｜后训练实战：SFT、LoRA 与 RLVR](./22-post-training.md) |
 | 值得跟进 | Distilling the Shape of Uncertainty（2026）[[176]](https://arxiv.org/abs/2610.39020) | on-policy 蒸馏不只学“如何分支”（候选 token）还学“在哪分支”（何处保持推理路径开放）；用师生 next-token 熵序列相关性 ESC 度量并做因果干预，训练前 ESC 即可预测教师好不好教，且增益与教师是否解出题无关 | 解释“强教师为何教不好学生”比 token overlap 更本质的变量；选教师先看熵形状 |
 | 值得跟进 | Rethinking “RL Generalizes, SFT Memorizes”：SFT 数据的角色（2026）[[228]](https://arxiv.org/abs/2611.14912) | 从 SFT 数据构成角度重审“RL 泛化、SFT 记忆”，受控实验显示差距主要由 SFT 数据决定，流行二分法需加限定 | 引用 RL 与 SFT 泛化差异的口号前先看数据构成口径 |
@@ -301,8 +301,8 @@ GCG 之后，越狱有了只靠黑盒查询的自动化方法；攻击对象也�
 | 值得跟进 | Prompting Science Report 2（Wharton，2025）[[96]](https://arxiv.org/abs/2506.07142) | 对推理模型，提示里加“一步步思考”平均只带来约 3 分甚至负收益，却多花 20% 到 80% 的时间；对非推理模型平均分提升，但“每次都答对”的比例反而下降 | 判断还要不要在提示里写思维链 |
 | 有争议 | Let Me Speak Freely?（2024）[[97]](https://arxiv.org/abs/2408.02442) | 严格的输出格式限制会降低推理任务表现；作者后续更新显示，提示写清楚后差距明显缩小 | 结构化输出“先推理字段、后答案字段”的依据 |
 | 值得跟进 | Inverse Scaling in Test-Time Compute（TMLR 2025）[[98]](https://arxiv.org/abs/2507.14417) | 构造了“想得越久越容易错”的任务，归纳出被无关信息干扰、过度贴合题面等五种失败模式 | 什么时候应该调低思考档位 |
-| 已落地 | MemGPT（2023）[[99]](https://arxiv.org/abs/2310.08560) | 借鉴操作系统分页，在上下文和外部存储之间换入换出，由模型自己调用工具编辑记忆；GPT-4 在 DMR 记忆检索测试上从 32.1% 提到 92.5% | Agent 记忆（Letta）的设计源头 |
-| 已落地 | LongMemEval（ICLR 2025）[[100]](https://arxiv.org/abs/2410.10813) | 500 道题考五种能力：信息抽取、跨会话推理、时间推理、知识更新和拒答；长上下文模型在约 115k token 的设置下准确率下降 30% 到 60% | 评测 Agent 记忆最常用的基准之一 |
+| 已采用 | MemGPT（2023）[[99]](https://arxiv.org/abs/2310.08560) | 借鉴操作系统分页，在上下文和外部存储之间换入换出，由模型自己调用工具编辑记忆；GPT-4 在 DMR 记忆检索测试上从 32.1% 提到 92.5% | Agent 记忆（Letta）的设计源头 |
+| 已采用 | LongMemEval（ICLR 2025）[[100]](https://arxiv.org/abs/2410.10813) | 500 道题考五种能力：信息抽取、跨会话推理、时间推理、知识更新和拒答；长上下文模型在约 115k token 的设置下准确率下降 30% 到 60% | 评测 Agent 记忆最常用的基准之一 |
 | 值得跟进 | MINJA（2025）[[101]](https://arxiv.org/abs/2503.03704) | 攻击者不碰记忆库，只发普通查询，就能诱导 Agent 把恶意记录写进记忆；平均注入成功率 98.2%，攻击成功率 76.8% | 记忆写入为什么需要来源校验和用户审阅 |
 
 ### 7.10 评测：分数里藏着评分规则和模拟用户
@@ -310,10 +310,10 @@ GCG 之后，越狱有了只靠黑盒查询的自动化方法；攻击对象也�
 | 判断 | 论文 | 新在哪里 | 读它为了什么 |
 |---|---|---|---|
 | 值得跟进 | Why Language Models Hallucinate（OpenAI，2025）[[115]](https://arxiv.org/abs/2509.04664) | 把幻觉拆成两段：预训练的错误来自统计，生成错误率大约至少是判断错误率的两倍；后训练消不掉，是因为主流评测里答错和说“不知道”同样得零分 | 内部评测该怎样给弃答和答错打分 |
-| 已落地 | τ-bench（2024）[[116]](https://arxiv.org/abs/2406.12045) | 一个模型当客服智能体，另一个模型按任务说明扮演顾客，最后检查数据库状态，用 pass^k 看多次重复是否都做对。发布时零售领域 pass^8 不到 25% | 智能体多轮评测最常用的基准之一 |
+| 已采用 | τ-bench（2024）[[116]](https://arxiv.org/abs/2406.12045) | 一个模型当客服智能体，另一个模型按任务说明扮演顾客，最后检查数据库状态，用 pass^k 看多次重复是否都做对。发布时零售领域 pass^8 不到 25% | 智能体多轮评测最常用的基准之一 |
 | 值得跟进 | Lost in Simulation（2026）[[117]](https://arxiv.org/abs/2601.17087) | 只换扮演用户的模型，τ-bench 零售任务上智能体成功率最多相差 9 个百分点。和真人相比，模拟用户低估难任务、高估中等难度任务 | 模拟用户的偏差有方向 |
 | 值得跟进 | UserProxyBench（2026）[[118]](https://arxiv.org/abs/2609.38043) | 固定智能体，只换用户代理，375 个企业任务上的平均得分相差 15.2 分 | 报告智能体分数时为什么要写明用了哪个模拟用户 |
-| 值得跟进 | MAServeBench（2026）[[177]](https://arxiv.org/abs/2610.40293) | 第一个把多 Agent 协作方式本身作为可配置负载维度的服务/硬件基准：层级负载模型把逻辑状态与物理 KV 分配驱逐分离，提供 Spawn 等协作模板与语义 trace 原生重放；重放与真实系统任务质量差 1.2–3.8 个百分点、请求输入中位差至多 2.3% | 多 Agent serving 终于有了可复现负载；与 7.5 的 TAO 配套读 |
+| 值得跟进 | MAServeBench（2026）[[177]](https://arxiv.org/abs/2610.40293) | 第一个把多 Agent 协作方式本身作为可配置负载维度的服务与硬件基准：层级负载模型把逻辑状态与物理 KV 分配驱逐分离，提供 Spawn 等协作模板与语义 trace 原生重放；重放与真实系统任务质量差 1.2–3.8 个百分点、请求输入中位差至多 2.3% | 多 Agent serving 终于有了可复现负载；与 7.5 的 TAO 配套读 |
 
 📎 延伸阅读：给“不知道”记分的评测办法见 [LLM-11｜工程｜LLM 应用评测与可观测：自建评测体系](./11-eval-observability.md) 第 10 章。模拟用户怎样写进报告、怎样校准见 [LLM-11｜工程｜LLM 应用评测与可观测：自建评测体系](./11-eval-observability.md) 第 6.5 节。
 
@@ -337,9 +337,9 @@ GCG 之后，越狱有了只靠黑盒查询的自动化方法；攻击对象也�
 
 | 判断 | 论文 | 新在哪里 | 读它为了什么 |
 |---|---|---|---|
-| 已落地 | Model soups（ICML 2022）[[126]](https://arxiv.org/abs/2203.05482) | 同一个预训练模型微调出的多个模型，权重直接平均，精度提高，推理成本不变 | 合并为什么要求同一个起点 |
-| 已落地 | Task Arithmetic（ICLR 2023）[[127]](https://arxiv.org/abs/2212.04089) | 把微调前后的权重差当作任务向量：取反能让模型在一个任务上变差而别的任务基本不受影响，相加能同时提升多个任务 | 合并工具里加减法的来源 |
-| 已落地 | TIES-Merging（NeurIPS 2023）[[128]](https://arxiv.org/abs/2306.01708) | 先剪掉变化很小的参数，再统一符号，只合并方向一致的部分 | 合并时的参数冲突怎样处理 |
+| 已采用 | Model soups（ICML 2022）[[126]](https://arxiv.org/abs/2203.05482) | 同一个预训练模型微调出的多个模型，权重直接平均，精度提高，推理成本不变 | 合并为什么要求同一个起点 |
+| 已采用 | Task Arithmetic（ICLR 2023）[[127]](https://arxiv.org/abs/2212.04089) | 把微调前后的权重差当作任务向量：取反能让模型在一个任务上变差而别的任务基本不受影响，相加能同时提升多个任务 | 合并工具里加减法的来源 |
+| 已采用 | TIES-Merging（NeurIPS 2023）[[128]](https://arxiv.org/abs/2306.01708) | 先剪掉变化很小的参数，再统一符号，只合并方向一致的部分 | 合并时的参数冲突怎样处理 |
 | 有争议 | DARE（2023）[[129]](https://arxiv.org/abs/2311.03099) | SFT 带来的参数变化大多在 0.002 以内，随机丢掉 90% 甚至 99% 再按比例放大，能力基本不变，被称为“免费午餐” | 开源社区冲榜的常用手法，换成出身不同的模型就未必成立 |
 | 值得跟进 | What Matters for Model Merging at Scale?（2024）[[130]](https://arxiv.org/abs/2410.03617) | 在 1B 到 64B 上最多合 8 个全参数微调的专家：底座越强合并效果越好，模型越大能合的专家越多，几种方法在大尺寸上表现趋同 | 大模型上合并算法的选择没那么要紧，底座更要紧 |
 | 值得跟进 | Model Merging in Pre-training of Large Language Models（2025）[[131]](https://arxiv.org/abs/2505.12082) | 在 411M 到 70B 的稠密模型和最大 200B 的 MoE 上，恒定学习率阶段平均最近几个检查点，效果接近甚至超过退火后的模型 | 用检查点平均低成本预估退火效果 |
@@ -367,14 +367,14 @@ GCG 之后，越狱有了只靠黑盒查询的自动化方法；攻击对象也�
 
 | 判断 | 论文 | 新在哪里 | 读它为了什么 |
 |---|---|---|---|
-| 已落地 | HSTU（ICML 2024）[[139]](https://arxiv.org/abs/2402.17152) | 把推荐改写成序列生成，参数做到 1.5 万亿，在三个数量级的训练算力上观察到质量按幂律增长 | 推荐模型也有扩展规律 |
-| 已落地 | TIGER（NeurIPS 2023）[[140]](https://arxiv.org/abs/2305.05065) | 用物品内容的 embedding 做残差量化得到语义 ID，模型自回归地生成下一个物品的 ID，对新物品泛化更好 | 物品怎样变成 token |
+| 已采用 | HSTU（ICML 2024）[[139]](https://arxiv.org/abs/2402.17152) | 把推荐改写成序列生成，参数做到 1.5 万亿，在三个数量级的训练算力上观察到质量按幂律增长 | 推荐模型也有扩展规律 |
+| 已采用 | TIGER（NeurIPS 2023）[[140]](https://arxiv.org/abs/2305.05065) | 用物品内容的 embedding 做残差量化得到语义 ID，模型自回归地生成下一个物品的 ID，对新物品泛化更好 | 物品怎样变成 token |
 | 值得跟进 | OneRec Technical Report（快手，2025）[[141]](https://arxiv.org/abs/2506.13695) | 一个生成模型替掉召回、粗排、精排的级联，训练和推理 MFU 从 4.6% 和 11.2% 提到 23.7% 和 28.8%，运营成本降到原来的 10.6%（厂商口径） | 生成式推荐先赢在算力利用率 |
-| 已落地 | Language Model Tokenizers Introduce Unfairness Between Languages（NeurIPS 2023）[[142]](https://arxiv.org/abs/2305.15425) | 同一段内容翻译成不同语言后，主流分词器切出的 token 数最多差 15 倍 | 多语言业务为什么要按任务算成本 |
+| 已采用 | Language Model Tokenizers Introduce Unfairness Between Languages（NeurIPS 2023）[[142]](https://arxiv.org/abs/2305.15425) | 同一段内容翻译成不同语言后，主流分词器切出的 token 数最多差 15 倍 | 多语言业务为什么要按任务算成本 |
 | 值得跟进 | Measuring the Environmental Impact of Delivering AI at Google Scale（2025）[[143]](https://arxiv.org/abs/2508.15734) | Gemini 应用文本提问的能耗中位数是 0.24 Wh。同一批数据只算正在跑的加速器，得到 0.10 Wh（厂商口径） | 能耗数字先看测量边界 |
 | 值得跟进 | The ML.ENERGY Benchmark（2025）[[144]](https://arxiv.org/abs/2505.06371) | 不改模型的计算内容，只按基准给出的建议调部署配置，能耗有时能降 40% 以上 | 团队怎样自己测、自己降推理能耗 |
-| 值得跟进 | TokWatt（2026）[[180]](https://arxiv.org/abs/2610.39846) | 开放、边界标注的推理能耗数据库：134 条已发表估计、13 个来源、20 类任务、57 个模型/系统，逐条标注功能单位与五个测量边界分量并人工核验；同一聊天回答的公开数字跨两个数量级，主因是边界口径不同，参考值从短问答 0.34 Wh 到 coding agent 任务 150 Wh 跨六个数量级 | 引用能耗数字前先查边界；接 📎[143][144] 与 [LLM-13｜系统｜自建推理成本与 GPU 选型：算账手册](./13-inference-cost-gpu.md)算账手册 |
-| 值得跟进 | LLM-PowerTrace（2026）[[181]](https://arxiv.org/abs/2610.38315) | 开放逐 GPU 100ms 采样功率轨迹，覆盖 vLLM 推理（A100/H100/H200，TP 1–4，多模型）与 full/LoRA/QLoRA 微调共 88+ run，附工作负载元数据、峰值/爬坡率指标与功率-能耗 scaling law | 把能耗议题从“每个 token 多少焦”延伸到峰值功率与爬坡；电网视角的数据底座 |
+| 值得跟进 | TokWatt（2026）[[180]](https://arxiv.org/abs/2610.39846) | 开放、边界标注的推理能耗数据库：134 条已发表估计、13 个来源、20 类任务、57 个模型或系统，逐条标注功能单位与五个测量边界分量并人工核验；同一聊天回答的公开数字跨两个数量级，主因是边界口径不同，参考值从短问答 0.34 Wh 到 coding agent 任务 150 Wh 跨六个数量级 | 引用能耗数字前先查边界；接 📎[143][144] 与 [LLM-13｜系统｜自建推理成本与 GPU 选型：算账手册](./13-inference-cost-gpu.md)算账手册 |
+| 值得跟进 | LLM-PowerTrace（2026）[[181]](https://arxiv.org/abs/2610.38315) | 开放逐 GPU 100ms 采样功率轨迹，覆盖 vLLM 推理（A100/H100/H200，TP 1–4，多模型）与 full/LoRA/QLoRA 微调共 88+ run，附工作负载元数据、峰值与爬坡率指标以及功率-能耗 scaling law | 把能耗议题从“每个 token 多少焦”延伸到峰值功率与爬坡；电网视角的数据底座 |
 | 有争议 | Accuracy is not compatibility: two Evo 2 checkpoints hinge on one FP8 GEMM（2026）[[182]](https://arxiv.org/abs/2610.39415) | FP8 只规定存储不规定求和：Evo 2（DNA 语言模型）checkpoint 在 Hopper 正常而 Blackwell 前向失败；根因是累加保留 13 vs 25 个小数位，更精确的舍入反而不兼容；位级模拟器定位到单个投影后，只模拟该投影即把变异分类 AUROC 0.434 恢复到 0.869 | 低精度 checkpoint 的跨硬件可移植性问题；结论限于 DNA LM，延伸阅读 [LLM-54｜系统｜低精度训练的数值稳定性：从 FlashAttention 一次舍入偏差说起](./54-low-precision-training.md) |
 
 📎 延伸阅读：生成式推荐的收益从哪来见 [LLM-29｜工程｜Embedding 与向量检索：选模型、建索引与运维](./29-embedding-retrieval.md) 第 12 章。按任务比模型成本见 [LLM-13｜系统｜自建推理成本与 GPU 选型：算账手册](./13-inference-cost-gpu.md) 第 9 章。能耗数字该怎样报见 [LLM-13｜系统｜自建推理成本与 GPU 选型：算账手册](./13-inference-cost-gpu.md) 第 10 章。
@@ -386,9 +386,9 @@ ReAct[[21]](https://arxiv.org/abs/2210.03629) 给出了推理和动作交替的�
 | 判断 | 论文 | 新在哪里 | 读它为了什么 |
 |---|---|---|---|
 | 值得跟进 | AgentTuning（Findings of ACL 2024）[[145]](https://arxiv.org/abs/2310.12823) | 把 6 类 Agent 任务的交互轨迹筛选成 AgentInstruct，和通用指令数据混合微调 Llama 2，在没见过的 Agent 任务上也有提升，通用能力基本不掉 | 轨迹数据怎样混进指令微调 |
-| 已落地 | ToolLLM（ICLR 2024）[[146]](https://arxiv.org/abs/2307.16789) | 从 RapidAPI 收集 49 类 16,464 个真实 API 构造 ToolBench，用深度优先的决策树搜索生成多步调用轨迹，并配了自动评估器 ToolEval | 工具调用数据和评测从哪来 |
-| 已落地 | Baize（EMNLP 2023）[[147]](https://arxiv.org/abs/2304.01196) | 让 ChatGPT 自己和自己对话生成多轮数据，再用 LoRA 微调 LLaMA | 低成本造多轮数据的起点 |
-| 值得跟进 | WorkFactory（2026）[[183]](https://arxiv.org/abs/2610.37161) | 把信息不全的专业意图自动补全成可执行任务：先建 information support graph 显式表达产出所需信息的依赖与位置，探针执行发现环境支撑失败时在保留意图前提下修复；产出 112,686 个任务、覆盖 612 个职业，蒸馏出的 WorkPilot-35B-A3B 在 GDPval 上 Elo 879→1565 | Agent 监督轨迹的“上游工厂”：造任务比造轨迹更稀缺；接本节主线 |
+| 已采用 | ToolLLM（ICLR 2024）[[146]](https://arxiv.org/abs/2307.16789) | 从 RapidAPI 收集 49 类 16,464 个真实 API 构造 ToolBench，用深度优先的决策树搜索生成多步调用轨迹，并配了自动评估器 ToolEval | 工具调用数据和评测从哪来 |
+| 已采用 | Baize（EMNLP 2023）[[147]](https://arxiv.org/abs/2304.01196) | 让 ChatGPT 自己和自己对话生成多轮数据，再用 LoRA 微调 LLaMA | 低成本造多轮数据的起点 |
+| 值得跟进 | WorkFactory（2026）[[183]](https://arxiv.org/abs/2610.37161) | 把信息不全的专业意图自动补全成可执行任务：先建 information support graph 显式表达产出所需信息的依赖与位置，探针执行发现环境支撑失败时在保留意图前提下修复；产出 112,686 个任务、覆盖 612 个职业，蒸馏出的 WorkPilot-35B-A3B 在 GDPval 上 Elo 从 879 升至 1565 | Agent 监督轨迹的“上游工厂”：造任务比造轨迹更稀缺；接本节主线 |
 
 📎 延伸阅读：用这类轨迹把思考方式蒸进 35B-A3B 编排器的案例，见 [LLM-22｜地基｜后训练实战：SFT、LoRA 与 RLVR](./22-post-training.md) 第 8.7 节。
 
@@ -401,10 +401,10 @@ ReAct[[21]](https://arxiv.org/abs/2210.03629) 给出了推理和动作交替的�
 | 值得跟进 | SkyServe（EuroSys 2025）[[148]](https://arxiv.org/abs/2411.01438) | 把 spot 副本分散到多个区域和云上，多备一些 spot 副本，spot 不足时回退到按需实例；论文报告成本降低 43%，P50、P90、P99 时延分别改善 2.3、2.1、2.1 倍 | 在线推理能不能放到可抢占资源上 |
 | 值得跟进 | SpotServe（ASPLOS 2024）[[149]](https://arxiv.org/abs/2311.15566) | 利用抢占实例回收前的宽限期在线调整并行方式、迁移推理状态；P99 时延改善 2.4–9.1 倍，成本比纯按需低 54% | 实例被收回时在途请求怎样接住 |
 | 值得跟进 | ServeGen（NSDI 2026）[[150]](https://arxiv.org/abs/2505.09999) | 分析生产推理负载，发现不同客户的请求模式差别很大；用简单合成负载做容量规划会少配约 50% 的资源，按客户分别建模再组合才接近真实 | 压测负载为什么要按真实分布回放 |
-| 已落地 | AIBrix（2025）[[151]](https://arxiv.org/abs/2504.03648) | vLLM 社区的推理基础设施：为 LLM 单独设计的扩缩器、按前缀和负载选路、分布式 KV 池；论文报告 KV 池让吞吐提升 50%、时延降低 70% | 扩缩、选路、KV 池怎样放在一个控制面里 |
-| 已落地 | LMCache（2025）[[152]](https://arxiv.org/abs/2510.09665) | 把 KV 从引擎里抽出来做成独立的缓存层，支持 CPU、磁盘、Redis 等层级和 P/D 之间的传输，可接 vLLM 和 SGLang；报告最高 15 倍吞吐提升 | KV 跨实例、跨层级复用的工程形态 |
-| 已落地 | Megatron-Core MoE（2026）[[153]](https://arxiv.org/abs/2603.07685) | 系统梳理大规模 MoE 的并行与通信优化；测得 EP all-to-all 在 NVLink 域内约占 20% 的时间，跨节点升到 40%–60% | 专家并行的通信到底有多贵 |
-| 已落地 | PhOSv1（2026）[[184]](https://arxiv.org/abs/2610.39999) | vLLM/SGLang 的 model sleeping 每个睡眠模型都要保留 GPU context，睡 24 个最多吃 27GB（占 80GB 卡 34%），KV 被挤占可让单模型吞吐降 54%；单服务器内对 GPU context 去重后睡 23 个模型的 context 足迹降 98.1%，多模型 trace 重放均 TTFT 146.82s→19.09s（降 87%），扩容时间与原版 sleep 相当 | 多模型共栖从“线性 context 税”里解放出来；自托管降本的直接可用项 |
+| 已采用 | AIBrix（2025）[[151]](https://arxiv.org/abs/2504.03648) | vLLM 社区的推理基础设施：为 LLM 单独设计的扩缩器、按前缀和负载选路、分布式 KV 池；论文报告 KV 池让吞吐提升 50%、时延降低 70% | 扩缩、选路、KV 池怎样放在一个控制面里 |
+| 已采用 | LMCache（2025）[[152]](https://arxiv.org/abs/2510.09665) | 把 KV 从引擎里抽出来做成独立的缓存层，支持 CPU、磁盘、Redis 等层级和 P/D 之间的传输，可接 vLLM 和 SGLang；报告最高 15 倍吞吐提升 | KV 跨实例、跨层级复用的工程形态 |
+| 已采用 | Megatron-Core MoE（2026）[[153]](https://arxiv.org/abs/2603.07685) | 系统梳理大规模 MoE 的并行与通信优化；测得 EP all-to-all 在 NVLink 域内约占 20% 的时间，跨节点升到 40%–60% | 专家并行的通信到底有多贵 |
+| 已采用 | PhOSv1（2026）[[184]](https://arxiv.org/abs/2610.39999) | vLLM/SGLang 的 model sleeping 每个睡眠模型都要保留 GPU context，睡 24 个最多吃 27GB（占 80GB 卡 34%），KV 被挤占可让单模型吞吐降 54%；单服务器内对 GPU context 去重后睡 23 个模型的 context 足迹降 98.1%，多模型 trace 重放均 TTFT 从 146.82s 降至 19.09s（降 87%），扩容时间与原版 sleep 相当 | 多模型共栖从“线性 context 税”里解放出来；自托管降本的直接可用项 |
 
 📎 延伸阅读：万亿 MoE 的通信、KV 卸载与跨实例复用怎样落到推理栈，见 [LLM-08｜系统｜大模型推理系统：全栈学习手册](./08-inference-systems.md) 第 16 章。
 
@@ -424,20 +424,20 @@ ReAct[[21]](https://arxiv.org/abs/2210.03629) 给出了推理和动作交替的�
 |---|---|---|---|
 | 值得跟进 | PromptPeek：I Know What You Asked（NDSS 2025）[[186]](https://www.ndss-symposium.org/wp-content/uploads/2025-1772-paper.pdf) | 同集群租户只靠最长前缀匹配造成的请求返回顺序这 1 bit，用 dummy 夹心逐 token 复原他人 prompt，三场景平均成功率 95% 至 99%；全部数字来自单卡 A100 本地模拟，公有云共置未验证 | 多租户平台按缓存持久、共享可观测、请求可控三个条件自查行为侧信道 |
 | 值得跟进 | Shadow in the Cache / KV-Cloak（NDSS 2026）[[187]](https://arxiv.org/abs/2508.09442) | 服务商位置拿到明文 KV 与权重后可逐字重建或注入复述，MHA 首层逆推 BERTScore 1.000；块内置换加掩码的 KV-Cloak 以融合后 prefill 0.45% 的开销把攻击压回随机水平，精度零损失 | 评估 KV 外置与机密计算时的数据面威胁和低成本加密边界 |
-| 已落地 | Auditing Prompt Caching（ICML 2025）[[188]](https://proceedings.mlr.press/v267/gu25b.html) | 只用公开 API 与单侧 KS 检验审计共享层级，2024 年秋在 17 家供应商中检出 8 家缓存、7 家跨用户全局共享，含一个 OpenAI 接口；方法与数据以 Apache-2.0 开源 | 采购商业 API 时用带假阳性率保证的方法验收 per-user、per-org 还是 global 共享 |
+| 已采用 | Auditing Prompt Caching（ICML 2025）[[188]](https://proceedings.mlr.press/v267/gu25b.html) | 只用公开 API 与单侧 KS 检验审计共享层级，2024 年秋在 17 家供应商中检出 8 家缓存、7 家跨用户全局共享，含一个 OpenAI 接口；方法与数据以 Apache-2.0 开源 | 采购商业 API 时用带假阳性率保证的方法验收 per-user、per-org 还是 global 共享 |
 | 有争议 | KVGuard（arXiv 2026，预印本）[[189]](https://arxiv.org/abs/2611.06138) | 用影子块在 PagedAttention 工作流上布五项检查，覆盖 vLLM 与 SGLang 补丁史里 29 个真实 KV 安全 bug 并新发现 8 个、零误报，TPOT 开销 3.0% 至 7.4%；截至核对时未经同行评审，数字仅摘要口径 | 把缓存分配器的 double-free、越界与权限违约纳入上线前块级安全测试 |
 | 值得跟进 | DirectKV：No Buffer, No Bottleneck（OSDI 2026）[[190]](https://www.usenix.org/conference/osdi26/presentation/luo) | 零拷贝 GPU 直读 CPU 内存配合 CPU 感知分块、warp 级流水与 kernel 融合，GH200 上显存占用较三个 offload 系统均值降 43%、传输量最高降 50%；NVLink-C2C 是硬前提，PCIe-only 平台收益受限，全文无精度实验，MIT 许可开源 | 判断高带宽互联机型上 KV 外置是否还需要预留 GPU 交换缓冲 |
 | 值得跟进 | NEO：CPU Offloading for Online LLM Inference（MLSys 2025）[[191]](https://arxiv.org/abs/2411.01142) | 非对称流水线把 prefill 合入首批、逐层换出加负载感知调度，固定时延点真实在线吞吐较 vLLM 最高提升 563%；增益 79.3% 由 CPU 带宽决定，依赖大 CPU 内存且无质量数据，论文承诺开源 | 小显存 GPU 配大内存服务器做在线推理的容量规划与带宽核算 |
 | 值得跟进 | eLLM：Elastic Memory Management Framework（DAC 2026）[[192]](https://arxiv.org/abs/2506.15155) | 激活与 KV 两套内存抽象合并成统一池互相借账，CPU DRAM 作溢出层并把逐层传输藏进 prefill，解码吞吐最高 2.32 倍、goodput 最高 2.5 倍；单机 PCIe 上限无法完全重叠，约 4000 行 vLLM 修改未开源、无精度报告 | 长上下文下激活与 KV 显存互相挤占时的池化账本 |
 | 值得跟进 | Strata：Hierarchical Context Caching（OSDI 2026）[[193]](https://www.usenix.org/conference/osdi26/presentation/xie-zhiqiang) | GPU 线程以 128 字节粒度直接搬 KV 并顺带做布局转换，配合延迟命中规避、均衡批与气泡填充，同 TTFT 下峰值吞吐较 vLLM-LMCache 最高 5 倍，GH200 持续带宽 40.3 提至 150.5 GB/s；单实例大 host DRAM 前提，主力基线为作者自实现版本，未开源 | 理解页大小、互联带宽与调度气泡三者怎么共同决定外置层效率 |
-| 已落地 | SolidAttention：Low-Latency SSD-based Serving（FAST 2026）[[194]](https://www.usenix.org/conference/fast26/presentation/zheng) | AI PC 端侧把 KV 按 token 交错布局、投机预取加 SSD 感知 DAG 调度，128k 上下文较 Offload+Sparse 基线最高加速 3.1 倍、KV 内存最高降 62 倍，精度基本持平；基于 llama.cpp 与 liburing，并发场景未测 | 8 至 16 GB 内存设备跑长上下文时，把随机 I/O 改造成顺序 I/O 的完整做法 |
-| 已落地 | CacheSlide：Cross Position-Aware KV Cache Reuse（FAST 2026）[[195]](https://www.usenix.org/conference/fast26/presentation/liu-yang) | 针对智能体复用片段位置漂移，位置不敏感编码加块内约 26% token 选择性重算、存储侧干净页优先溢写，TTFT 较 ContextCache 降 2.4 至 3.3 倍、写放大降 3.11 至 3.62 倍；新任务类别需一次 LoRA 级继续预训练，已开源并扩展 vLLM 0.8.5 | 智能体工作流里前缀对不齐时，复用与重算的分界怎么划 |
+| 已采用 | SolidAttention：Low-Latency SSD-based Serving（FAST 2026）[[194]](https://www.usenix.org/conference/fast26/presentation/zheng) | AI PC 端侧把 KV 按 token 交错布局、投机预取加 SSD 感知 DAG 调度，128k 上下文较 Offload+Sparse 基线最高加速 3.1 倍、KV 内存最高降 62 倍，精度基本持平；基于 llama.cpp 与 liburing，并发场景未测 | 8 至 16 GB 内存设备跑长上下文时，把随机 I/O 改造成顺序 I/O 的完整做法 |
+| 已采用 | CacheSlide：Cross Position-Aware KV Cache Reuse（FAST 2026）[[195]](https://www.usenix.org/conference/fast26/presentation/liu-yang) | 针对智能体复用片段位置漂移，位置不敏感编码加块内约 26% token 选择性重算、存储侧干净页优先溢写，TTFT 较 ContextCache 降 2.4 至 3.3 倍、写放大降 3.11 至 3.62 倍；新任务类别需一次 LoRA 级继续预训练，已开源并扩展 vLLM 0.8.5 | 智能体工作流里前缀对不齐时，复用与重算的分界怎么划 |
 | 值得跟进 | Bidaw：双向计算存储感知的交互式 KV 缓存（FAST 2026）[[196]](https://www.usenix.org/conference/fast26/presentation/hu-shipeng) | 双队列按 disk-HRRN 调度、用回复长度预测重用距离并做预测式逐出，尾延迟较 vLLM 降 83.9%、P90 至 P99 降 47% 至 67%，只调度不重算、精度与直接推理一致；启发式在秒回与无时间戳 trace 上失效，未开源 | 多轮对话两级存储的调度与逐出策略设计 |
-| 已落地 | AITURBO：面向 AI 作业的分组 I/O 云存储（FAST 2026）[[197]](https://www.usenix.org/conference/fast26/presentation/hao) | 分组 I/O API 让存储层看到跨客户端完整模式，BLAKE3 去重加双线性规划写计划与计算网络广播链，KVCache 读平均 TTFT 降 23%，已在华为云生产运行；含厂商口径，部分对比实验未真正走 group API，小块 I/O 不受益、未开源 | 数据中心级存储栈为 KV 与 checkpoint 这类 AI I/O 重做接口的工程样本 |
-| 已落地 | PPC/modelFS：MaaS 冷启动用户态页缓存（FAST 2026）[[198]](https://www.usenix.org/conference/fast26/presentation/liu-yubo) | 页缓存策略从内核搬回用户态，借服务模板化预启动的可复现 I/O 做离线模板、可中断预取与阅后即焚淘汰，模型加载延迟降 79%、推理启动延迟降 38% 至 51%；处理的是权重而非 KV，依赖 I/O 可复现，openEuler 栈已开源 | 冷启动与弹性扩缩场景下用户态页缓存的收益边界 |
+| 已采用 | AITURBO：面向 AI 作业的分组 I/O 云存储（FAST 2026）[[197]](https://www.usenix.org/conference/fast26/presentation/hao) | 分组 I/O API 让存储层看到跨客户端完整模式，BLAKE3 去重加双线性规划写计划与计算网络广播链，KVCache 读平均 TTFT 降 23%，已在华为云生产运行；含厂商口径，部分对比实验未真正走 group API，小块 I/O 不受益、未开源 | 数据中心级存储栈为 KV 与 checkpoint 这类 AI I/O 重做接口的工程样本 |
+| 已采用 | PPC/modelFS：MaaS 冷启动用户态页缓存（FAST 2026）[[198]](https://www.usenix.org/conference/fast26/presentation/liu-yubo) | 页缓存策略从内核搬回用户态，借服务模板化预启动的可复现 I/O 做离线模板、可中断预取与阅后即焚淘汰，模型加载延迟降 79%、推理启动延迟降 38% 至 51%；处理的是权重而非 KV，依赖 I/O 可复现，openEuler 栈已开源 | 冷启动与弹性扩缩场景下用户态页缓存的收益边界 |
 | 值得跟进 | KVLink：高效 KV Cache 复用（NeurIPS 2025）[[199]](https://arxiv.org/abs/2502.16002) | 存不带旋转的键值投影并按全局位置补施 rotary，加每篇文档 5 个 link token，打通 RAG 非前缀复用，单请求 TTFT 降 85% 至 96%；必须微调，无 batching 与 serving 集成、上下文不超 5000 token，流传的 98% 显存节省与 8.5 倍吞吐无法溯源 | 愿意把对齐成本前置到训练时，能换来多大的复用面 |
-| 值得跟进 | DroidSpeak：跨微调变体的 KV 共享（NSDI 2026）[[200]](https://www.usenix.org/conference/nsdi26/presentation/liu-yuhan) | 离线 profiling 定位少量敏感层，发送方传 transition 层缓存、接收方只重算这一组，预填充延迟降 1.7 至 3.1 倍、在线吞吐 2 至 4 倍，质量压在 5% F1 容差内；只限同基座模型对、每对需 0.375 至 3.6 小时 profile，无公开代码 | Compound AI 系统里多个微调变体共享同一份上下文的落地路径 |
-| 已落地 | CacheBlend：RAG 缓存知识融合（EuroSys 2025）[[201]](https://arxiv.org/abs/2405.16444) | 免训练免校准，运行时选择性重算偏差最大的约 15% token 即可做非前缀复用，TTFT 降 2.2 至 3.3 倍、吞吐 2.8 至 5 倍，已由 LMCache 在 vLLM 生态落地 | 把它当作复用路线的对照锚点，衡量其他方案多付的训练或 profile 成本 |
+| 值得跟进 | DroidSpeak：跨微调变体的 KV 共享（NSDI 2026）[[200]](https://www.usenix.org/conference/nsdi26/presentation/liu-yuhan) | 离线 profiling 定位少量敏感层，发送方传 transition 层缓存、接收方只重算这一组，预填充延迟降 1.7 至 3.1 倍、在线吞吐 2 至 4 倍，质量压在 5% F1 容差内；只限同基座模型对、每对需 0.375 至 3.6 小时 profile，无公开代码 | Compound AI 系统里多个微调变体共享同一份上下文的工程路径 |
+| 已采用 | CacheBlend：RAG 缓存知识融合（EuroSys 2025）[[201]](https://arxiv.org/abs/2405.16444) | 免训练免校准，运行时选择性重算偏差最大的约 15% token 即可做非前缀复用，TTFT 降 2.2 至 3.3 倍、吞吐 2.8 至 5 倍，已由 LMCache 在 vLLM 生态实现 | 把它当作复用路线的对照锚点，衡量其他方案多付的训练或 profile 成本 |
 | 值得跟进 | Self-Indexing KVCache：从压缩键预测稀疏注意力（AAAI 2026）[[202]](https://arxiv.org/abs/2603.14224) | 键按 4 维一组建 16 槽码本、query 走查找表加定制 LUT-GEMM 与稀疏 FlashAttention kernel，单 token 单头 896 比特对 FP16 的 4096 比特省 78%，160-token 预算 LongBench 58.2 对全量 58.7；收益与两个自研 kernel 未分账，评测止步 32K，已开源 | 压缩后直接检索的比特模型口径，以及算法与 kernel 收益怎么分开记账 |
 | 值得跟进 | SALS：潜空间稀疏注意力的 KV 压缩（NeurIPS 2025）[[203]](https://arxiv.org/abs/2510.24273) | RoPE 之前做低秩投影，共享单头潜空间内积选 top-k 并融合重建与 RoPE 进一个 Triton kernel，12.5% 秩档访存只剩基线 5.8%、LongBench 均值反超全稀疏基线；校准型方法换模型需重标定，短序列倒贴，摘要 6.4 倍等数字全文无推导 | 秩比例压缩的口径里，访存节省与存储节省要分开记账 |
 | 值得跟进 | EchoKV：基于相似度重建的 KV 压缩（NeurIPS 2026）[[204]](https://arxiv.org/abs/2603.22910) | 层分组后首层保留全量、本层留前 m 维，小线性层预测回丢弃维度，两阶段训练即可让压缩成为运行时可选项，保留一半时 LongBench 为全量 97.3%；需要训练，0.3 档只保基本可用，论文一处表格疑错行，回切全量无机制验证，已开源 | 用重建换压缩的代表方案，以及 nearly lossless 说法的适用范围 |
@@ -476,7 +476,7 @@ ReAct[[21]](https://arxiv.org/abs/2210.03629) 给出了推理和动作交替的�
 | 值得跟进 | Can KV Cache Be Reused Across Model Updates? DeepSeek-V4-Flash 案例（2026）[[213]](https://arxiv.org/abs/2611.14051) | 跨四次模型更新直接复用缓存：缓存可保留有用任务信息，但不忠实复现更新后模型行为，检索准确率随更新从接近原生到大幅损失不等 | 判断模型滚动更新后旧 KV 缓存能不能直接继承 |
 | 值得跟进 | Translating KV Caches：混合注意力模型间的缓存互译（2026）[[214]](https://arxiv.org/abs/2611.12062) | 在 MLA 潜变量、线性注意力状态、稀疏注意力索引器三种缓存格式间互译；接手会话的模型把源缓存映射成自身格式，免重读全历史 | 不同注意力架构的模型交接同一会话时的缓存协议 |
 | 值得跟进 | Recompute or Restore? 静态图 NPU 栈的主机层 KV（2026）[[215]](https://arxiv.org/abs/2611.15126) | 静态图 NPU 栈设备 KV 预算编译期固定，负载下被驱逐的共享长前缀只能重算或放主机层；量化重算与恢复两条路的取舍，面向多模型 Agent 工作流 | NPU  serving 场景里重算与外置恢复的账本怎么算 |
-| 值得跟进 | Bursts That Outlast Themselves：前缀缓存服务的持续退化（2026）[[216]](https://arxiv.org/abs/2611.13412) | vLLM 实测 Agent 闭环会话：命中只增量 prefill 约千 token、未命中重算 10 至 40K；几分钟额外到达把服务器推进退化区，命中率约 10%、吞吐约减半、积压持续 70 分钟，12 对实验中 9 对出现、反向对照无一出现 | 识别前缀缓存系统的亚稳态与突发流量长尾风险 |
+| 值得跟进 | Bursts That Outlast Themselves：前缀缓存服务的持续退化（2026）[[216]](https://arxiv.org/abs/2611.13412) | vLLM 实测多轮 Agent 交互会话：命中只增量 prefill 约千 token、未命中重算 10 至 40K；几分钟额外到达把服务器推进退化区，命中率约 10%、吞吐约减半、积压持续 70 分钟，12 对实验中 9 对出现、反向对照无一出现 | 识别前缀缓存系统的亚稳态与突发流量长尾风险 |
 | 值得跟进 | SHADOWPREFILL：逐步骤模型路由的影子预热（2026）[[217]](https://arxiv.org/abs/2611.13176) | 逐步骤路由每次切换都因 KV 按模型私有而丢前缀复用，新模型须先 prefill 才出 token；用影子预热让备选模型保持缓存温热，代表负载平均上下文 63K、命中率从 80% 至 89% 走低 | 多模型 Agent 服务里把路由切换的 prefill 税藏起来 |
 | 值得跟进 | Evolving Infra：规模化的 Agent 自适应服务（2026）[[218]](https://arxiv.org/abs/2611.12304) | PD 分离系统对 Agent 负载只靠粗信号分配算力与管理 KV，导致 prefill、decode 节点负载不均与待复用 KV 被驱逐；框架按 Agent 负载动态调算力、按 Agent 上下文管理 KV | 看生产级 PD 分离栈怎样为 Agent 负载重做调度信号 |
 | 值得跟进 | Broadcast, Don’t Replicate：消除数据中心服务的权重 HBM（2026）[[219]](https://arxiv.org/abs/2611.17097) | 权重只读且全实例相同，每加速器本地 DRAM 复制带来资本开支、静态功耗与冗余取数；既有光纤环延迟线方案环长随模型增长，本文给广播式权重供给，属架构提案、无生产部署证据 | 评估权重广播路线对未来机柜架构与 KV 容量的影响 |
@@ -496,7 +496,7 @@ ReAct[[21]](https://arxiv.org/abs/2210.03629) 给出了推理和动作交替的�
 | Insights into DeepSeek-V3（2025-05）[[70]](https://arxiv.org/abs/2505.09343) | V3 / R1，2048 张 H800 | 复盘 MLA、MoE、FP8 混合精度训练和多平面网络拓扑如何针对硬件瓶颈设计，并对下一代硬件提出建议：更精确的低精度计算单元、scale-up 与 scale-out 融合、低延迟通信 | “模型和硬件一起设计”的第一手材料；接深入浅出 GPU 优化和 AI Infra 精读 |
 | DeepSeek-V3.2（2025-12）[[71]](https://arxiv.org/abs/2512.02556) | 沿用 V3 的 MoE 结构 | 在 V3.1 基础上继续训练，引入 DeepSeek 稀疏注意力（DSA）：用轻量的索引器为每个 token 挑出重要的历史 token，只对它们算注意力；扩大强化学习算力；大规模合成 Agent 任务数据。高算力版本在 2025 年 IMO 和 IOI 达到金牌水平 | 可学习的稀疏注意力进入旗舰模型，而且是在已有模型上继续训练接入，而不是从头训练 |
 | mHC（2025-12）[[72]](https://arxiv.org/abs/2512.24880) | 架构方法 | Hyper-Connections 把残差流加宽成多路，但破坏了恒等映射、训练不稳定；mHC 把多路之间的混合矩阵约束为双随机矩阵，恢复稳定性，并配套做了显存访问优化 | 残差连接这个“十年没变的默认值”开始被重新设计；V4 已采用 |
-| DeepSeek-V4（2026-04）[[73]](https://arxiv.org/abs/2606.19348) | Pro 1.6T（激活 49B）、Flash 284B（激活 13B），1M token 上下文 | 压缩稀疏注意力（CSA）与高度压缩注意力（HCA）混合、mHC 残差、Muon 优化器，预训练超过 32 万亿 token；后训练先分领域培养专家模型，再用在线蒸馏合并成一个模型。1M token 下，V4-Pro 单 token 推理算力只有 V3.2 的 27%，KV Cache 只有 10% | 看百万 token 上下文怎么从“能跑”变成“日常可用”；前沿一章里 Muon、稀疏注意力的工业落地 |
+| DeepSeek-V4（2026-04）[[73]](https://arxiv.org/abs/2606.19348) | Pro 1.6T（激活 49B）、Flash 284B（激活 13B），1M token 上下文 | 压缩稀疏注意力（CSA）与高度压缩注意力（HCA）混合、mHC 残差、Muon 优化器，预训练超过 32 万亿 token；后训练先分领域培养专家模型，再用在线蒸馏合并成一个模型。1M token 下，V4-Pro 单 token 推理算力只有 V3.2 的 27%，KV Cache 只有 10% | 看百万 token 上下文怎么从“能跑”变成“日常可用”；前沿一章里 Muon、稀疏注意力的工业级应用 |
 
 ### 8.2 Kimi（月之暗面）
 
@@ -524,18 +524,18 @@ ReAct[[21]](https://arxiv.org/abs/2210.03629) 给出了推理和动作交替的�
 | 报告 | 规模 | 关键做法 | 读它为了什么 |
 |---|---|---|---|
 | Seed1.5-Thinking（2025-04）[[84]](https://arxiv.org/abs/2504.13914) | 200B（激活 20B） | 用强化学习训练“先想再答”的推理模型，AIME 2024 86.7、Codeforces 55.0、GPQA 77.3；在非推理任务上胜率比 DeepSeek-R1 高 8%；为评测泛化推理新建了 BeyondAIME 等基准 | 中等规模 MoE 推理模型的训练配方；推理能力向通用任务的迁移 |
-| MegaScale-Infer（2025-04）[[85]](https://arxiv.org/abs/2504.02263) | MoE 推理服务系统 | 把每层的注意力和前馈（专家）模块拆到不同 GPU 上，各自扩缩容、各用合适的并行策略，甚至用不同型号的卡；用“乒乓”流水线在两者之间来回传递微批次来隐藏通信；单卡吞吐最高提升 1.90 倍 | 继预填充/解码分离之后，另一种按模块拆分的部署思路；接推理成本一文 |
+| MegaScale-Infer（2025-04）[[85]](https://arxiv.org/abs/2504.02263) | MoE 推理服务系统 | 把每层的注意力和前馈（专家）模块拆到不同 GPU 上，各自扩缩容、各用合适的并行策略，甚至用不同型号的卡；用“乒乓”流水线在两者之间来回传递微批次来隐藏通信；单卡吞吐最高提升 1.90 倍 | 继预填充与解码分离之后，另一种按模块拆分的部署思路；接推理成本一文 |
 | Seed2.0 模型卡（2026-06）[[86]](https://research.doubao.com/en/public_papers/seed2-0-model-card-towards-intelligence-frontier-for-real-world-complexity) | Seed2.0 系列 | 先从用户真实需求出发搭建评测体系，再按评测体系指导训练；重点攻克长尾知识和复杂指令遵循两个难题，并附大量真实使用案例 | “先定评测、再定训练”的产品化思路；接 LLM 应用评测与可观测 |
 
 ### 8.5 NVIDIA
 
 | 报告 | 规模 | 关键做法 | 读它为了什么 |
 |---|---|---|---|
-| Nemotron 3.5 Super and Lightning（2026-10）[[185]](https://arxiv.org/abs/2610.38095) | Super 120B/12B 激活（多模态）；Lightning 30B/3B 激活（文本）；均为 Mamba-Transformer 混合 MoE | 大规模蒸馏加 256K 长上下文与原生投机解码；Super 另做印度语言持续预训练（基准最多 +9.82 分）与 agentic 软件工程 mid-training（SWE-bench Verified Codex harness 48.4%→61.8%），后训练后用并行 agent 自验证选择再推到 71.9%，约追回 pass@1 与 oracle best-of-3 差距的 70%；附 PTQ/敏感度混精/KV 量化与 Rubin 分离服务、NVFP4 drafter（DGX Spark 吞吐 +11%） | 第一个完整披露“混合 Mamba-Transformer MoE + agentic mid-training + 选择式后训练 + 低精度服务”全链路的开放权重报告；数字均为厂商自评、harness 依赖强，不与论文结果同表比较。开放权重选型与自托管另见 [LLM-44｜系统｜开源权重模型选型与自托管：许可证、节奏与微调](./44-open-weights.md) |
+| Nemotron 3.5 Super and Lightning（2026-10）[[185]](https://arxiv.org/abs/2610.38095) | Super 120B/12B 激活（多模态）；Lightning 30B/3B 激活（文本）；均为 Mamba-Transformer 混合 MoE | 大规模蒸馏加 256K 长上下文与原生投机解码；Super 另做印度语言持续预训练（基准最多 +9.82 分）与 agentic 软件工程 mid-training（SWE-bench Verified Codex harness 从 48.4% 升至 61.8%），后训练后用并行 agent 自验证选择再推到 71.9%，约追回 pass@1 与 oracle best-of-3 差距的 70%；附 PTQ/敏感度混精/KV 量化与 Rubin 分离服务、NVFP4 drafter（DGX Spark 吞吐 +11%） | 第一个完整披露“混合 Mamba-Transformer MoE + agentic mid-training + 选择式后训练 + 低精度服务”全链路的开放权重报告；数字均为厂商自评、harness 依赖强，不与论文结果同表比较。开放权重选型与自托管另见 [LLM-44｜系统｜开源权重模型选型与自托管：许可证、节奏与微调](./44-open-weights.md) |
 
 ### 这一组的主线
 
-把 19 篇报告放在一起，能看到五个共同方向。**长上下文靠混合或稀疏注意力**：DeepSeek 的 DSA 和 CSA/HCA、Kimi 的 KDA、MiniMax 的闪电注意力与 MSA2（进一步按 4 KiB SSD 页对齐并配 MFlashKV），目标都是让百万 token 成为常态，而且 DSA 很快被智谱采用。**Muon 进入主力模型**：从 Moonlight 到 K2 的 MuonClip，再到 DeepSeek-V4 与 MiniMax-M4 的 10 步 Newton-Schulz。**残差连接被重新设计**：DeepSeek 的 mHC 和 Kimi 的 AttnRes 几乎同时出现。**后训练的重心转向 Agent 强化学习与多专家蒸馏收束**：合成 Agent 任务、异步训练、可执行环境里的可验证奖励，以及 DeepSeek-V4 与 MiniMax-M4 共同采用的「多领域 RL 专家 → 在线蒸馏收束」，基础设施的投入不亚于算法。**激活参数越来越省**：MiniMax-M2 只激活 9.8B，Kimi K3 用 896 个专家里的 16 个，MiniMax-M4 在 2.74T 总参下只激活 66B。
+把 19 篇报告放在一起，能看到五个共同方向。**长上下文靠混合或稀疏注意力**：DeepSeek 的 DSA 和 CSA/HCA、Kimi 的 KDA、MiniMax 的闪电注意力与 MSA2（进一步按 4 KiB SSD 页对齐并配 MFlashKV），目标都是让百万 token 成为常态，而且 DSA 很快被智谱采用。**Muon 进入主力模型**：从 Moonlight 到 K2 的 MuonClip，再到 DeepSeek-V4 与 MiniMax-M4 的 10 步 Newton-Schulz。**残差连接被重新设计**：DeepSeek 的 mHC 和 Kimi 的 AttnRes 几乎同时出现。**后训练的重心转向 Agent 强化学习与多专家蒸馏收束**：合成 Agent 任务、异步训练、可执行环境里的可验证奖励，以及 DeepSeek-V4 与 MiniMax-M4 共同采用的先分领域训 RL 专家、再经在线蒸馏收束的范式，基础设施的投入不亚于算法。**激活参数越来越省**：MiniMax-M2 只激活 9.8B，Kimi K3 用 896 个专家里的 16 个，MiniMax-M4 在 2.74T 总参下只激活 66B。
 
 > 🔑 **读技术报告时注意**：报告里的评测多由团队自己选择和执行，跨报告的分数不能直接比；真正可迁移的是架构取舍、训练配方和基础设施的经验。阿里的 Qwen3.5（2026-02）截至本文未查到完整技术报告，所以没有单列。
 

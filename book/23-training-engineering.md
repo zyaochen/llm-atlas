@@ -162,7 +162,7 @@ DeepMind 训练了 400 多个模型（7,000 万到 160 亿参数，50 亿到 5,0
 - Llama 3 405B 用 15.6 万亿 token，大致是计算最优的；但 8B 和 70B 也用了约 15 万亿 token[[6]](https://arxiv.org/abs/2407.21783)。
 - DCLM 7B 训 2.6 万亿 token[[9]](https://arxiv.org/abs/2406.11794)；Gemma 3 1B 训 2 万亿 token[[14]](https://arxiv.org/abs/2503.19786)。
 - MiniCPM 报告的计算最优数据与参数比远高于 Chinchilla[[22]](https://arxiv.org/abs/2404.06395)。
-- **Kaplan 和 Chinchilla 为什么结论不同**：Porian 等人在 OpenWebText2 和 RefinedWeb 上复现了 Kaplan 的实验，把差距归到三个因素：最后一层的计算量没算进去、预热时长、优化器超参没有随规模调整。三处修正之后，结论和 Chinchilla 一致。他们还发现精细的学习率衰减并非必需，小 batch 下 AdamW 的 β2 必须调[[54]](https://arxiv.org/abs/2406.19146)。做自己的规模实验时，这三项先对齐，再拿拟合出的指数去比。
+- **Kaplan 和 Chinchilla 为什么结论不同**：Porian 等人在 OpenWebText2 和 RefinedWeb 上复现了 Kaplan 的实验，把差距归到三个因素：最后一层的计算量没算进去、预热时长、优化器超参没有随规模调整。三处修正之后，结论和 Chinchilla 一致。他们还发现精细的学习率衰减不是必需条件，小 batch 下 AdamW 的 β2 必须调[[54]](https://arxiv.org/abs/2406.19146)。做自己的规模实验时，这三项先对齐，再拿拟合出的指数去比。
 
 ### 4.2 训练 token 数的增长
 
@@ -268,7 +268,7 @@ ByteRobust（SOSP 2025）统计了三个月里 778,135 个训练作业的事件[
 
 有研究用生产集群中被淘汰的、确实会出错的节点做对照实验，在确定性执行下比较训练过程[[34]](https://arxiv.org/abs/2502.12340)：大多数情况下对子模块输出和梯度的扰动很小，但也会让模型收敛到不同的最优点，或者引发损失尖峰。也就是说，有些损失尖峰的根因其实在硬件上，而不在数据或超参上。
 
-### 6.3 怎么检测
+### 6.3 静默数据损坏的检测方法
 
 - **确定性重放**：Gemini 2.5 对可疑的训练步做确定性重放，并在每个设备上计算中间结果的校验和，比较是否一致。这样几分钟内就能定位出问题的加速器；约 0.25% 的训练步被重放，其中 6% 确实是硬件损坏[[35]](https://arxiv.org/abs/2507.06261)。
 - **空闲时扫描**：Gemini 1.0 在空闲机器和热备机上主动跑 SDC 扫描程序[[33]](https://arxiv.org/abs/2312.11805)。
@@ -339,11 +339,11 @@ Daly 的高阶修正在 δ 远小于 M 时约为 √(2δM) − δ，并证明重
 
 ### 8.3 存储带宽
 
-Llama 3 用的 Tectonic 存储有 240 PB，分布在 7,500 台 SSD 服务器上，持续带宽 2 TB/s，峰值 7 TB/s；每个 GPU 的检查点状态在 1 MB 到 4 GB 之间，集中写入时会打满存储[[6]](https://arxiv.org/abs/2407.21783)。规划时要按“所有卡同时写一次检查点”计算峰值带宽，或者用异步和分层（内存、本地盘、远端存储）把峰值摊平。
+Llama 3 用的 Tectonic 存储有 240 PB，分布在 7,500 台 SSD 服务器上，持续带宽 2 TB/s，峰值 7 TB/s；每个 GPU 的检查点状态在 1 MB 到 4 GB 之间，集中写入时会占满存储带宽[[6]](https://arxiv.org/abs/2407.21783)。规划时要按“所有卡同时写一次检查点”计算峰值带宽，或者用异步和分层（内存、本地盘、远端存储）把峰值摊平。
 
 ### 8.4 运维要点
 
-- 定期做恢复演练：检查点存了不代表能恢复，要定期从检查点实际恢复一次，并验证损失曲线能接上。
+- 定期做恢复演练：写完检查点后必须定期实际恢复一次，并验证损失曲线能接上。
 - 保留多个历史检查点：损失尖峰时需要回退到更早的检查点（第 10 章）。
 - 检查点格式要支持重新切分：故障后可用卡数变了，或者想换并行策略时，能直接加载。
 
@@ -357,7 +357,7 @@ Gemini 2.5 在多个数据中心的多个 8,960 芯片的 TPUv5p pod 上做同�
 
 ### 9.2 副本组容错
 
-PyTorch 的 TorchFT 把数据并行的每个副本组当作一个故障域：一个副本组坏了，其余副本组继续训练，坏的那组恢复后重新加入[[43]](https://pytorch.org/blog/fault-tolerant-llama-training-with-2000-synthetic-failures-every-15-seconds-and-no-checkpoints-on-crusoe-l40s/)。一次压力测试在 300 张 L40S 上训练 1B 的 Llama，约每 15 秒注入一次故障，共 1,015 次，不使用检查点；平均只有 63% 的工作进程是健康的，训练效率只有 13.4%，但模型仍然收敛了。这是极端条件下的验证，不代表生产效率，但说明了“边坏边训”是可行的。
+PyTorch 的 TorchFT 把数据并行的每个副本组当作一个故障域：一个副本组坏了，其余副本组继续训练，坏的那组恢复后重新加入[[43]](https://pytorch.org/blog/fault-tolerant-llama-training-with-2000-synthetic-failures-every-15-seconds-and-no-checkpoints-on-crusoe-l40s/)。一次压力测试在 300 张 L40S 上训练 1B 的 Llama，约每 15 秒注入一次故障，共 1,015 次，不使用检查点；平均只有 63% 的工作进程是健康的，训练效率只有 13.4%，但模型仍然收敛了。这是极端条件下的可用性验证，生产效率需要按正常故障率另行评估，但它证明了“边坏边训”是可行的。
 
 ### 9.3 低带宽训练
 
@@ -368,8 +368,8 @@ PyTorch 的 TorchFT 把数据并行的每个副本组当作一个故障域：一
 | 手段 | 例子 | 效果 |
 |---|---|---|
 | 备用节点 | BLOOM 48 个节点配 4 个备用[[4]](https://arxiv.org/abs/2211.05100)；ByteRobust 预先自检的热备[[7]](https://arxiv.org/abs/2509.16293) | 恢复不必等调度 |
-| 剔除坏节点 | Meta 柠檬节点检测[[27]](https://arxiv.org/abs/2410.21680) | 大作业失败率 14% → 4% |
-| 内存冗余副本 | Gemini 1.0[[33]](https://arxiv.org/abs/2312.11805) | 有效率 85% → 97% |
+| 剔除坏节点 | Meta 柠檬节点检测[[27]](https://arxiv.org/abs/2410.21680) | 大作业失败率从 14% 降到 4% |
+| 内存冗余副本 | Gemini 1.0[[33]](https://arxiv.org/abs/2312.11805) | 有效率从 85% 升到 97% |
 | 切片弹性 | Gemini 2.5[[35]](https://arxiv.org/abs/2507.06261) | 每次中断损失几十秒 |
 | 副本组容错 | TorchFT[[43]](https://pytorch.org/blog/fault-tolerant-llama-training-with-2000-synthetic-failures-every-15-seconds-and-no-checkpoints-on-crusoe-l40s/) | 不停机、不依赖检查点 |
 | 低带宽同步 | Streaming DiLoCo[[44]](https://arxiv.org/abs/2501.18512) | 带宽降约 400 倍 |
@@ -395,7 +395,7 @@ Google DeepMind 发现大模型的两类不稳定都能在小模型上用高学�
 
 OLMo 2 还把 AdamW 的 ε 从 1e-5 降到 1e-8，并过滤掉含长重复序列的文档（第 2.4 节）[[12]](https://arxiv.org/abs/2501.00656)。
 
-📎 展开阅读：上表这些手段在数值上为什么有效、各自切断了“误差 → 权重 → logit → 更多误差”环上的哪一环，以及 BF16 + FlashAttention 的损失爆炸如何追到一次舍入偏差，见第 54 篇 [LLM-54｜系统｜低精度训练的数值稳定性：从 FlashAttention 一次舍入偏差说起](./54-low-precision-training.md)。
+📎 展开阅读：上表这些手段在数值上为什么有效、各自切断了误差经权重和 logit 放大为更大误差这一循环中的哪一环，以及 BF16 + FlashAttention 的损失爆炸如何追到一次舍入偏差，见第 54 篇 [LLM-54｜系统｜低精度训练的数值稳定性：从 FlashAttention 一次舍入偏差说起](./54-low-precision-training.md)。
 
 ### 10.3 2025–2026 年的进展
 
@@ -441,7 +441,7 @@ MoE 模型通常报告吞吐而不是 MFU：字节的 MegaScale-MoE 在 1,440 �
 有效训练时间的对比：
 
 - Llama 3 405B：超过 90%[[6]](https://arxiv.org/abs/2407.21783)；Meta 研究集群的大作业 0.85–0.9[[27]](https://arxiv.org/abs/2410.21680)。
-- Gemini 1.0：85% → 97%[[33]](https://arxiv.org/abs/2312.11805)；Gemini 2.5：93.4% 的时间在 TPU 计算[[35]](https://arxiv.org/abs/2507.06261)。
+- Gemini 1.0：有效率从 85% 提升到 97%[[33]](https://arxiv.org/abs/2312.11805)；Gemini 2.5：93.4% 的时间在 TPU 计算[[35]](https://arxiv.org/abs/2507.06261)。
 - ByteRobust：9,600 卡、三个月，97%[[7]](https://arxiv.org/abs/2509.16293)。
 - 阿里 C4：“系统效率”从 30% 提升到 45%，指标定义不同，不能直接比[[29]](https://arxiv.org/abs/2406.04594)。
 

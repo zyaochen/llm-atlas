@@ -120,7 +120,7 @@ Set-of-Mark（SoM）把元素边框画到截图上并编号，模型只需回答
 
 两点趋同值得借鉴。先说**批量动作**，减少截图和往返，但中间状态没人检查，所以有副作用的动作不要放进批量。再就是**把意图和安全判断放进动作**，执行层就能按动作类型审批（第 10 章）。工具定义也占上下文：Claude 新工具集约 4,500 个输入 token，单次请求超过 20 张图片时每张图的边长限制更严[[8]](https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool)。
 
-### 4.2 定位为什么难
+### 4.2 视觉定位的难点
 
 ScreenSpot-Pro 测专业软件里的定位：1,581 个任务、23 个应用、3 种操作系统，目标平均不到屏幕面积的 0.1%，发布时最好的模型只有 18.9%[[31]](https://arxiv.org/abs/2504.07981)。UI-TARS-1.5 做到 61.6%（同期 OpenAI CUA 23.4%）[[30]](https://seed-tars.com/1.5)；Claude Opus 4.8 自报不带工具 82.3%、带 Python 工具 87.9%[[4]](https://www.anthropic.com/claude-opus-4-8-system-card)。
 
@@ -255,7 +255,7 @@ Operator 发布时的试验表，每个任务尝试 10 次：Todoist 和 Spotify
 
 Fara-7B 论文给出 WebVoyager 上每任务的成本、动作数和 token，成本按论文测算时的 API 价格计[[24]](https://arxiv.org/abs/2511.19663)：
 
-| Agent | 每任务成本 | 准确率 | 动作数 | 输入 / 输出 token |
+| Agent | 每任务成本 | 准确率 | 动作数 | 输入与输出 token |
 |---|---|---|---|---|
 | OpenAI computer-use-preview | 0.913 美元 | 70.9% | 38.0 | 29.5 万 / 2.3 千 |
 | SoM Agent（o3） | 0.514 美元 | 79.3% | 28.3 | — |
@@ -308,12 +308,12 @@ Brave 的判断是：Agent 以用户权限行动时，同源策略和 CORS“实
 
 - **Claude for Chrome（2025-08）**：123 个用例、29 种场景，全部在自主模式下运行，成功率从 23.6% 降到 11.2%；4 类浏览器特有攻击（隐藏 DOM 表单字段、URL 文本、标签页标题等）从 35.7% 降到 0%[[22]](https://www.anthropic.com/news/claude-for-chrome)。
 - **Opus 4.5（2025-11）**：每个环境尝试 100 次的自适应 Best-of-N 攻击者下约 1%，Anthropic 称“仍然代表着有意义的风险”[[11]](https://www.anthropic.com/research/prompt-injection-defenses)。
-- **Opus 4.8（2026-05）**：129 个未参与训练的浏览器环境，带思考时按场景 / 按尝试计从 62.8% / 31.5% 降到 3.9% / 0.5%，不带思考时从 46.5% / 17.8% 降到 0%；Sonnet 4.6 加防护后仍有 46.5% / 23.6%[[4]](https://www.anthropic.com/claude-opus-4-8-system-card)。
+- **Opus 4.8（2026-05）**：129 个未参与训练的浏览器环境，带思考时按场景和按尝试计分别从 62.8% 和 31.5% 降到 3.9% 和 0.5%，不带思考时从 46.5% 和 17.8% 降到 0%；Sonnet 4.6 加防护后仍有 46.5% 和 23.6%[[4]](https://www.anthropic.com/claude-opus-4-8-system-card)。
 - **ChatGPT agent（2025-07）**：系统卡给的是抵御率，视觉浏览器上无关指令 95%、上下文内数据外泄 78%、主动数据外泄 67%；Operator（o3）为 89%、80%、75%[[38]](https://cdn.openai.com/pdf/839e66fc-602c-48bf-81d3-b21eacc3459d/chatgpt_agent_system_card.pdf)。
 
 ![加防护后注入成功率下降，但没有归零](assets/28-computer-use/fig-07.jpg)
 
-两个细节：**升级不一定更安全**，ART 基准（k=100）上带思考的 Opus 4.8 为 9.6%，高于 Opus 4.7 的 6.0%[[4]](https://www.anthropic.com/claude-opus-4-8-system-card)；**桌面比浏览器差**，computer use 场景（Shade 攻击者，14 个用例）下 Opus 4.8 单次尝试只从 7.14% 降到 5.11%，200 次尝试时从 50.0% 变为 57.1%，Anthropic 说明这一变化不显著[[4]](https://www.anthropic.com/claude-opus-4-8-system-card)。
+两个细节：**版本升级可能带来安全回退**，ART 基准（k=100）上带思考的 Opus 4.8 为 9.6%，高于 Opus 4.7 的 6.0%[[4]](https://www.anthropic.com/claude-opus-4-8-system-card)；**桌面比浏览器差**，computer use 场景（Shade 攻击者，14 个用例）下 Opus 4.8 单次尝试只从 7.14% 降到 5.11%，200 次尝试时从 50.0% 变为 57.1%，Anthropic 说明这一变化不显著[[4]](https://www.anthropic.com/claude-opus-4-8-system-card)。
 
 OpenAI 2026-07 公布的自博弈红队模型 GPT-Red，在复现的间接注入竞技场上攻击 GPT-5.1 成功 84%，人类红队 13%；“伪造思维链”攻击对 GPT-5.1 超过 95%、对 GPT-5.6 Sol 低于 10%；几个面向开发工具和浏览的间接注入基准已饱和（超过 97%）；在真实的自动售货机 Agent 上，GPT-Red 达成了全部 3 个恶意目标[[39]](https://openai.com/index/unlocking-self-improvement-gpt-red/)。
 
@@ -329,7 +329,7 @@ OpenAI 2026-07 公布的自博弈红队模型 GPT-Red，在复现的间接注入
 
 > 💡 **常见误区**：看到“0%”或“约 1%”就放开权限。这些数字来自特定测试集和攻击者，Brave 的案例也说明修复后仍可能被绕过[[12]](https://brave.com/blog/comet-prompt-injection/)。每次升级模型都要重跑自己的注入用例。
 
-## 第 10 章 纵深防御：各家怎么限制界面 Agent
+## 第 10 章 纵深防御：界面 Agent 的权限与安全限制
 
 单靠模型抵御注入不够。各家实际叠加了一组控制：敏感动作确认、敏感站点有人看、默认不登录、凭据不给模型、站点白名单、独立分类器。
 
@@ -372,7 +372,7 @@ OpenAI 文档有一句容易忽略的话：“在表单里输入敏感信息也�
 
 结论：按“API 或 MCP、DOM 或代码执行、截图像素”的顺序选，界面操作只用于没有接口的长尾。这是厂商文档和模型作者自己的建议。
 
-### 11.1 各方怎么说
+### 11.1 厂商与论文的共识与分歧
 
 - OpenAI API 文档：已经通过函数调用或远程 MCP 暴露的操作，继续用那个接口；需要操作界面时推荐代码执行[[10]](https://developers.openai.com/api/docs/guides/tools-computer-use)。
 - UI-TARS-2 论文：纯界面交互往往不够，数据处理、软件开发、系统管理更自然地通过文件系统、终端或外部工具完成[[14]](https://arxiv.org/abs/2509.02544)。
@@ -389,7 +389,7 @@ OpenAI 文档有一句容易忽略的话：“在表单里输入敏感信息也�
 |---|---|---|
 | 有 API 或 MCP 服务器 | 用接口 | 确定、便宜、可审计，注入面小 |
 | 只有网页，结构清晰 | DOM 或无障碍树；能脚本化就写 Playwright | 动作可复现（第 3 章） |
-| 大量重复的同类门户 | 代码执行加截图兜底 | 固定类型任务成功率最高（第 8.1 节） |
+| 大量重复的同类门户 | 代码执行配截图回退 | 固定类型任务成功率最高（第 8.1 节） |
 | 桌面应用、远程桌面、Canvas | 截图加坐标 | 没有结构可读，配合 zoom 和每步核对 |
 | 用户在前台等结果 | 尽量不用界面 Agent | 时延高（第 8.3 节） |
 | 支付、转账、对外发消息 | Agent 只做到“准备好”，最后一步由人确认 | 各家都强制确认（第 10 章） |
@@ -416,7 +416,7 @@ RPA 厂商把界面 Agent 收进了自己的平台。UiPath 的 Screen Agent（�
 
 📎 Browserbase 这类服务只提供浏览器。Agent 要操作完整的 Windows、macOS 或 Android 桌面时，可以自建一组桌面 VM，桌面经 Guacamole 转 RDP 或 VNC，Android 走 ADB 截图和输入注入。怎么用一套 Kubernetes 把它们管起来，见第 57 篇 [LLM-57｜工程｜全平台 Agent 沙盒实践：用一套 K8s 调度四种操作系统的虚拟机](./57-agent-sandbox-k8s.md)。
 
-## 第 12 章：怎么选与上线清单
+## 第 12 章：选型指南与上线清单
 
 ### 12.1 选型三问
 
@@ -424,7 +424,7 @@ RPA 厂商把界面 Agent 收进了自己的平台。UiPath 的 Screen Agent（�
 2. **能否接受几成失败、一次几十秒到几分钟**？熟悉的短流程可以 10 次全对，陌生界面可能只对 3–4 次[[15]](https://openai.com/index/computer-using-agent/)；更适合后台批处理（第 8 章）。
 3. **出错代价多大**？涉及钱、对外消息、个人数据的步骤，最后一步由人确认（第 10 章）。
 
-### 12.2 怎么挑模型和产品
+### 12.2 模型与产品选型要点
 
 - **先定接口形态**：Claude computer use 在客户端执行、可申请零数据保留（ZDR）[[8]](https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool)；OpenAI 同时提供代码执行和 `computer` 工具[[10]](https://developers.openai.com/api/docs/guides/tools-computer-use)；Gemini 的 `intent` 和 `safety_decision` 便于在执行层审批[[29]](https://ai.google.dev/gemini-api/docs/computer-use)。
 - **同口径比较**：独立榜单看 OSWorld-Verified 的通用模型条目[[5]](https://os-world.github.io/static/data/osworld_verified_results.xlsx)；Anthropic 2026-05 之后的自报分数用的是修正后的框架[[4]](https://www.anthropic.com/claude-opus-4-8-system-card)。

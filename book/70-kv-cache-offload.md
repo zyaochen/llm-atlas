@@ -20,7 +20,7 @@
 
 素材与许可说明：本文事实主要整理自开源知识库 AI-fundamentals 的 KV Cache 专题，该仓库采用 Apache-2.0 许可[[17]](https://github.com/ForceInjection/AI-fundamentals)；论文页码与数字以该专题附带的逐条页码精读报告为准，所有性能声明保留论文自测原口径。
 
-## 第 1 章 先算这笔账：KV 为什么先撞上显存墙
+## 第 1 章 先算显存账：KV 先撞上显存墙的成因
 
 KV Cache 随序列长度线性增长，模型权重却是常数。短上下文时权重占大头，上下文拉长到几万 token，KV 反客为主成为显存的最大消费者，这是后面所有方案的共同起点。
 
@@ -55,7 +55,7 @@ PagedAttention 把显存碎片率从 60% 至 80% 压到 4% 以下，解决的是
 | DirectKV（OSDI 2026） | 搬运动作本身 | 零拷贝直读加 tiling、warp 流水、kernel fusion | NVLink-C2C 高带宽互联 | 传输量最高降 50%、显存降 43%、端到端平均 1.2×[[1]](https://www.usenix.org/conference/osdi26/presentation/luo) |
 | NEO（MLSys 2025） | 被搬的对象 | decoding attention 下移 CPU，非对称流水线 | 小显存 GPU 加大容量本地 CPU 内存 | T4 合成峰值 7.5×、在线最高 +563%[[2]](https://arxiv.org/abs/2411.01142) |
 | eLLM（DAC 2026） | 账本的边界 | eTensor 统一池，inflation 与 deflation 互借 | 单机 A100 加大 CPU DRAM | 解码吞吐最高 2.32×、goodput 2.5×[[3]](https://arxiv.org/abs/2506.15155) |
-| Strata（OSDI 2026） | 搬运路径与调度 | GPU-assisted I/O 加 cache-aware 三件套 | 大 host DRAM、SGLang 系生态 | 同 TTFT 峰值 5×、带宽 40.3 到 150.5 GB/s[[4]](https://www.usenix.org/conference/osdi26/presentation/xie-zhiqiang) |
+| Strata（OSDI 2026） | 搬运路径与调度 | GPU-assisted I/O 加三项缓存感知调度 | 大 host DRAM、SGLang 系生态 | 同 TTFT 峰值 5×、带宽 40.3 到 150.5 GB/s[[4]](https://www.usenix.org/conference/osdi26/presentation/xie-zhiqiang) |
 
 ### 2.2 先量缺口，再对数字设计
 
@@ -117,7 +117,7 @@ Strata 的起点是一组搬运效率实测：8192 个 token 的 KV 从 CPU 内�
 
 ### 4.3 调度线：让调度器看见搬运
 
-Strata 的 cache-aware 三件套补上另一半。delay hit 规避把撞在计算中的重复 miss 推迟到即将命中的时刻；均衡批在 load 与 compute 比超过阈值 loading_bound=100 时把请求移出批次；气泡填充用 decoding batch 去填加载空档，因为加载吃 PCIe、解码吃 HBM，资源面天然错开。
+Strata 的三项缓存感知调度补上另一半。delay hit 规避把撞在计算中的重复 miss 推迟到即将命中的时刻；均衡批在 load 与 compute 比超过阈值 loading_bound=100 时把请求移出批次；气泡填充用 decoding batch 去填加载空档，因为加载吃 PCIe、解码吃 HBM，资源面天然错开。
 
 账本要分清最优点与稳态：同 TTFT 下峰值吞吐最高 5×，对 vLLM-LMCache，对 TensorRT-LLM 是 3.75×，对应 Llama-70B 加 LooGLE 加 H200 的最优点；多轮 ReviewMT 负载上收敛到 1.7× 与 2.3×。GH200 上的持续传输带宽从 40.3 GB/s 提到 150.5 GB/s。两个边界要写明：评估限定单实例，主力基线 SGLang-HiCache 是作者自实现版本，与 SGLang 发行版功能的关系论文未说明；论文未提开源，也没有精度实验。
 
@@ -153,7 +153,7 @@ DroidSpeak 先证伪一个朴素答案：把整段 KV 直接拿到另一个微�
 
 ### 5.4 CacheBlend 与支付时点轴
 
-CacheBlend 是免训练的一极：非前缀拼接时，运行时选择性重算偏差最大的约 15% token，另有 18% 的对照口径，再靠精度容差兜底；它依托 vLLM 生态的 LMCache 实现，需要分隔符标注文档边界[[7]](https://arxiv.org/abs/2405.16444)[[21]](https://github.com/LMCache/LMCache)。论文与实现核对后的账本是 TTFT 降 2.2 至 3.3 倍、吞吐升 2.8 至 5 倍，本篇只作框架对照，未独立复验。
+CacheBlend 是免训练的一极：非前缀拼接时，运行时选择性重算偏差最大的约 15% token，另有 18% 的对照口径，再由精度容差把关；它依托 vLLM 生态的 LMCache 实现，需要分隔符标注文档边界[[7]](https://arxiv.org/abs/2405.16444)[[21]](https://github.com/LMCache/LMCache)。论文与实现核对后的账本是 TTFT 降 2.2 至 3.3 倍、吞吐升 2.8 至 5 倍，本篇只作框架对照，未独立复验。
 
 四条路线排在一根支付时点轴上最清楚。前缀缓存把成本全留运行时，匹配失败就全额重算；CacheBlend 在运行时付一笔定额，无论命中与否都重算约 15%；KVLink 把成本前置到训练时，换来最大的复用面；DroidSpeak 分两次付，离线付 profile、运行时付约一成层的重算。能训练、文档库稳定的场景适合前置；模型变体多、迭代快的场景适合离线 profile；什么都不能改时，只剩运行时定额这一档。
 
@@ -245,7 +245,7 @@ Bidaw 的起点是两组根因数字。请求调度不看 KV 加载时延，而 
 
 AITURBO 来自华为云的生产环境，先看背景账，以下为厂商口径：AI 任务已占其本地数据中心存储带宽的 10% 以上，而补带宽的成本随规格陡增，每 GB 带宽成本最多涨 16 倍；Megatron 用掉四分之一个代码库做 checkpoint I/O 仍不最优。核心抽象是 group API，让应用声明这一组 XPU 共同参与一次 I/O，存储层因此能看到完整的跨客户端 I/O 模式。写路径上，XPU 侧用 BLAKE3 去重，1 GB 数据的哈希从 CPU 的 35.6 ms 降到 7.8 ms，再进 host DRAM staging，future_0 即刻返回、future_1 等持久化完成，最后由含 7 条约束的双线性规划生成负载均衡写计划，38B 模型、64 XPU 场景 4 秒出 plan。读路径上，重复块只取一份到某个节点，沿 200 Gbps 计算网络串行广播链分发，存储网络本身只有每节点 100 Gbps[[14]](https://www.usenix.org/conference/fast26/presentation/hao)。
 
-账本含厂商与论文两类口径，引用时分别标注。checkpoint 写在 ZeRO 关闭场景下较 Gemini 再快至多 5.9 倍、较 SFSTurbo 至多 58.8 倍；存储瓶颈下各系统读 Qwen-72B 都要 173 秒，单副本进 DRAM 后 64 XPU 部署只需 2.25 秒，对照 ServerlessLLM 的 1384 秒；KVCache 读的 Mean TTFT 降 23%。工程账同样可观，Megatron 自研同等功能要 2228 行，换成 AITURBO 只需 286 行、Mooncake 44 行，系统已在华为云生产运行。边界有三：Mooncake 对比实验并未真正走 group API，推理侧收益并非组去重的贡献；DRAM 富余与计算网络空闲两大前提在别的集群未必成立；小块 I/O 不受益，论文也未提开源。
+账本含厂商与论文两类口径，引用时分别标注。checkpoint 写在 ZeRO 关闭场景下较 Gemini 再快至多 5.9 倍、较 SFSTurbo 至多 58.8 倍；存储瓶颈下各系统读 Qwen-72B 都要 173 秒，单副本进 DRAM 后 64 XPU 部署只需 2.25 秒，对照 ServerlessLLM 的 1384 秒；KVCache 读的 Mean TTFT 降 23%。工程账同样可观，Megatron 自研同等功能要 2228 行，换成 AITURBO 只需 286 行、Mooncake 44 行，系统已在华为云生产运行。边界有三：Mooncake 对比实验并未真正走 group API，推理侧收益并不来自组去重；DRAM 富余与计算网络空闲两大前提在别的集群未必成立；小块 I/O 不受益，论文也未提开源。
 
 ### 8.3 PPC 与 modelFS：把页缓存搬回用户态
 
@@ -283,7 +283,7 @@ AITURBO 来自华为云的生产环境，先看背景账，以下为厂商口径
 
 最后把全文反复出现的口径问题收成四条规则。首先，合成扫描峰值与在线固定时延点是两套账，NEO 的 7.5 倍与 14% 同篇并存、Strata 的 5 倍与 1.7 倍分属最优点与稳态，引用倍数必须同时说出硬件、基线与测量点三个条件。其次，比特、秩比例、保留比例是三种不可互换的压缩率，访存比更不能当成存储体积。再次，厂商生产数据与论文自测不可同表直比，AITURBO 与 V4.1-Flash 的数字已在正文逐处标注厂商口径。最后，读图值、换算值与排队崩溃区的对比要显式注明，eLLM 的 3 倍、KVLink 的 0.032 秒都属此类，不能当作稳态实测。
 
-> 💡 **常见误区**：把论文的 up to 峰值当成方案的普遍收益。最优点之外的稳态或多轮数字通常以倍数计地回落，而精度账缺席、前提耦合与开源状态决定了落地成本；读论文先找边界段落，再看峰值图表。
+> 💡 **常见误区**：把论文的 up to 峰值当成方案的普遍收益。最优点之外的稳态或多轮数字通常以倍数计地回落，而精度账缺席、前提耦合与开源状态决定了上线成本；读论文先找边界段落，再看峰值图表。
 
 ## 第 10 章 架构侧的消解：250GB 到 5GB 之后还剩什么
 
@@ -309,9 +309,9 @@ KV 体积降两个数量级，不等于系统层失业，问题换成了另一�
 
 > 💡 **常见误区**：以为架构压缩会让外置内存与复用方案全部作废。体积变小解决的是装不装得下，异构池管理、滚动状态备份、跨请求复用与冷启动 I/O 仍然存在；系统论文的机制会换对象，测量与隐藏搬运的方法论不会过时。
 
-## 第 11 章 怎么选：对号表与上线清单
+## 第 11 章 选型指南：对号表与上线清单
 
-最后把 14 篇论文压回开篇的四问框架。四条路线正交，先认清自己卡在带宽、容量、重复计算还是介质适配，再核对硬件台阶与训练预算，方案才有落地的前提。本章给一张对号表、一份上线核对清单和一组口径纪律。
+最后把 14 篇论文压回开篇的四问框架。四条路线正交，先认清自己卡在带宽、容量、重复计算还是介质适配，再核对硬件台阶与训练预算，方案才有上线的前提。本章给一张对号表、一份上线核对清单和一组口径纪律。
 
 ### 11.1 按缺口与前提对号入座
 

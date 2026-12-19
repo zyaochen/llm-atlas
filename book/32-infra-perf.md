@@ -136,7 +136,7 @@ modded-nanogpt 要求新记录在平均验证损失上达到 p &lt; 0.01 的显�
 
 分工一句话：PyTorch Profiler 采数据，HTA 做多卡汇总和分类，Nsight Systems 看整机时间线，Nsight Compute 解剖单个内核，内存快照查显存，nccl-tests 单测通信，`TORCH_LOGS` 查编译。
 
-📎 展开阅读：「深入浅出 GPU 优化」第二层 2.3 节（三件套的定位）；「大模型推理系统学习手册」第 2 章 2.7 节（排查命令表）。
+📎 展开阅读：「深入浅出 GPU 优化」第二层 2.3 节（三类性能分析工具的定位）；「大模型推理系统学习手册」第 2 章 2.7 节（排查命令表）。
 
 ### 4.1 Profiler 加 HTA
 
@@ -427,15 +427,15 @@ Training v6.0（2026-06）新增 DeepSeek V3 671B 和 GPT-OSS 20B 基准[[44]](h
 
 **负载和测法**。请求是长共享前缀、短输出的摘要类请求，输入约 3,200 token（p50 约 3,150），开头约 2,570 token 是所有请求共用的系统提示词，输出 p50 约 73 token。所以 prefill 占计算量的大头，共享前缀不复用就是反复重算同一段文字，每条请求在批里只待约 73 步就离开，调度器要不停补新请求。压测用开环泊松到达，token ID 随机生成，长度按样本的输入、输出长度成对抽样，并保留同一段固定前缀。最大吞吐用 30 或 60 req/s 过载打 60 秒，重复 3 次取均值，中等负载 6 req/s 下记 TTFT 和 TPOT。每次重启先打 3 轮预热，内核分析单独抓 profiler，吞吐数字只取不开 profiler 的运行。
 
-表 11-4a · 四步的结果（单位 req/s）
+表 11-4a：四步的结果（单位 req/s）
 
 | 步骤 | 改动 | 最大吞吐 | 分阶段 roofline 上限 | 达成率 |
 |---|---|---|---|---|
 | S0 | AWQ W4A16，不开 prefix cache，预算 2048，max_num_seqs 128 | 3.9 | 8.5 | 46% |
 | S1 | 开 prefix cache | 9.9（×2.5） | 21.9 | 45% |
 | S2 | 换官方 FP8 权重 | 12.0（×3.1） | 33.7 | 35% |
-| S3 | `max-num-batched-tokens` 2048 → 16384 | 15.9（×4.1） | 33.7 | 47% |
-| S4 | `max_num_seqs` 128 → 384 | 20.6（×5.3） | 38.2 | 54% |
+| S3 | `max-num-batched-tokens` 从 2048 调至 16384 | 15.9（×4.1） | 33.7 | 47% |
+| S4 | `max_num_seqs` 从 128 调至 384 | 20.6（×5.3） | 38.2 | 54% |
 
 ![四步把吞吐提到 5.3 倍](assets/32-infra-perf/fig-09.jpg)
 
@@ -445,25 +445,25 @@ Training v6.0（2026-06）新增 DeepSeek V3 671B 和 GPT-OSS 20B 基准[[44]](h
 
 **S2 换 FP8 权重**。开了 prefix cache 后，AWQ 版内核间空闲约 2%，属于算力受限。AWQ 的权重是 4 bit，但计算走 FP16，官方 FP8 权重是 W8A8，线性层能用 FP8 Tensor Core，按 FLOPs 拆分估算能快约 1.8 倍[[48]](https://huggingface.co/Qwen/Qwen3.6-35B-A3B-FP8)。权重显存 AWQ 约 22 GiB，FP8 约 34 GiB。FP8 权重按 128×128 分块缩放，激活按每 token 每 128 通道动态量化（`weight_block_size [128, 128]`，`activation_scheme dynamic`），一次线性层的精度流向见表 11-4b。按 128 一组缩放，是因为 E4M3 只有 3 位尾数，整张矩阵共用一个缩放系数时，一个离群值就会把其他值压成 0。
 
-表 11-4b · 一次 FP8 线性层 Y = X · W 的精度流向
+表 11-4b：一次 FP8 线性层 Y = X · W 的精度流向
 
 | 环节 | 精度 | 说明 |
 |---|---|---|
 | 权重 | FP8 E4M3，离线量化 | 每个 128×128 块配一个 FP32 缩放 s_w = max(\|W\|) / 448，运行时不转换 |
-| 输入激活 | BF16 → FP8，在线量化 | 每 token 每 128 通道求一次最大值得到 s_x，是一个独立的小内核，约占 5% 时间 |
+| 输入激活 | BF16 转 FP8，在线量化 | 每 token 每 128 通道求一次最大值得到 s_x，是一个独立的小内核，约占 5% 时间 |
 | 矩阵乘 | FP8 × FP8 | 走 Tensor Core，H20 上吞吐是 FP16 的 2 倍 |
 | 累加 | FP32 | 每算完一个 128 宽的 K 分块，部分和乘上 s_x · s_w 再累加 |
-| 输出 | FP32 → BF16 | 交给下一层 |
+| 输出 | FP32 转 BF16 | 交给下一层 |
 | 保持 BF16 | 不量化 | 词嵌入、lm_head、RMSNorm、路由 gate、GDN 的 in_proj_a/b 和 conv1d、注意力计算、KV cache |
 | 升到 FP32 | 不量化 | softmax、路由 top-8、GDN 递推状态（`mamba_ssm_dtype float32`），prefix cache 存的也是这份状态 |
 
 实测只到 12.0 req/s，快了 21%。profiler 显示内核本身达到了预期：FP8 内核总时间比 AWQ 少 41%（1.70 倍），MoE 快 2.3 倍，稠密 GEMM 快 1.7 倍，注意力和 GDN 仍是 BF16，耗时不变。问题出在 GPU 只有约 40% 的时间在算（AWQ 约 90%），FP8 每个内核前平均空闲约 42 µs（AWQ 约 6 µs），空闲几乎都是亚毫秒的小间隙，是典型的发射受限[[53]](https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/asynchronous-execution.html)。原因有两条。FP8 内核更短，CPU 侧的固定开销占比变高。Triton fused MoE、DeepGEMM 和激活量化内核都经 Python 层发射，单次开销远大于 AWQ 用的 Marlin、cuBLAS 这类 C++ 算子。每步又太小，预算 2048 加上 1,056 的切块对齐，每步只放得下 1 块 prefill 加若干 decode，约 1,000 token，超出 CUDA Graph 的 256 上限，只能 eager 逐个发射。读 trace 判断主机受限的方法见 5.1 节。
 
-**S3 调大每步 token 预算**。先用合成负载找拐点：纯 prefill、0 命中，输入 4,096+256，输出 32，128 并发闭环，预算从 2048 扫到 32768。FP8 的 GPU 空闲从每步 1,100 token 时的 64% 降到 3,290 token 时的 6.5%，FP8 对 AWQ 的吞吐比从预算 2048 时的 0.83 倍跳到 4096 时的 1.81 倍。内核从发射到开始执行的等待时间印证了这一点：预算 2048 时中位数 9 µs，72% 的内核在 50 µs 内开始，GPU 在等 CPU。到 4096 时中位数 4.6 ms，CPU 已经跑在 GPU 前面。回到真实负载，预算调到 16384 后吞吐升到 15.9 req/s，但每步只有约 1,750 token，FP8 仍有 37% 空闲。上限换成了并发槽位：过载时 128 个槽位几乎都被 decode 中的请求占着，每步只能新进 1–2 条请求，每步 token 约为 1.5 × 1,080 + 128 ≈ 1,750[[52]](https://www.usenix.org/system/files/osdi22-yu.pdf)。闭环合成负载里 128 条请求同时开始 prefill，只受预算限制，换成泊松到达加短输出，限制就落到 max_num_seqs 上，调参结论要回到真实形态的负载上验证。
+**S3 调大每步 token 预算**。先用合成负载找拐点：纯 prefill、0 命中，输入 4,096+256，输出 32，128 并发闭环压测，预算从 2048 扫到 32768。FP8 的 GPU 空闲从每步 1,100 token 时的 64% 降到 3,290 token 时的 6.5%，FP8 对 AWQ 的吞吐比从预算 2048 时的 0.83 倍跳到 4096 时的 1.81 倍。内核从发射到开始执行的等待时间印证了这一点：预算 2048 时中位数 9 µs，72% 的内核在 50 µs 内开始，GPU 在等 CPU。到 4096 时中位数 4.6 ms，CPU 已经跑在 GPU 前面。回到真实负载，预算调到 16384 后吞吐升到 15.9 req/s，但每步只有约 1,750 token，FP8 仍有 37% 空闲。上限换成了并发槽位：过载时 128 个槽位几乎都被 decode 中的请求占着，每步只能新进 1–2 条请求，每步 token 约为 1.5 × 1,080 + 128 ≈ 1,750[[52]](https://www.usenix.org/system/files/osdi22-yu.pdf)。闭环负载里 128 条请求同时开始 prefill，只受预算限制，换成泊松到达加短输出，限制就落到 max_num_seqs 上，调参结论要回到真实形态的负载上验证。
 
 **S4 调大 max_num_seqs**。KV 容量约 2.1M token，384 条乘约 3,300 token 约 127 万，放得下。各档结果见表 11-4c。
 
-表 11-4c · max_num_seqs 各档（预算固定 16384，吞吐单位 req/s）
+表 11-4c：max_num_seqs 各档（预算固定 16384，吞吐单位 req/s）
 
 | max_num_seqs | FP8 / AWQ 最大吞吐 | FP8 / AWQ | FP8 每步 token | FP8 空闲 | FP8 在 6 req/s 的 TTFT / TPOT p50 |
 |---|---|---|---|---|---|
@@ -480,7 +480,7 @@ FP8 越过 3,000 拐点后空闲从 37% 降到 1.7%，吞吐涨了 29%。AWQ 本
 
 **离上限还有多远**。算力项里，线性层每 token 约 4.87 GFLOP，按每参数 2 FLOP 折合约 24.4 亿参数，加上 embedding 和 lm_head 约 5 亿，合计约 29 亿，和 A3B 对得上，参与计算的 token 是未命中的 prefill 加输出。注意力打分只算 10 层全注意力，每 token 每个上下文位置约 163,840 FLOP。带宽项按 4 TB/s 算，权重每步读一遍，按每步 token 数分摊。KV 每个上下文 token 约 20 KB，decode 每步每条序列约 66 MB。GDN 状态每条序列约 64 MB，decode 每步读写约 129 MB，比 KV 还大，这是混合架构特有的访存项。同一个内核里计算和搬运会重叠，所以主口径取分阶段 roofline：prefill 和 decode 各取 `max(算力时间, 访存时间)` 再相加[[4]](https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html)。
 
-表 11-4d · 三种上限与实测（单位 req/s）
+表 11-4d：三种上限与实测（单位 req/s）
 
 | 口径 | S0 | S1 | S2 | S3 | S4 |
 |---|---|---|---|---|---|

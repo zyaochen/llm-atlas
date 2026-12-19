@@ -11,7 +11,7 @@
 - **权重同步要按秒算**：Kimi K2 一次全参数更新不到 30 秒 [[13]](https://arxiv.org/abs/2507.20534)，checkpoint-engine 报告万亿参数在数千张卡上约 20 秒 [[14]](https://github.com/MoonshotAI/checkpoint-engine)。同步一慢，分离架构省下的时间就被吃掉。
 - **异步是一条光谱**：从完全同步，到“落后一步”，到暂停长尾样本下轮续写，到生成途中换权重，再到完全异步。越往后吞吐越高，数据越旧。AReaL 用最大陈旧度 η 来控制 [[19]](https://arxiv.org/abs/2505.24298)，PACE 进一步区分陈旧度是在生成时还是排队时积累的 [[20]](https://arxiv.org/abs/2609.36830)。
 - **训推不一致比异步更隐蔽**：同一个模型、同一条序列，推理引擎和训练引擎算出的 token 概率并不相同。批大小变化、算子归约顺序、BF16 舍入、MoE 路由、top-p 截断都会造成差异 [[25]](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/)[[26]](https://arxiv.org/abs/2510.26788)[[32]](https://arxiv.org/abs/2510.11370)。它让“同步 on-policy”也悄悄变成 off-policy，必须用重要性修正或从数值上消除。
-- **Agent RL 把问题推到环境侧**：一条轨迹要调几十次工具、等几分钟的沙箱执行。Kimi K2 把重型环境做成独立服务、靠大量并发 rollout 摊薄等待 [[13]](https://arxiv.org/abs/2507.20534)；NeMo Gym 把环境定义成数据集、harness、verifier 和状态四件套 [[42]](https://github.com/NVIDIA-NeMo/Gym)；返回 token ID、避免二次分词漂移成了必备细节 [[46]](https://blog.vllm.ai/2025/10/22/agent-lightning.html)。
+- **Agent RL 把问题推到环境侧**：一条轨迹要调几十次工具、等几分钟的沙箱执行。Kimi K2 把重型环境做成独立服务、靠大量并发 rollout 摊薄等待 [[13]](https://arxiv.org/abs/2507.20534)；NeMo Gym 把环境定义成数据集、harness、verifier 和状态四个部分 [[42]](https://github.com/NVIDIA-NeMo/Gym)；返回 token ID、避免二次分词漂移成了必备细节 [[46]](https://blog.vllm.ai/2025/10/22/agent-lightning.html)。
 
 ![RL 训练系统的一次迭代](assets/55-rl-systems/fig-01.jpg)
 
@@ -19,7 +19,7 @@
 
 📎 与系列其他文档的分工：本篇放在系统层，是 [LLM-22｜地基｜后训练实战：SFT、LoRA 与 RLVR](./22-post-training.md) 的系统侧。那篇讲 SFT、LoRA 和 RLVR 怎么做，本篇讲 RLVR 跑起来以后怎么跑得快、跑得稳。推理模型为什么需要长思维链 RL 见 [LLM-37｜地基｜推理模型与测试时计算：长思维链何时值得](./37-reasoning-models.md)，模型用 RL 改进自己的研究线见 [LLM-48｜系统｜递归自我改进（RSI）：模型怎样改进自己](./48-rsi.md)。预训练侧的并行和容错见 [LLM-23｜系统｜大模型训练工程：数据配比与万卡稳定性](./23-training-engineering.md)，BF16 训练的数值问题见 [LLM-54｜系统｜低精度训练的数值稳定性：从 FlashAttention 一次舍入偏差说起](./54-low-precision-training.md)，Agent 沙箱的隔离与规模化见 [LLM-41｜工程｜Agent 运行时与沙箱：隔离、持久执行与规模化](./41-agent-runtime-sandbox.md)，MiniMax-M4 的 28 专家先扩后收 RL、MOPD（Muon β=0.80 + 阶段式视野扩张）与 Forge V2.0/AFlow 见 [LLM-73｜系统｜MiniMax-M4 架构与系统全解剖：从 MSA2 与功耗墙到多教师蒸馏](./73-minimax-m4-arch-systems.md)。
 
-## 第 1 章：为什么 RL 训练是一个系统问题
+## 第 1 章：RL 训练的系统瓶颈
 
 预训练和 SFT 只有一种负载：读数据、前向、反向、更新。RL 的一次迭代至少有四种：用当前策略生成回答，给回答打分，计算旧策略和参考模型的对数概率，用这些数据更新策略。PPO 再加一个价值模型，等于四个模型在同一个循环里轮流上场 [[3]](https://arxiv.org/abs/2308.01320)。GRPO 系方法去掉了价值模型，但生成仍是主角，而且推理模型的回答一条就是几千到几万 token。
 
@@ -62,7 +62,7 @@ HybridFlow 另一个贡献是 3D-HybridEngine：训练用的 3D 并行切分和�
 
 ### 2.1 主流开源框架一览
 
-| 框架 | 训练 / 生成引擎 | 架构特点 | 异步支持 |
+| 框架 | 训练与生成引擎 | 架构特点 | 异步支持 |
 |---|---|---|---|
 | verl [[4]](https://arxiv.org/abs/2409.19256)[[5]](https://github.com/volcengine/verl) | FSDP、Megatron / vLLM、SGLang | HybridFlow 混合控制器；Megatron 后端可训 671B MoE | one_step_off_policy、fully_async_policy 在 experimental 目录 |
 | OpenRLHF [[1]](https://github.com/OpenRLHF/OpenRLHF)[[2]](https://arxiv.org/abs/2405.11143) | DeepSpeed / vLLM | Ray 调度，角色可共置也可分离 | 0.8.0 起 --train.async_enable；2026-09 加入 FlashREINFORCE |
@@ -75,7 +75,7 @@ HybridFlow 另一个贡献是 3D-HybridEngine：训练用的 3D 并行切分和�
 
 > ✅ **可以带走的方法**：选框架先看两件事。算法改动写在哪一层，改一个损失函数要不要碰分布式代码，这决定研究效率。训练和生成之间的数据重分片和权重同步归谁管，能不能换成你自己的推理引擎，这决定能不能上规模。
 
-## 第 3 章 共置还是分离：卡怎么分
+## 第 3 章 共置与分离：GPU 资源划分
 
 共置是把训练引擎和推理引擎放在同一批 GPU 上，生成时训练侧把权重和优化器状态卸载到 CPU，训练时推理侧释放 KV cache。分离是把两者放在不同的 GPU 上，各自常驻。
 
@@ -131,7 +131,7 @@ checkpoint-engine 的 Broadcast 流程是三段：先把权重从主机内存拷
 
 | 档位 | 做法 | 数据新旧 | 代表 |
 |---|---|---|---|
-| 完全同步 | 生成完整批 → 训练 → 同步 | 严格 on-policy（不计训推差异） | GRPO 原始实现；Seer 在同步前提下优化生成 [[36]](https://arxiv.org/abs/2511.14617) |
+| 完全同步 | 依次完成整批生成、训练与权重同步 | 严格 on-policy（不计训推差异） | GRPO 原始实现；Seer 在同步前提下优化生成 [[36]](https://arxiv.org/abs/2511.14617) |
 | 落后一步 | 第 k 批训练时，用第 k−1 版权重生成第 k+1 批 | 固定落后 1 个版本 | verl one_step_off_policy [[5]](https://github.com/volcengine/verl) |
 | partial rollout | 每轮只生成固定长度，没写完的样本暂停，下一轮用新权重续写 | 一条样本跨多个版本 | Kimi k1.5、K2 [[12]](https://arxiv.org/abs/2501.12599)[[13]](https://arxiv.org/abs/2507.20534)；APRIL [[34]](https://arxiv.org/abs/2509.18521) |
 | 生成途中换权重 | 推理引擎在生成途中短暂停顿，换上新权重后接着写 | 一条样本的前后段来自不同版本 | PipelineRL [[18]](https://arxiv.org/abs/2509.19128)；SkyRL [[23]](https://github.com/NovaSky-AI/SkyRL) |
@@ -151,7 +151,7 @@ checkpoint-engine 的 Broadcast 流程是三段：先把权重从主机内存拷
 
 从同步迁到异步，每次只往光谱右边挪一格，并且每挪一格都跑一组同预算对照：同步基线和异步版本在相同墙钟时间下比验证集分数，而不只比吞吐。吞吐提高、分数下降的异步没有意义。
 
-## 第 6 章 陈旧数据怎么用：off-policy 修正
+## 第 6 章 陈旧数据的处理：off-policy 修正
 
 异步以后，一条样本的生成策略 μ 和当前要更新的策略 π_θ 不同。PPO 和 GRPO 的裁剪目标默认 μ 就是 π_old，差得多了，重要性比 π_θ/μ 会很大或很小，更新方向就不可靠。修法分两类：一类控制数据有多旧，一类修正算法让它容忍旧数据。
 
@@ -192,7 +192,7 @@ DeepSeek-V3.2 的序列掩码值得展开：它只屏蔽那些优势为负、并
 
 ![同一份权重，为什么算出两个概率](assets/55-rl-systems/fig-05.jpg)
 
-### 7.2 它为什么会让训练崩
+### 7.2 训推不一致引发训练崩溃的机制
 
 Thinking Machines 在同一篇文章里对比了三种设置 [[25]](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/)：实验是 Qwen2.5-VL-Instruct 8B 在 Bigmath 上做 RLVR，最长 rollout 4096。不做重要性修正时，第 318 步附近出现损失尖峰，训推 KL 同时冲高，奖励随后崩掉；加上重要性加权，KL 稳定在 0.001 左右，偶有小尖峰；用批不变算子让采样和训练逐位一致，KL 恒为 0，训练同样平稳。MiniMax-M1 报告了同类现象：训练和推理的 token 概率相关性只有 0.9 出头，奖励涨不上去。较小的稠密 softmax 注意力模型上没有出现这个问题。逐层排查后发现 LM head 的激活值很大，是主要误差源。把 LM head 改成 FP32 后，相关性提高到 0.99 出头，并在整个训练中保持稳定 [[30]](https://arxiv.org/abs/2506.13585)。
 

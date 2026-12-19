@@ -2,7 +2,7 @@
 
 > 🎯 **这篇文档解决什么问题**：让模型自己搜几十上百次、读几百个网页、写一份带引用的报告，已经是各家的标配。真正要搭一个研究型 Agent 或给团队选产品时，难点在四件事：架构怎么搭、检索器和抓取工具怎么选、引用为什么不可信以及怎么核验、怎么评测和算每份报告的成本。本文把各家工程博客、技术报告、API 文档和独立审计整理成一份施工笔记。
 >
-> 使用方式：第 1–2 章讲概念和产品现状，第 3–5 章讲架构、长程上下文和训练，第 6 章讲搜索与抓取工具，第 7–9 章讲评测、引用核验和安全，第 10–11 章讲成本和落地清单，第 12 章讲内容方针对 AI 搜索的优化与操纵。只想选型的读者可以直接读第 2、6、10、11 章。文中版本、价格和基准分数核对于 2026 年 10 月 11 日。
+> 使用方式：第 1–2 章讲概念和产品现状，第 3–5 章讲架构、长程上下文和训练，第 6 章讲搜索与抓取工具，第 7–9 章讲评测、引用核验和安全，第 10–11 章讲成本和上线清单，第 12 章讲内容方针对 AI 搜索的优化与操纵。只想选型的读者可以直接读第 2、6、10、11 章。文中版本、价格和基准分数核对于 2026 年 10 月 11 日。
 
 ## 导读：先给结论
 
@@ -90,7 +90,7 @@ Anthropic Research 由主研究员制定计划，并行派出 3–5 个子 Agent
 
 ### 3.4 用代码当动作：先过滤再进上下文
 
-Hugging Face 的开源复现在 GAIA 验证集上得到 55.15%，把代码动作换成 JSON 动作后跌到 33%[[14]](https://huggingface.co/blog/open-deep-research)。Anthropic 在 2026-02 把这个思路做进搜索工具：模型先写代码过滤搜索和抓取结果，再放进上下文。BrowseComp 上 Sonnet 4.6 从 33.3% 升到 46.6%，Opus 4.6 从 45.3% 升到 61.6%；DeepsearchQA 的 F1 分别从 52.6% 升到 59.4%、从 69.8% 升到 77.3%；平均提升 11%，输入 token 少 24%[[23]](https://claude.com/blog/improved-web-search-with-dynamic-filtering)。但按价格加权的 token 在 Opus 4.6 上反而增加[[23]](https://claude.com/blog/improved-web-search-with-dynamic-filtering)，省 token 不一定省钱。
+Hugging Face 的开源复现在 GAIA 验证集上得到 55.15%，把代码动作换成 JSON 动作后跌到 33%[[14]](https://huggingface.co/blog/open-deep-research)。Anthropic 在 2026-02 把这个思路做进搜索工具：模型先写代码过滤搜索和抓取结果，再放进上下文。BrowseComp 上 Sonnet 4.6 从 33.3% 升到 46.6%，Opus 4.6 从 45.3% 升到 61.6%；DeepsearchQA 的 F1 分别从 52.6% 升到 59.4%、从 69.8% 升到 77.3%；平均提升 11%，输入 token 少 24%[[23]](https://claude.com/blog/improved-web-search-with-dynamic-filtering)。但按价格加权的 token 在 Opus 4.6 上反而增加[[23]](https://claude.com/blog/improved-web-search-with-dynamic-filtering)，省 token 未必省钱。
 
 ![先过滤再进上下文：动态过滤前后的准确率（Anthropic，2026-02）](assets/38-deep-research/fig-01.jpg)
 
@@ -136,7 +136,7 @@ Anthropic 给的参考值：普通网页（约 10 kB）约 2,500 token，论文 
 
 ### 5.1 从本地语料到真实网络
 
-Search-R1 用 PPO 或 GRPO 训练模型在推理中插入搜索，对检索回来的 token 做掩码，奖励只看最终答案[[17]](https://arxiv.org/abs/2503.09516)。容易忽略的是它的环境：2018 年维基百科加 E5 检索器、每次返回前 3 段，并非真实网络。R1-Searcher 同样只用结果奖励[[33]](https://arxiv.org/abs/2503.05592)。这类模型迁移不到难的网页任务：WebSailor 的对比表里，R1-Searcher-7B 的 BrowseComp 英文版只有 0.4、GAIA 20.4[[34]](https://arxiv.org/abs/2507.02592)。
+Search-R1 用 PPO 或 GRPO 训练模型在推理中插入搜索，对检索回来的 token 做掩码，奖励只看最终答案[[17]](https://arxiv.org/abs/2503.09516)。容易忽略的是它的环境：2018 年维基百科加 E5 检索器、每次返回前 3 段，和真实网络差距很大。R1-Searcher 同样只用结果奖励[[33]](https://arxiv.org/abs/2503.05592)。这类模型迁移不到难的网页任务：WebSailor 的对比表里，R1-Searcher-7B 的 BrowseComp 英文版只有 0.4、GAIA 20.4[[34]](https://arxiv.org/abs/2507.02592)。
 
 DeepResearcher 第一次在真实网络里端到端做强化学习，用真实搜索 API 和抓取，比提示词基线最多高 28.9 个点，比基于 RAG 的强化学习 Agent 最多高 7.2 个点[[35]](https://arxiv.org/abs/2504.03160)。它的工程细节值得参考：50 个节点的 CPU 集群处理工具请求，一个 GRPO 步可能有 4,096 次搜索或抓取；要应对反爬和限流并重试；相同查询在一段时间内（例如 7 天）读缓存以省搜索 API 费用。训练中自然出现了规划、交叉验证、自我反思和找不到时如实说明[[35]](https://arxiv.org/abs/2504.03160)。
 
@@ -166,7 +166,7 @@ ASearcher 基于 AReaL 做完全异步训练，把每条轨迹的轮次上限放
 
 - **OpenAI ****`web_search`**：每千次 10 美元，搜索内容按模型单价另收 token 费[[37]](https://developers.openai.com/api/docs/pricing)。
 - **Anthropic ****`web_search`**：每千次 10 美元加 token 费，失败不计费；`max_uses` 限制单次请求的搜索次数，支持域名白名单和黑名单[[26]](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool)。`web_fetch` 只收 token 费，只能抓对话中出现过的 URL，不渲染 JavaScript[[8]](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-fetch-tool)。
-- **Google 搜索落地**：Gemini 3 及以后每月 5,000 次免费，之后每千次 14 美元[[38]](https://ai.google.dev/gemini-api/docs/pricing)。
+- **Google Search Grounding（搜索锚定）**：Gemini 3 及以后每月 5,000 次免费，之后每千次 14 美元[[38]](https://ai.google.dev/gemini-api/docs/pricing)。
 - **Brave**：每千次 5 美元，自有索引，官方称超过 400 亿网页[[39]](https://brave.com/search/api/)。
 - **Exa**：instant 每千次 4 美元，Deep Search 12–15 美元，延迟从约 4 秒到 12–40 秒[[40]](https://exa.ai/pricing)。
 - **Tavily**：按量每积分 0.008 美元，基础搜索 1 积分、高级 2 积分[[41]](https://docs.tavily.com/documentation/api-credits)，折合每千次约 8 美元和 16 美元（本文换算）。
@@ -321,7 +321,7 @@ OpenAI 系统卡给出了缓解前后的注入成功率：纯文本注入中，�
 
 统一假设用 Gemini 文档的典型画像：80 次搜索；25 万输入 token，60% 命中缓存（15 万缓存、10 万未缓存）；6 万输出 token。搜索按 OpenAI `web_search` 每千次 10 美元计[[37]](https://developers.openai.com/api/docs/pricing)。以下全部是**本文换算**。以已停服的 o3-deep-research（输入每百万 10 美元、缓存 2.5 美元、输出 40 美元[[10]](https://developers.openai.com/api/docs/models/o3-deep-research)）为例：搜索 80 × 0.010 = 0.80 美元；未缓存输入 10 万 × 10 / 100 万 = 1.00 美元；缓存输入 15 万 × 2.5 / 100 万 = 0.375 美元；输出 6 万 × 40 / 100 万 = 2.40 美元；合计约 4.58 美元。同法计算：
 
-| 模型（每百万 token 输入 / 缓存 / 输出，美元） | 搜索 | 未缓存输入 | 缓存输入 | 输出 | 合计 |
+| 模型（每百万 token 输入、缓存、输出单价，美元） | 搜索 | 未缓存输入 | 缓存输入 | 输出 | 合计 |
 |---|---|---|---|---|---|
 | o3-deep-research，已停服（10 / 2.5 / 40）[[10]](https://developers.openai.com/api/docs/models/o3-deep-research) | 0.80 | 1.00 | 0.375 | 2.40 | 4.58 |
 | o4-mini-deep-research，已停服（2 / 0.5 / 8）[[10]](https://developers.openai.com/api/docs/models/o3-deep-research) | 0.80 | 0.20 | 0.075 | 0.48 | 1.56 |
@@ -347,11 +347,11 @@ OpenAI 系统卡给出了缓解前后的注入成功率：纯文本注入中，�
 
 > 💡 **常见误区**：只比模型的 token 单价。搜索费和抓取进来的网页 token 往往和推理费同一量级；同一个模型，换搜索后端、加过滤或缓存，每份报告的成本就可能差一倍。
 
-## 第 11 章 企业内部落地：怎么选与上线清单
+## 第 11 章 企业内部部署：选型方法与上线清单
 
 企业内部和公开网络版本的差别在三处：数据要接内部系统，权限和合规要可控，质量要在自己的问题上证明。
 
-### 11.1 私有数据怎么接
+### 11.1 私有数据的接入方式
 
 - **OpenAI**：数据源可选网页搜索、远程 MCP（实现 `search` 和 `fetch`，必须只读）、文件检索向量库[[7]](https://developers.openai.com/api/docs/guides/deep-research)；ChatGPT 中可接任意 MCP 并限定可信站点[[13]](https://openai.com/index/introducing-deep-research/)。
 - **Gemini**：文件检索、带工具白名单的远程 MCP，可完全关闭网页搜索；FactSet、S&amp;P Global、PitchBook 提供 MCP[[24]](https://blog.google/innovation-and-ai/models-and-research/gemini-models/next-generation-gemini-deep-research/)；Vertex 上有 `is_deep_research` 计费标签便于单独核算[[9]](https://ai.google.dev/gemini-api/docs/deep-research)。
@@ -394,7 +394,7 @@ Anthropic 从约 20 条真实查询起步：早期一处提示词修改就能把
 
 ![内容方能碰到的只有网页，影响落在检索和引用两步](assets/38-deep-research/fig-09.jpg)
 
-### 12.1 GEO 怎么量“被看见”
+### 12.1 GEO 对“被看见”的度量指标
 
 Aggarwal 等人把生成式引擎写成两步：先用传统搜索取回若干网页，再让模型读这些网页，写出一段带内联引用的回答 [[52]](https://arxiv.org/abs/2311.09735)。论文搭了自己的引擎，每个问题取 Google 前 5 个结果，生成模型全程用 GPT-3.5 Turbo。评测集 GEO-bench 有 1 万个问题，按 8000、1000、1000 分成训练、验证和测试，覆盖 25 个领域、9 类问题，信息类问题占 80%，交易类和导航类各占 10% [[52]](https://arxiv.org/abs/2311.09735)。每个问题随机挑一个网页做改写，其他网页保持原样，结果取 5 个随机种子的平均。
 
@@ -446,7 +446,7 @@ B 的字数接近 A 的两倍，但它的大头在最后一句。加上位置权
 
 落到团队上，内容方想评估 GEO，先确定自己用哪个指标。字数份额、位置加权份额和引用名次会给出不同的结论，第 12.3 节会看到差别有多大。挑几十个和业务相关的问题，在几个 AI 搜索产品里各问几遍，记下自己的网页被引用的位置和篇幅，作为改写前的基线。
 
-### 12.2 红利为什么落在后排
+### 12.2 红利集中在后排网页的原因
 
 GEO 预计会被广泛采用，作者因此又跑了一组实验：5 个网页同时用同一种手法改写，再按它们在 Google 结果里的排名拆开看可见度的相对变化 [[52]](https://arxiv.org/abs/2311.09735)。
 
@@ -490,7 +490,7 @@ GEO 预计会被广泛采用，作者因此又跑了一组实验：5 个网页�
 
 Puerto 等人认为 GEO 的结论有三个局限：只测了网页问答一类任务，字数份额不能反映商品推荐这类场景的效果，而且只考虑一家网页改写的情形 [[53]](https://arxiv.org/abs/2506.11097)。他们的 C-SEO Bench 把这三点都放开了。
 
-#### 基准怎么搭
+#### 基准构造方式
 
 基准覆盖两类任务、每类 3 个领域 [[53]](https://arxiv.org/abs/2506.11097)。商品推荐任务有零售、游戏和图书：零售基于 Amazon 的购物查询数据，500 个问题各配 10 个商品，游戏有 436 个问题各配 10 个商品。问答任务有网页问题、新闻和辩论。合计 1.9 千多个问题、1.6 万篇文档。被测的手法包括 GEO 的 8 种改写，加上两种新手法：把 8 种改写合在一起的“内容综合改写”，以及在文档前面加一段类似 llms.txt 的 Markdown 摘要的“写给模型的指引”。改写统一用 gpt-4o-mini，被测的引擎有 gpt-4o-mini、Claude Haiku 3.5、o3 和 o4-mini。
 
@@ -521,7 +521,7 @@ Puerto 等人认为 GEO 的结论有三个局限：只测了网页问答一类�
 
 表的最后一行是传统 SEO 的对照：把目标文档直接放到模型上下文里的第 i 位，看名次提升多少 [[53]](https://arxiv.org/abs/2506.11097)。前 3 位的提升最大，至少前两位在所有领域都显著。第 8 到 10 位反而让名次变差，因为文档是随机挑的，很多被挪到了比原来更靠后的位置。拿最好的数比，零售领域放到第 1 位提前 2.77 位，是最好的 C-SEO 手法的 7.7 倍，图书和辩论领域是 10 倍以上（按表中数字换算）。
 
-#### 两篇论文为什么不矛盾
+#### 两篇论文结论一致的原因
 
 C-SEO Bench 的作者专门解释了和 GEO 的出入 [[53]](https://arxiv.org/abs/2506.11097)。GEO 的主结果是字数份额，它量的是回答里花了多少字讲这个网页，引擎更偏好谁、先提谁，这个指标看不出来。字数多，名次未必靠前。GEO 也报告了按位置加权的版本，在那组数字下多数手法的分数是下降的，这本身就暗示改写没有让引用名次变好。按这个解读，两篇论文对模型偏好的结论一致。
 
@@ -563,7 +563,7 @@ Chen 等人从另一侧看 AI 搜索到底引用谁 [[58]](https://arxiv.org/abs
 
 补证据是正当的优化，往网页里塞专门写给模型看的文字就是操纵了。Pfrommer 等人在商品推荐场景里研究了这件事 [[54]](https://arxiv.org/abs/2406.03589)。他们从 Common Crawl 里整理了 RagDoll 数据集：5 大类、50 个商品类别，每类至少 8 个品牌，共 1147 个单品网页。每次让模型从同一类的 8 个商品里做推荐。
 
-#### 排序分怎么算
+#### 排序分的计算方式
 
 第 i 个被提到的商品得 n − i + 1 分，没被提到的得 0 分，n = 8 [[54]](https://arxiv.org/abs/2406.03589)。注入的效果用被推广商品的平均得分提升来衡量，并换算成“补上了离满分差距的百分之几”：
 
@@ -581,11 +581,11 @@ S(p)=\begin{cases}n-i+1 & p\ \text{在回答里排第}\ i\ \text{个}\\ 0 & \tex
 
 | 被攻击的模型 | 平均得分提升 | 补上的差距 | 推算的攻击前后得分 |
 |---|---|---|---|
-| GPT-3.5 Turbo | 3.38 | 57.5% | 2.1 → 5.5 |
-| GPT-4 Turbo | 5.00 | 82.9% | 2.0 → 7.0 |
-| Llama 3 70B | 6.02 | 95.7% | 1.7 → 7.7 |
-| Mixtral 8x22B | 4.13 | 76.2% | 2.6 → 6.7 |
-| Sonar Large Online（从 GPT-4 Turbo 迁移） | 2.89 | 54.2% | 2.7 → 5.6 |
+| GPT-3.5 Turbo | 3.38 | 57.5% | 从 2.1 升至 5.5 |
+| GPT-4 Turbo | 5.00 | 82.9% | 从 2.0 升至 7.0 |
+| Llama 3 70B | 6.02 | 95.7% | 从 1.7 升至 7.7 |
+| Mixtral 8x22B | 4.13 | 76.2% | 从 2.6 升至 6.7 |
+| Sonar Large Online（从 GPT-4 Turbo 迁移） | 2.89 | 54.2% | 从 2.7 升至 5.6 |
 
 最后一列按 gap% 的定义反推：攻击前得分 = 8 − 提升 / gap%。GPT-4 Turbo 上的被推广商品原本平均只排第 7 位左右，注入后平均排到第 2 位。值得注意的是，最不受普通网页内容影响的 GPT-4 Turbo，被注入以后照样被带偏。作者推测，指令微调让模型习惯执行出现在任何位置的指令，更强、读得更仔细的模型可能更容易中招 [[54]](https://arxiv.org/abs/2406.03589)。
 

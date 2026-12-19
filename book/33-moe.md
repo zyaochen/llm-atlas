@@ -15,7 +15,7 @@
 
 📎 与系列其他文档的分工：MoE 入门和 DeepSeek-V3 层结构见「LLM 基础」第 3.7 节；专家并行通信量公式、DeepEP 两种模式和 DeepSeek-V3 部署见「大模型推理系统学习手册」第 4.5 节；vLLM 的 MoE 服务见「vLLM 学习路径」第 3.3 节；专家权重读取量的推导见「《深入理解 AI Infra》精读」第 2.4、9.4 节；DeepSeek-V4 的训练稳定性见「训练工程」第 10 章；MiniMax-M4 的多模态分离 MoE 均衡（视觉块级 Expert-Choice）与 AFD EP16 屋顶线见 [LLM-73｜系统｜MiniMax-M4 架构与系统全解剖：从 MSA2 与功耗墙到多教师蒸馏](./73-minimax-m4-arch-systems.md)。
 
-## 第 1 章 为什么是 MoE：从 2017 年到“稀疏即默认”
+## 第 1 章 MoE 的演进：从 2017 年到“稀疏即默认”
 
 MoE 把一层前馈网络换成多个并列的“专家”，由可训练的路由器为每个 token 只挑少数几个来算。参数量（容量）可以涨很多，每个 token 的计算量只取决于选中的专家。
 
@@ -63,7 +63,7 @@ sigmoid 下各专家分数相互独立，softmax 下一个专家分数上升必�
 
 DeepSeekMoE 把 N 个专家各切成 m 份、激活数从 K 提到 mK，计算量不变而组合多得多；另隔离 K_s 个每个 token 都走的共享专家承担通用知识。DeepSeekMoE 2B 由此追平了参数和计算量都是它 1.5 倍的 GShard 2.9B[[15]](https://arxiv.org/abs/2401.06066)。
 
-共享专家并非人人都用：Qwen3 明确去掉了共享专家[[23]](https://arxiv.org/abs/2505.09388)，OLMoE 的消融认为它没有收益[[19]](https://arxiv.org/abs/2409.02060)，MiniMax-M2 也没有[[22]](https://huggingface.co/MiniMaxAI/MiniMax-M2)；但 Qwen3-Next 和 Qwen3.5 又加回 1 个[[16]](https://huggingface.co/Qwen/Qwen3-Next-80B-A3B-Instruct)[[24]](https://huggingface.co/Qwen/Qwen3.5-397B-A17B)，Kimi K3 用 2 个[[18]](https://arxiv.org/abs/2607.24653)，Gemma 4 26B A4B 则在每层并联一个稠密前馈分支[[25]](https://ai.google.dev/gemma/docs/core/model_card_4)。
+是否保留共享专家在各家路线中存在分歧：Qwen3 明确去掉了共享专家[[23]](https://arxiv.org/abs/2505.09388)，OLMoE 的消融认为它没有收益[[19]](https://arxiv.org/abs/2409.02060)，MiniMax-M2 也没有[[22]](https://huggingface.co/MiniMaxAI/MiniMax-M2)；但 Qwen3-Next 和 Qwen3.5 又加回 1 个[[16]](https://huggingface.co/Qwen/Qwen3-Next-80B-A3B-Instruct)[[24]](https://huggingface.co/Qwen/Qwen3.5-397B-A17B)，Kimi K3 用 2 个[[18]](https://arxiv.org/abs/2607.24653)，Gemma 4 26B A4B 则在每层并联一个稠密前馈分支[[25]](https://ai.google.dev/gemma/docs/core/model_card_4)。
 
 ### 2.3 路由约束与变体
 
@@ -79,7 +79,7 @@ DeepSeekMoE 把 N 个专家各切成 m 份、激活数从 K 提到 mK，计算�
 
 下表只收技术报告、模型卡或 config.json 能核实的配置。“路由专家 / Top-k / 共享”指每个 MoE 层的路由专家数、每 token 激活的路由专家数和共享专家数。部分时间取自 Hugging Face 仓库创建日期，可能早于正式发布。
 
-| 模型 | 时间 | 总 / 激活 | 路由专家 / Top-k / 共享 | 层数 | 路由与均衡 |
+| 模型 | 时间 | 总参数与激活参数 | 路由专家 / Top-k / 共享 | 层数 | 路由与均衡 |
 |---|---|---|---|---|---|
 | Mixtral 8x7B[[1]](https://arxiv.org/abs/2401.04088) | 2024-01 | 47B / 13B | 8 / 2 / 0 | 32 | softmax，辅助损失系数 0.02 |
 | DeepSeek-V3[[2]](https://arxiv.org/abs/2412.19437) | 2024-12 | 671B / 37B | 256 / 8 / 1 | 61（前 3 层稠密） | sigmoid，无辅助损失偏置加序列级损失 0.0001，每 token 最多 4 个节点 |
@@ -148,17 +148,17 @@ Qwen3 采用了这一做法[[23]](https://arxiv.org/abs/2505.09388)。DeepSeek-V
 
 ## 第 5 章 容量与丢弃：capacity factor、dropless 与专家选 token
 
-早期 MoE 为了让计算形状固定，给每个专家设容量上限，超出的 token 跳过该层。DeepSeek-V3、OLMoE 等较新的模型采用不丢 token 的实现，但并非所有解码器 MoE 都如此（[OpenMoE](https://arxiv.org/abs/2402.01739) 就分析过序列尾部 token 被丢弃的问题），容量概念也仍常见于代码和配置。
+早期 MoE 为了让计算形状固定，给每个专家设容量上限，超出的 token 跳过该层。DeepSeek-V3、OLMoE 等较新的模型采用不丢 token 的实现，但也有解码器 MoE 保留了容量上限（[OpenMoE](https://arxiv.org/abs/2402.01739) 就分析过序列尾部 token 被丢弃的问题），容量概念也仍常见于代码和配置。
 
 ### 5.1 专家容量
 
-Switch 的定义是 专家容量 = (每批 token 数 / 专家数) × capacity factor，超出容量的 token 只走残差连接[[13]](https://arxiv.org/abs/2101.03961)；GShard 类似，容量约为 O(N/E)，用计数器判断溢出[[12]](https://arxiv.org/abs/2006.16668)。ST-MoE 训练用 1.25、评估用 2.0，建议“Top-2 路由，capacity factor 1.25，每个计算核心最多一个专家”[[32]](https://arxiv.org/abs/2202.08906)。
+Switch 的定义是：专家容量等于每批 token 数除以专家数，再乘以 capacity factor，超出容量的 token 只走残差连接[[13]](https://arxiv.org/abs/2101.03961)；GShard 类似，容量约为 O(N/E)，用计数器判断溢出[[12]](https://arxiv.org/abs/2006.16668)。ST-MoE 训练用 1.25、评估用 2.0，建议“Top-2 路由，capacity factor 1.25，每个计算核心最多一个专家”[[32]](https://arxiv.org/abs/2202.08906)。
 
 ### 5.2 不丢 token
 
 MegaBlocks（2022-11）把 MoE 重写成块稀疏运算，“从不丢弃 token”，端到端训练比 Tutel 快最多 40%，比 Megatron-LM 训练的稠密模型快 2.4 倍[[33]](https://arxiv.org/abs/2211.15841)。此后 DeepSeek-V3 训练和推理都不丢 token[[2]](https://arxiv.org/abs/2412.19437)，OLMoE 也选了不丢 token 的路由[[19]](https://arxiv.org/abs/2409.02060)。代价是每个专家的 token 数每步都在变，分组矩阵乘的形状不固定，需要 DeepGEMM 这类分组 GEMM 内核（见「深入浅出 GPU 优化」第七层（集群篇））。
 
-### 5.3 专家选 token 为什么没进解码器
+### 5.3 专家选 token 在解码器中的局限
 
 Expert Choice（2022-02）反过来让每个专家挑分数最高的 `k = n × c / e` 个 token（n 为批内 token 数，c 为平均每 token 的专家数，e 为专家数），负载完全相等，每个 token 的专家数可变。相同算力下训练收敛比 Switch 和 GShard 快 2 倍以上[[7]](https://arxiv.org/abs/2202.09368)。但论文自己指出，实现上做 Top-k 时要看到过去和未来的 token，“可能无法直接用于自回归文本生成”[[7]](https://arxiv.org/abs/2202.09368)；DeepSeek 也把未来信息泄漏列为它的问题[[5]](https://arxiv.org/abs/2408.15664)；OLMoE 的消融显示不丢 token 的 token 选专家效果更好[[19]](https://arxiv.org/abs/2409.02060)。Sparse Upcycling 这类编码器和视觉模型仍默认用它[[34]](https://arxiv.org/abs/2212.05055)。
 
@@ -170,7 +170,7 @@ Expert Choice（2022-02）反过来让每个专家挑分数最高的 `k = n × c
 
 > 💡 **常见误区**：推理时沿用训练的 capacity factor。用老框架或自研内核跑 MoE 推理，先确认没有会丢 token 的容量上限，否则批大小一变输出就可能不同。
 
-## 第 6 章 专家到底学到了什么：路由饱和、专精与坍缩
+## 第 6 章 专家的内部行为：路由饱和、专精与坍缩
 
 专家确实会专精，但分工多落在词法、句法和 token 类型上；是否出现领域分工，还取决于负载均衡怎么做。
 
@@ -194,7 +194,7 @@ OLMoE-1B-7B（总参数 6.9B、激活 1.3B，64 选 8，训练 5 万亿 token）
 
 ## 第 7 章 缩放律与架构选择：多细、多稀疏、要不要从稠密改造
 
-近两年的研究给出了几条可直接用的结论：专家要切细；稀疏度可以继续提高但收益递减；显存受限时 MoE 也不一定吃亏。
+近两年的研究给出了几条可直接用的结论：专家要切细；稀疏度可以继续提高但收益递减；显存受限时 MoE 也有机会胜过同显存稠密模型。
 
 ### 7.1 粒度
 
@@ -267,7 +267,7 @@ DeepSeek 在 2025-03-01 公开了 V3/R1 推理系统[[44]](https://github.com/de
 
 ### 9.2 开源框架的大规模专家并行
 
-**SGLang**（2025-05）在 96 张 H100 上组合预填充/解码分离、大规模专家并行、DeepEP、DeepGEMM、EPLB 和双批次重叠[[9]](https://lmsys.org/blog/2025-05-05-large-scale-ep/)：
+**SGLang**（2025-05）在 96 张 H100 上组合预填充与解码分离、大规模专家并行、DeepEP、DeepGEMM、EPLB 和双批次重叠[[9]](https://lmsys.org/blog/2025-05-05-large-scale-ep/)：
 
 - 2000 token 输入下每节点 52.3k token/s 输入、22.3k token/s 输出，按其成本假设约 0.20 美元每百万输出 token，约为 DeepSeek 官方 API 的五分之一。
 - 预填充（EP32）最多是 TP16 的 3.3 倍；解码（EP72）每节点 22,282 token/s，是 TP16 的 5.2 倍，提升“主要来自专家并行带来的 4 倍批大小”。
@@ -323,7 +323,7 @@ KTransformers 专做“专家在 CPU、其余在 GPU”的推理。官方教程�
 
 下表“权重”两列是本文按公开参数量推导的**仅权重**大小（BF16 每参数 2 字节、FP8 每参数 1 字节），不含 KV 缓存和激活；最后一列是官方给出的检查点大小或最低硬件。
 
-| 模型 | 总 / 激活 | BF16 | FP8 | 官方数据 |
+| 模型 | 总参数与激活参数 | BF16 | FP8 | 官方数据 |
 |---|---|---|---|---|
 | Qwen3-30B-A3B | 30.5B / 3.3B | 61 GB | 30.5 GB | 参数量见模型卡[[27]](https://huggingface.co/Qwen/Qwen3-30B-A3B) |
 | gpt-oss-120b | 116.83B / 5.13B | 约 234 GB | — | MXFP4 检查点 60.8 GiB，单张 80 GB GPU[[17]](https://arxiv.org/abs/2508.10925) |
@@ -341,7 +341,7 @@ GLM-4.5 的最低配置是在 SGLang、批大小不超过 8 的条件下给的�
 
 拿 Qwen3-30B-A3B 和 Qwen3-32B 稠密模型比（后者参数量按名字取 32B，本文推导）：BF16 下权重分别约 61 GB 和 64 GB，显存相近；但批大小为 1 时，稠密模型每个 token 读约 64 GB，MoE 只读约 6.6 GB，相差约 10 倍。所以 MoE 适合“装得下总参数、瓶颈在解码带宽”的场景；显存是硬上限、更看重每 GB 质量或希望微调流程简单时，稠密模型更合适。GPU 选型见「自建推理成本与 GPU 选型」第 2.4 节和第 4 章。
 
-## 第 11 章 微调与落地：改哪些参数、自建还是调 API
+## 第 11 章 微调与上线：改哪些参数、自建还是调 API
 
 公开证据的方向比较一致：MoE 的专家参数不必全动，挑与任务相关的专家训练，效果接近全量微调，通用能力掉得更少。
 
@@ -375,14 +375,14 @@ ESFT 存储最多省 90%、训练时间最多省 30%，每层通常只选 5%–1
 
 | 模型（API 名） | 输入（未命中） | 输出 | 缓存命中 |
 |---|---|---|---|
-| deepseek-flash（V4.1-Flash），高峰 / 非高峰 | 0.3 / 0.15 | 1.2 / 0.6 | 0.006 / 0.003 |
-| deepseek-v4-pro，高峰 / 非高峰 | 1.32 / 0.66 | 3.96 / 1.98 | 0.044 / 0.022 |
+| deepseek-flash（V4.1-Flash），高峰与非高峰 | 0.3 / 0.15 | 1.2 / 0.6 | 0.006 / 0.003 |
+| deepseek-v4-pro，高峰与非高峰 | 1.32 / 0.66 | 3.96 / 1.98 | 0.044 / 0.022 |
 | GLM-5 | 1 | 3.2 | 0.2 |
 | GLM-4.5-Air | 0.2 | 1.1 | 0.03 |
 | MiniMax-M3（输入不超过 512K） | 0.30 | 1.20 | 0.06 |
 | Mistral Large 3 | 0.5 | 1.5 | — |
 
-DeepSeek 高峰时段为周一至周五 UTC 01:00–04:00 和 06:00–10:00，非高峰半价[[10]](https://api-docs.deepseek.com/quick_start/pricing)；MiniMax-M3 是“永久 5 折”后的价格[[53]](https://platform.minimax.io/docs/guides/pricing-paygo)。对照自建：SGLang 估算约 0.20 美元每百万输出 token[[9]](https://lmsys.org/blog/2025-05-05-large-scale-ep/)，DeepSeek 线上系统约 0.11 美元每百万 token（第 9.1 节，分母是输入加输出的总 token，只能与同输入/输出比例的 API 加权总价比较；若把同一总成本摊到输出上约 0.52 美元每百万输出 token，也不是纯 decode 边际成本）。这两个数字都建立在上百张卡高利用率运行的前提下，明显低于上表价格，但不含研发、运维和闲置成本。本文判断：一两台机器、流量有波峰波谷时，利用率上不去，单位成本会明显高于这两个估算，自建的理由更多应是合规、定制微调或延迟可控。
+DeepSeek 高峰时段为周一至周五 UTC 01:00–04:00 和 06:00–10:00，非高峰半价[[10]](https://api-docs.deepseek.com/quick_start/pricing)；MiniMax-M3 是“永久 5 折”后的价格[[53]](https://platform.minimax.io/docs/guides/pricing-paygo)。对照自建：SGLang 估算约 0.20 美元每百万输出 token[[9]](https://lmsys.org/blog/2025-05-05-large-scale-ep/)，DeepSeek 线上系统约 0.11 美元每百万 token（第 9.1 节，分母是输入加输出的总 token，只能与同输入输出比例的 API 加权总价比较；若把同一总成本摊到输出上约 0.52 美元每百万输出 token，也不是纯 decode 边际成本）。这两个数字都建立在上百张卡高利用率运行的前提下，明显低于上表价格，但不含研发、运维和闲置成本。本文判断：一两台机器、流量有波峰波谷时，利用率上不去，单位成本会明显高于这两个估算，自建的理由更多应是合规、定制微调或延迟可控。
 
 > 📌 **MoE 选型与上线清单**
 >

@@ -2,7 +2,7 @@
 
 > 🎯 **这篇文档解决什么问题**：写代码的 Agent 要一台 Linux，操作办公软件的 Agent 要一台真的 Windows 桌面，测 Mac 应用要 macOS，做手机自动化要 Android。常见的沙盒服务大多只管第一种，后三种通常落在另一套 VDI 或云手机产品里，和 Agent 的调度、权限、计费都对不上。本篇按“一个 Kubernetes 集群同时调度四种操作系统的虚拟机，Linux 上再叠一层毫秒级热沙盒”这条路线，用公开组件把每一层拼出来：控制面沿用 kubernetes-sigs/agent-sandbox 的 CRD [[1]](https://github.com/kubernetes-sigs/agent-sandbox)，节点用 virtual-kubelet 把 Pod 翻成 VM [[2]](https://github.com/virtual-kubelet/virtual-kubelet)，VMM 用 Firecracker、Cloud Hypervisor 和 QEMU。最后用一份约 9000 行的 Go 代码 minisbx（含 10 道按章节组织的练习） 把整条路线复刻一遍，让每个设计都能跑、能测。
 >
-> 使用方式：第 1、2 章讲问题和总体架构，第 3 到 6 章自上而下讲控制面、Pod 到 VM 的翻译、镜像磁盘和网络，第 7 到 9 章分别讲 Windows、macOS、Android 各自的难点，第 10 章讲 Linux 热沙盒和 e2b 的对比，第 11 章是复刻代码，第 12 章是上游补丁和落地顺序。minisbx 只用 fake 后端模拟 VM，基准数字反映的是控制面自身的开销，不代表任何 hypervisor 的真实性能。
+> 使用方式：第 1、2 章讲问题和总体架构，第 3 到 6 章自上而下讲控制面、Pod 到 VM 的翻译、镜像磁盘和网络，第 7 到 9 章分别讲 Windows、macOS、Android 各自的难点，第 10 章讲 Linux 热沙盒和 e2b 的对比，第 11 章是复刻代码，第 12 章是上游补丁和实施顺序。minisbx 只用 fake 后端模拟 VM，基准数字只反映控制面自身的开销，与真实 hypervisor 性能无关。
 >
 > **代码**：minisbx 放在 llm-book 仓库的 `57-agent-sandbox/`，10 个练习对应第 3、4、5、6、7、8、10、11 章。只用 Go 标准库，不需要 `/dev/kvm`，进目录跑 `go test -race ./...` 就能验证；每个练习加 `-broken` 运行能看到有问题的写法，练习 README 末尾附参考答案。
 
@@ -19,7 +19,7 @@
 
 > 🔑 **一句话版本**：把“给 Agent 一个环境”拆成 K8s 能理解的 Pod 和 VMM 能理解的快照，中间用 virtual-kubelet 接起来；四种操作系统共享同一条创建链路，差别只留在 VMM 选择和接入协议上。
 
-📎 与系列其他文档的分工：本篇在工程层，是 [LLM-41｜工程｜Agent 运行时与沙箱：隔离、持久执行与规模化](./41-agent-runtime-sandbox.md) 的一次落地：把其中的 MicroVM 路线做到四种操作系统。桌面被 Agent 操作的那一侧见 [LLM-28｜工程｜Computer Use 与浏览器 Agent：让模型操作界面](./28-computer-use.md)。
+📎 与系列其他文档的分工：本篇在工程层，是 [LLM-41｜工程｜Agent 运行时与沙箱：隔离、持久执行与规模化](./41-agent-runtime-sandbox.md) 的工程实现：把其中的 MicroVM 路线做到四种操作系统。桌面被 Agent 操作的那一侧见 [LLM-28｜工程｜Computer Use 与浏览器 Agent：让模型操作界面](./28-computer-use.md)。
 
 ## 第 1 章：Agent 要什么样的执行环境
 
@@ -92,7 +92,7 @@ virtual-kubelet 让任意后端以 kubelet 的身份注册成一个 Node，调�
 func Choose(os OS, net Net) string {    switch {    case os == MacOS:        return "qemu"    case os == Linux && net == NetNone:        return "firecracker"    default:        return "cloud-hypervisor"    }}
 ```
 
-| 操作系统 / 网络 | VMM | 为什么 | 接入 |
+| 操作系统与网络 | VMM | 为什么 | 接入 |
 |---|---|---|---|
 | Linux，无网 | Firecracker | 设备模型最小，只留 vsock，攻击面最小；快照和恢复是一等能力 [[4]](https://github.com/firecracker-microvm/firecracker/blob/main/docs/snapshotting/snapshot-support.md)[[5]](https://github.com/firecracker-microvm/firecracker/blob/main/docs/vsock.md) | vsock 上的 guest agent |
 | Linux，出网 | Cloud Hypervisor | 带 virtio-net 网卡，同样支持快照恢复 [[6]](https://github.com/cloud-hypervisor/cloud-hypervisor/blob/main/docs/snapshot_restore.md) | SSH，或者 XFCE 桌面上的 RDP |
@@ -122,7 +122,7 @@ cloud-hypervisor --api-socket path=/var/lib/minisbx/pods/agents-win11/api.sock \
 | 休眠状态 | 快照加该 VM 自己的磁盘层 | 用户休眠或空闲回收 | 内存加增量磁盘 |
 | VM 自己的磁盘层 | qcow2 overlay，指向 backing | 每次创建 | 起始接近零，随写入增长 |
 
-节点取镜像的顺序固定为本地缓存、同机房的邻居节点、中心仓库。前两级命中时不走跨机房带宽，几十台节点同时拉一个新模板也不会把仓库打满。无论从哪一级取到，落盘前都按 digest 重新算一次 sha256，对不上就丢掉换下一级。minisbx 的实现先写到 `.part` 临时文件，校验通过才 rename 成正式路径，中途断电不会留下半个文件被当成缓存命中。
+节点取镜像的顺序固定为本地缓存、同机房的邻居节点、中心仓库。前两级命中时不走跨机房带宽，几十台节点同时拉一个新模板也不会把仓库带宽占满。无论从哪一级取到，落盘前都按 digest 重新算一次 sha256，对不上就丢掉换下一级。minisbx 的实现先写到 `.part` 临时文件，校验通过才 rename 成正式路径，中途断电不会留下半个文件被当成缓存命中。
 
 *internal/store/resolver.go：邻居和仓库按顺序尝试，每一级都校验 digest
 *
@@ -158,9 +158,9 @@ VM 要和集群里的 Pod、Service 互通，也要能被门户和 Agent 直接�
 
 ![NodePort 翻成 DNAT 的概率链](assets/57-agent-sandbox-k8s/fig-03.jpg)
 
-复刻时在这里踩到一个坑。为了让规则集合可以稳定比对、只下发差异，最初的实现把全部规则字符串排了序。按字典序，不带 statistic 的兜底规则会排到带概率的规则前面，结果第一条就无条件 DNAT 到最后一个端点，其他端点一个连接都收不到。这种错误不会报错，规则看起来全都在，只有看流量分布才发现。
+复刻时在这里踩到一个坑。为了让规则集合可以稳定比对、只下发差异，最初的实现把全部规则字符串排了序。按字典序，不带 statistic 的默认规则会排到带概率的规则前面，结果第一条就无条件 DNAT 到最后一个端点，其他端点一个连接都收不到。这种错误不会报错，规则看起来全都在，只有看流量分布才发现。
 
-minisbx 的修法分两步。`netplan.Rules` 只对服务、端口和端点各自排序，同一个端口之内的规则保持生成顺序；`Diff` 以端口为单位比较，一个端口的规则有任何变化就整组删掉重下，不在组内插入或删除单条。分组的键是 `-j DNAT` 之前、去掉 statistic 参数的那段匹配条件。单测专门构造了三个端点的服务，断言兜底规则在组内最后，且端点增减后概率重新计算。
+minisbx 的修法分两步。`netplan.Rules` 只对服务、端口和端点各自排序，同一个端口之内的规则保持生成顺序；`Diff` 以端口为单位比较，一个端口的规则有任何变化就整组删掉重下，不在组内插入或删除单条。分组的键是 `-j DNAT` 之前、去掉 statistic 参数的那段匹配条件。单测专门构造了三个端点的服务，断言默认规则在组内最后，且端点增减后概率重新计算。
 
 > ✅ **可以带走的方法**：给自己生成 iptables 规则的代码加一个流量分布测试。用 `iptables-save` 的输出模拟一万次新连接，按规则顺序和概率逐条匹配，统计每个端点分到的比例，偏离均分超过几个百分点就失败。这个测试比肉眼检查规则可靠得多。
 
@@ -209,7 +209,7 @@ macOS 在非 Apple 硬件上引导，要有模拟的 SMC 芯片和 OpenCore 引�
 
 > 💡 **注意**：Apple 的软件许可协议只允许在 Apple 品牌硬件上运行 macOS 虚拟机。在 x86 服务器上跑 macOS 之前，先和法务确认使用范围。minisbx 的命令行里 SMC 的 OSK 参数留了占位，需要使用者自行提供。
 
-macOS 虚拟机的典型问题是空闲桌面也吃 CPU。原因在中断控制器的虚拟化上。AMD 的 AVIC 可以让 guest 写 EOI 和发 IPI 时不陷出到 hypervisor，但 KVM 在若干情况下会对整台 VM 关掉 AVIC，原因定义在 `APICV_INHIBIT_REASON_*` 里 [[19]](https://github.com/torvalds/linux/blob/master/arch/x86/include/asm/kvm_host.h)。其中一条是 PIT 的丢失时钟重注入：QEMU 的 q35 机型默认打开 in-kernel PIT 的 reinjection，KVM 因此抑制 AVIC。Linux 和 Windows guest 有半虚拟化 EOI 可以兜底，macOS 没有，每次 EOI 和 ICR 写都会陷出。
+macOS 虚拟机的典型问题是空闲桌面也吃 CPU。原因在中断控制器的虚拟化上。AMD 的 AVIC 可以让 guest 写 EOI 和发 IPI 时不陷出到 hypervisor，但 KVM 在若干情况下会对整台 VM 关掉 AVIC，原因定义在 `APICV_INHIBIT_REASON_*` 里 [[19]](https://github.com/torvalds/linux/blob/master/arch/x86/include/asm/kvm_host.h)。其中一条是 PIT 的丢失时钟重注入：QEMU 的 q35 机型默认打开 in-kernel PIT 的 reinjection，KVM 因此抑制 AVIC。Linux 和 Windows guest 有半虚拟化 EOI 可用来替代，macOS 没有，每次 EOI 和 ICR 写都会陷出。
 
 修法是两个 QEMU 参数：`kernel_irqchip=on` 把中断控制器放在内核里，`kvm-pit.lost_tick_policy=discard` 让 PIT 丢弃错过的时钟而不重注入，AVIC 的抑制随之解除。判断是否生效有一个直接的办法：`kvm_avic_incomplete_ipi` 这个 tracepoint 只有 AVIC 真正启用时才会触发，计数从零变为正数就说明硬件路径接上了。
 
@@ -327,13 +327,13 @@ claim   sbx-000002 tier=warm 0.30msexec    hostname=sbx-000002fork    sbx-000005
 | clone | 37.7 ms | 38.6 ms | 池空，从 golden 快照恢复，含 20 ms 模拟恢复 |
 | cold | 169 ms | 171 ms | 无快照，完整启动，含 150 ms 模拟启动 |
 
-守护进程的其他操作：fork 出 4 台 p50 77.7 ms，休眠 22.5 ms，唤醒 42.7 ms。扣掉模拟延迟后，剩下的是控制面自身的开销，包括磁盘 reflink、agent 重连和身份重设，不代表任何 hypervisor 的真实性能。
+守护进程的其他操作：fork 出 4 台 p50 77.7 ms，休眠 22.5 ms，唤醒 42.7 ms。扣掉模拟延迟后，剩下的是控制面自身的开销，包括磁盘 reflink、agent 重连和身份重设，与真实 hypervisor 性能无关。
 
 ### 11.3 复刻时踩到的坑
 
 | 问题 | 现象 | 修法 | 在哪一章 |
 |---|---|---|---|
-| DNAT 兜底规则被排到最前 | 同一 NodePort 的流量全部打到一个端点 | 只在服务、端口、端点层面排序，Diff 按端口整组替换 | 第 6 章 |
+| DNAT 默认规则被排到最前 | 同一 NodePort 的流量全部打到一个端点 | 只在服务、端口、端点层面排序，Diff 按端口整组替换 | 第 6 章 |
 | tap 名超过 15 字节 | 内核拒绝创建网卡 | 可读前缀加 fnv 哈希 | 第 4 章 |
 | SAC 输出的网卡块跨多行 | 按 MAC 找不到网卡 | 记住当前块，把后续 MAC 归到块内 | 第 7 章 |
 | 克隆出的沙盒身份相同 | demo 打印出宿主机的 hostname | 每次领用重设身份、换 token | 第 10 章 |
@@ -351,7 +351,7 @@ claim   sbx-000002 tier=warm 0.30msexec    hostname=sbx-000002fork    sbx-000005
 | 第 4 章 从 Pod 到 VM | `ch04-pod-to-vm` | tap 设备名最长 15 字节，按 Pod 名截断会撞名，要截断后再拼哈希 |
 | 第 5 章 镜像与磁盘 | `ch05-image-disk` | 从缓存克隆根盘用硬链接会让 VM 写坏缓存，要用 reflink 或整份拷贝 |
 | 第 5 章 镜像与磁盘 | `ch05-qcow2-discard-race` | DISCARD 释放的 cluster 被立即复用，在途写入落到别人的数据上，对应 cloud-hypervisor PR #8624 的待释放集合 |
-| 第 6 章 网络 | `ch06-nodeport-dnat` | iptables 概率 DNAT 的规则排序，兜底规则排到最前会吃掉全部流量 |
+| 第 6 章 网络 | `ch06-nodeport-dnat` | iptables 概率 DNAT 的规则排序，默认规则排到最前会吃掉全部流量 |
 | 第 7 章 Windows | `ch07-windows` | SAC 串口配网，快照恢复后在 AfterRestore 里拨正时钟 |
 | 第 8 章 macOS | `ch08-macos` | 保留 kvm-pit.lost_tick_policy=discard，PIT reinject 会让 AMD 关掉 AVIC |
 | 第 10 章 Linux 热沙盒 | `ch10-fork-hibernate` | fork 出的每个子沙盒要重新生成 RUN_ID 之类的应用层 ID |
@@ -360,7 +360,7 @@ claim   sbx-000002 tier=warm 0.30msexec    hostname=sbx-000002fork    sbx-000005
 
 第 1、2、9、12 章没有单独的练习：第 2 章的整条创建链路用 `go run ./cmd/minisbx demo` 演示，Android 和 Windows 一样走 Cloud Hypervisor 加 UEFI 固件，命令行生成见 `internal/vmm`。`ch10-warm-pool` 默认参数要跑 10 到 20 秒，其余练习几秒内结束。
 
-## 第 12 章：上游补丁与落地顺序
+## 第 12 章：上游补丁与实施顺序
 
 第 5 章和第 7 章提到的问题，修复大多已经进了 cloud-hypervisor 主线。自己搭这套系统时，先确认 VMM 版本包含下表的补丁，能省掉大部分排障时间。
 
@@ -380,7 +380,7 @@ claim   sbx-000002 tier=warm 0.30msexec    hostname=sbx-000002fork    sbx-000005
 
 ![上游补丁和落地顺序](assets/57-agent-sandbox-k8s/fig-07.jpg)
 
-### 12.1 落地顺序
+### 12.1 实施顺序
 
 1. 先把 Agent 场景按第 1 章的表列清楚。只有 Linux 代码执行时，先用 agent-sandbox 加 gVisor 或 Kata，或者直接用 e2b。
 2. 需要 VM 时，先做 Linux 热沙盒：golden 快照、reflink、热池三档，配上第 10 章的三个指标。这一步可以先用 fake 后端把控制面写好。

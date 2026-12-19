@@ -234,7 +234,7 @@ nanochat 的 README 建议在 wandb 上看四类图[[2]](https://github.com/karp
 
 📎 展开阅读：「训练工程」第 10 章（损失尖峰的成因和处置手册）。
 
-📎 想复现一次 BF16 + FlashAttention 的损失爆炸并一步步定位原因，见第 54 篇 [LLM-54｜系统｜低精度训练的数值稳定性：从 FlashAttention 一次舍入偏差说起](./54-low-precision-training.md)（第 11 章，4 张 24 GB 卡可跑稳定 / 不稳定两组对照）。
+📎 想复现一次 BF16 + FlashAttention 的损失爆炸并一步步定位原因，见第 54 篇 [LLM-54｜系统｜低精度训练的数值稳定性：从 FlashAttention 一次舍入偏差说起](./54-low-precision-training.md)（第 11 章，4 张 24 GB 卡可跑稳定与不稳定两组对照）。
 
 > 💡 **常见误区**
 >
@@ -283,7 +283,7 @@ Muon 的全称是 MomentUm Orthogonalized by Newton-Schulz，只用于二维的�
 
 之后的纪录来自几类改动：总 batch 改到 1M token（2.76 小时）、换 ClimbMix 数据（2.02 小时）、两轮自动化研究（autoresearch，1.80 和 1.65 小时）[[2]](https://github.com/karpathy/nanochat)。
 
-### 6.4 怎么做消融
+### 6.4 消融实验的做法
 
 - 固定一个小深度（d12 或更小），每次只改一处，跑同样的步数。
 - 比较验证 bpb 对训练 FLOPs 的曲线，而不是对步数的曲线，避免“每步更贵但步数更少”的改动看起来更好。
@@ -385,10 +385,10 @@ A 线用 TRL 或 Unsloth 跑 Qwen2.5 小模型时，时长取决于生成长度�
 
 | 基座 | GSM8K | 6 个基准平均 |
 |---|---|---|
-| Qwen-2.5-0.5B | 36.7 → 49.5 | 12.1 → 20.9 |
-| Qwen-2.5-1.5B | 55.7 → 74.4 | 18.5 → 36.1 |
-| Llama-3.1-8B | 39.7 → 79.2 | – |
-| Mistral-7B | 21.2 → 75.0 | – |
+| Qwen-2.5-0.5B | 36.7 升至 49.5 | 12.1 升至 20.9 |
+| Qwen-2.5-1.5B | 55.7 升至 74.4 | 18.5 升至 36.1 |
+| Llama-3.1-8B | 39.7 升至 79.2 | – |
+| Mistral-7B | 21.2 升至 75.0 | – |
 
 注意它的配置远超单卡实验：用 verl，每批 1,024 道题、每题 8 个回答，最大 8,192 token[[31]](https://arxiv.org/abs/2503.18892)。论文还发现小模型主要学到的是“设定子目标”这类行为，增加了约 4–5 倍[[31]](https://arxiv.org/abs/2503.18892)。
 
@@ -435,7 +435,7 @@ EleutherAI 的 lm-evaluation-harness 是最通用的评测工具。Hugging Face 
 
 ### 9.4 数据选择会改变分数的形状
 
-FineWeb-Edu 的教育分数阈值调高，有利于 MMLU 和 ARC，但会拉低 HellaSwag 和 PIQA[[19]](https://arxiv.org/abs/2406.17557)。所以换数据后某一项分数下降，不一定是训练出了问题。比较两次实验时，看整组指标，而不是挑一项。
+FineWeb-Edu 的教育分数阈值调高，有利于 MMLU 和 ARC，但会拉低 HellaSwag 和 PIQA[[19]](https://arxiv.org/abs/2406.17557)。所以换数据后某一项分数下降，常常反映的是数据分布变化而非训练故障。比较两次实验时，看整组指标，不要只挑一项。
 
 > 💡 **常见误区**
 >

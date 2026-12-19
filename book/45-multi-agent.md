@@ -7,7 +7,7 @@
 ## 导读：先给结论
 
 - **先和单 Agent 等预算比**。260 个配置的缩放研究（arXiv v3）中，多 Agent 相对单 Agent 的变化从 Finance-Agent 的 +80.8% 到 PlanCraft 的 −70.0%；单 Agent 基线超过约 45% 后，再加 Agent 收益趋零甚至为负[[1]](https://arxiv.org/abs/2512.08296)。这是经验规律，不是定律。
-- **Cognition 的经验建议是“写操作单线程”**：写操作只留一条线程、其他 Agent 贡献判断而非动作时，多 Agent 更容易有效（也有带任务锁、分支或合并协调的多写者实验，并非全行业必要条件）[[2]](https://cognition.com/blog/multi-agents-working)；以读为主的系统比以写为主的容易做[[3]](https://www.langchain.com/blog/how-and-when-to-build-multi-agent-systems)。
+- **Cognition 的经验建议是“写操作单线程”**：写操作只留一条线程、其他 Agent 贡献判断而非动作时，多 Agent 更容易有效（也有带任务锁、分支或合并协调的多写者实验，它属于工程经验而非硬性限制）[[2]](https://cognition.com/blog/multi-agents-working)；以读为主的系统比以写为主的容易做[[3]](https://www.langchain.com/blog/how-and-when-to-build-multi-agent-systems)。
 - **辩论的收益大多来自多采样加投票**。多数投票解释了辩论的大部分收益[[4]](https://arxiv.org/abs/2508.17536)；5 种辩论方法在 36 个场景里对思维链的胜率都不超过 20%[[5]](https://arxiv.org/abs/2502.08788)。
 - **拓扑决定误差会不会放大**：独立式架构误差放大 17.2 倍，集中式 4.4 倍[[1]](https://arxiv.org/abs/2512.08296)。MAST 的 1642 条轨迹里，系统设计类失败合计 44.2%，任务验证类 23.5%（本文按论文占比求和）[[6]](https://arxiv.org/abs/2503.13657)。
 - **归因比检测难得多**：Who&amp;When 上，有标准答案时定位出错步骤的最好成绩，算法生成子集 25.51%，人工构造子集 7.02%[[7]](https://arxiv.org/abs/2505.00212)；AgenTracer-8B 在人工构造子集上做到 Agent 级 69.10%、步骤级 20.68%[[8]](https://arxiv.org/abs/2509.03312)。
@@ -104,7 +104,7 @@ arXiv v3 评测了 260 个配置：6 个基准（BrowseComp-Plus、Finance-Agent
 | 编排者-执行者 | 主 Agent 拆任务、派工、汇总 | 只有主 Agent | Anthropic 研究系统[[9]](https://www.anthropic.com/engineering/multi-agent-research-system)、Manus Wide Research[[18]](https://manus.im/blog/manus-wide-research-solve-context-problem) |
 | 规划者-工人-裁判 | 规划者递归拆分，工人只干活，裁判每轮判定是否继续 | 工人各写分区 | Cursor Agent 群[[19]](https://cursor.com/blog/scaling-agents) |
 | 交接 / Swarm | 控制权整体交给另一个 Agent | 同一时刻一个 | OpenAI Agents SDK 交接[[15]](https://openai.github.io/openai-agents-python/multi_agent/)、langgraph-swarm[[20]](https://www.langchain.com/blog/benchmarking-multi-agent-architectures) |
-| 黑板 / 消息池 | 向共享池发布结构化消息，按订阅读取 | 按角色分工 | MetaGPT[[21]](https://arxiv.org/abs/2308.00352)、Claude Code Agent 团队[[22]](https://code.claude.com/docs/en/agent-teams) |
+| 黑板或消息池 | 向共享池发布结构化消息，按订阅读取 | 按角色分工 | MetaGPT[[21]](https://arxiv.org/abs/2308.00352)、Claude Code Agent 团队[[22]](https://code.claude.com/docs/en/agent-teams) |
 | 路由 | 分类器把请求分给专家 Agent | 被选中的专家 | LangChain Router 模式[[12]](https://docs.langchain.com/oss/python/langchain/multi-agent) |
 | 对等 + 锁 | 无编排者，各自认领任务 | 都能写，靠锁和合并 | Anthropic C 编译器[[13]](https://www.anthropic.com/engineering/building-c-compiler) |
 | 顾问 | 小模型执行，按需请教大模型 | 只有执行者 | Anthropic advisor 工具[[14]](https://claude.com/blog/the-advisor-strategy) |
@@ -169,7 +169,7 @@ Du 等人 2023-05 的论文让多个 chatGPT 实例各自作答，再互读答�
 
 MoA 分若干层，每层 Agent 参考上一层所有输出，最后由聚合者作答；只用开源模型的 MoA 在 AlpacaEval 2.0 上得到 65.1%，高于 GPT-4 Omni 的 57.5%[[27]](https://arxiv.org/abs/2406.04692)。它衡量的是开放式生成的偏好质量，不能直接外推到有标准答案的推理任务。
 
-### 4.5 怎么做一次公平的对照
+### 4.5 公平对照的设计方法
 
 1. 固定总预算（token 或美元），而不是固定 Agent 数。
 2. 至少放三个基线：单次思维链、同预算的自洽性投票、同预算的单 Agent 多次重试。
@@ -204,7 +204,7 @@ MoA 分若干层，每层 Agent 参考上一层所有输出，最后由聚合者
 
 ### 5.4 拓扑也会影响结果
 
-MultiAgentBench 比较了星形、链形、树形和图形四种拓扑：研究类场景里图形在任务表现、规划效率和 token 用量上都最好，树形最差（token 多、得分最低）；加入认知规划让里程碑达成率提高 3%[[35]](https://arxiv.org/abs/2503.01935)。层级越深不一定越好，每多一层就多一次转述。
+MultiAgentBench 比较了星形、链形、树形和图形四种拓扑：研究类场景里图形在任务表现、规划效率和 token 用量上都最好，树形最差（token 多、得分最低）；加入认知规划让里程碑达成率提高 3%[[35]](https://arxiv.org/abs/2503.01935)。层级越深未必越好，每多一层就多一次转述。
 
 ## 第 6 章：通信与状态
 
@@ -290,7 +290,7 @@ Kimi K2.5 不靠提示词编排，而是用强化学习训练编排者。以下�
 
 📎 延伸阅读：并发上限之外给人的消息多留一个槽位，新活就挡不住人推进已有任务，主动式编码 Agent 的 Worker 槽位设计见 [LLM-67｜工程｜主动式编码 Agent 的领域模型：dsh-superagent 深研](./67-proactive-coding-agent.md) 第 5 章。
 
-## 第 8 章：多 Agent 为什么失败
+## 第 8 章：多 Agent 的典型失败模式
 
 结论先行：多 Agent 的失败大多出在设计和验收上，很少是因为模型不够聪明：任务和角色说明不清、不知道何时该停、Agent 之间对不齐、没人认真验证。规模变大后，还会出现抢锁、互相覆盖、设计分裂等单 Agent 没有的协调故障。
 
@@ -344,9 +344,9 @@ MAST-Data 包含 1642 条标注轨迹，来自 ChatDev、MetaGPT、HyperAgent、
 
 ### 9.2 三种方法的成绩
 
-下表是论文表 1 的数字（GPT-4o），每格写“Agent 级 / 步骤级”[[7]](https://arxiv.org/abs/2505.00212)。“有标准答案”指把任务的正确答案提供给模型；“算法生成”和“人工构造”是两个子集。
+下表是论文表 1 的数字（GPT-4o），每格写“Agent 级与步骤级”（斜杠前为 Agent 级，斜杠后为步骤级）[[7]](https://arxiv.org/abs/2505.00212)。“有标准答案”指把任务的正确答案提供给模型；“算法生成”和“人工构造”是两个子集。
 
-| 方法 | 有标准答案 · 算法生成 | 有标准答案 · 人工构造 | 无标准答案 · 算法生成 | 无标准答案 · 人工构造 |
+| 方法 | 有标准答案（算法生成） | 有标准答案（人工构造） | 无标准答案（算法生成） | 无标准答案（人工构造） |
 |---|---|---|---|---|
 | 随机 | 29.10 / 19.06 | 12.00 / 4.16 | 29.10 / 19.06 | 12.00 / 4.16 |
 | 一次性全读 | 54.33 / 12.50 | 55.17 / 5.26 | 51.12 / 13.53 | 53.44 / 3.51 |
@@ -416,7 +416,7 @@ MAST 里“不知道终止条件”占 12.4%，“过早终止”占 6.20%[[6]](
 | 深度与并发 | Claude Code 默认三层、20 个并发[[36]](https://code.claude.com/docs/en/sub-agents)；Codex 可配置并发[[37]](https://developers.openai.com/codex/subagents) | 按下游限流和评审能力设 |
 | 轮次与时长 | Claude Code 的 `maxTurns`[[36]](https://code.claude.com/docs/en/sub-agents)；OpenAI Agents SDK 超过 `max_turns` 抛出 `MaxTurnsExceeded`，设为 `None` 不限制[[41]](https://openai.github.io/openai-agents-python/running_agents/)；Codex 的 `agents.job_max_runtime_seconds`[[37]](https://developers.openai.com/codex/subagents) | 每类 Agent 单独设，超限返回部分结果 |
 | 顾问次数 | advisor 工具的 `max_uses`[[23]](https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool) | 按任务难度分档 |
-| 派工规模 | Anthropic 在提示词里写明按复杂度分配子 Agent 数[[9]](https://www.anthropic.com/engineering/multi-agent-research-system) | 提示词写规则，代码兜底上限 |
+| 派工规模 | Anthropic 在提示词里写明按复杂度分配子 Agent 数[[9]](https://www.anthropic.com/engineering/multi-agent-research-system) | 提示词写规则，代码设硬上限 |
 | 终止判定 | OpenAI Agents SDK 评估循环判定通过才停[[15]](https://openai.github.io/openai-agents-python/multi_agent/)；Cursor 每轮由裁判决定是否继续[[19]](https://cursor.com/blog/scaling-agents) | 终止条件写成可检查的标准，由独立评审者判定 |
 
 📎 展开阅读：「Deep Research 与搜索 Agent」第 3 章 3.2 节（按复杂度分配子 Agent 数和调用数的具体规则）。
@@ -470,7 +470,7 @@ Anthropic Research 补充的上线经验[[9]](https://www.anthropic.com/engineer
 > - **用辩论代替验证**[[4]](https://arxiv.org/abs/2508.17536)。
 > - **只报平均提升，不报设置**。
 
-📎 展开阅读：「AIOps Agent 落地细化」第 6 章（运维根因分析里单 Agent、多 Agent 和状态机的实测对比）。
+📎 展开阅读：[LLM-17｜场景｜AIOps Agent 落地：基准、生产实践与工程模式](./17-aiops-agent.md) 第 6 章（运维根因分析里单 Agent、多 Agent 和状态机的实测对比）。
 
 📎 多 Agent 放进事件处理时，调查 Agent 的结论要再经过一轮对抗式复核，各个 Agent 的分工也要和事件里的角色对上，见第 56 篇 [LLM-56｜场景｜事件管理与变更 Agent：告警降噪、根因分析与发布门禁](./56-incident-change-agent.md) 第 1、5 章。
 

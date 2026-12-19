@@ -44,7 +44,7 @@ Artificial Analysis 的开放度指数（0–100）可作印证。2026-10-13 快
 
 ### 1.3 数字口径
 
-- **参数**写“总参数 / 激活参数”，模型卡未写时用 Hugging Face 统计的 safetensors 参数量（可能含 MTP 模块、视觉编码器和嵌入层）。
+- **参数**按“总参数与激活参数”列示（表中以斜杠分隔），模型卡未写时用 Hugging Face 统计的 safetensors 参数量（可能含 MTP 模块、视觉编码器和嵌入层）。
 - **日期**：只知道仓库创建时间的写“仓库创建于”，它往往早于公开发布。
 - **“没有”类结论**一律指“截至 2026-10-13 在官方 Hugging Face 组织下未找到”。
 
@@ -56,7 +56,7 @@ Artificial Analysis 的开放度指数（0–100）可作印证。2026-10-13 快
 
 ### 2.1 中国实验室
 
-| 模型 | 日期 | 总 / 激活参数 | 上下文 | 许可证 |
+| 模型 | 日期 | 总参数与激活参数 | 上下文 | 许可证 |
 |---|---|---|---|---|
 | DeepSeek-V4-Pro / V4-Flash | 预览版仓库创建于 2026-04-22；正式版 0813 / 0731 | 1.6T / 49B；284B / 13B | 1M | MIT[[10]](https://huggingface.co/deepseek-ai) |
 | DeepSeek-V4.1-Flash | 2026-09-10 | 主干 552B；预填充激活 8B，解码 16B | 1M | MIT[[10]](https://huggingface.co/deepseek-ai) |
@@ -77,7 +77,7 @@ Artificial Analysis 的开放度指数（0–100）可作印证。2026-10-13 快
 
 ### 2.2 美国与欧洲实验室
 
-| 模型 | 日期 | 总 / 激活参数 | 上下文 | 许可证 |
+| 模型 | 日期 | 总参数与激活参数 | 上下文 | 许可证 |
 |---|---|---|---|---|
 | gpt-oss-120b / 20b | 发布于 2025-08-05 | 117B / 5.1B；21B / 3.6B | 131,072 | Apache-2.0[[23]](https://huggingface.co/openai) |
 | Llama 4 Scout / Maverick | 发布于 2025-04-05 | 109B / 17B；400B / 17B | 10M；1M | Llama 4 Community[[24]](https://huggingface.co/meta-llama) |
@@ -351,7 +351,7 @@ a16z 与 OpenRouter 统计了 2024-11-03 到 2025-11-30 的约 100 万亿 token[
 
 ### 9.2 美国：开源权重未纳入管制
 
-2025-01-15 发布的《人工智能扩散框架》新设 ECCN 4E091，管控用 10 的 26 次方次运算以上训练的闭源模型权重，并明确开源权重模型不受管制[[43]](https://www.federalregister.gov/documents/2025/01/15/2025-00636/framework-for-artificial-intelligence-diffusion)。2025-05-13 美国商务部宣布撤销该规则、不予执行，并表示今后发布替代规则[[44]](https://www.bis.gov/press-release/department-commerce-announces-rescission-biden-era-artificial-intelligence-diffusion-rule-strengthens)。截至本文，下载和使用开源权重本身不涉及这套管控，替代规则落地后需重新核对。
+2025-01-15 发布的《人工智能扩散框架》新设 ECCN 4E091，管控用 10 的 26 次方次运算以上训练的闭源模型权重，并明确开源权重模型不受管制[[43]](https://www.federalregister.gov/documents/2025/01/15/2025-00636/framework-for-artificial-intelligence-diffusion)。2025-05-13 美国商务部宣布撤销该规则、不予执行，并表示今后发布替代规则[[44]](https://www.bis.gov/press-release/department-commerce-announces-rescission-biden-era-artificial-intelligence-diffusion-rule-strengthens)。截至本文，下载和使用开源权重本身不涉及这套管控，替代规则生效后需重新核对。
 
 ### 9.3 政府机构的使用限制
 

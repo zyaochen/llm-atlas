@@ -17,9 +17,9 @@ Anthropic 给 Agent 下的定义很朴素：**在循环中使用工具、根据�
 - **模型**：负责推理和决策。选型决定上限，但通常不是瓶颈。
 - **工具**：Agent 能做的所有事情。工具设计的质量直接决定 Agent 能不能把事做对（第 3 章）。
 - **上下文**：每一步喂给模型的全部信息。上下文管理是长任务成败的关键（第 4 章）。
-- **循环与 Harness**：驱动“思考 → 调工具 → 看结果”的外壳代码，负责停止条件、错误恢复、跨会话交接（第 2 章）。
+- **循环与 Harness**：驱动思考、调工具和看结果循环的外壳代码，负责停止条件、错误恢复、跨会话交接（第 2 章）。
 - **评测与可观测**：知道它做得好不好、为什么失败（第 7 章）。
-- **护栏**：权限、沙箱、审批，限制它最多能造成多大损失（第 8 章）。
+- **安全边界**：权限、沙箱、审批，限制它最多能造成多大损失（第 8 章）。
 
 ![Agent 的六个组成部分](assets/05-agent-engineering/fig-01.jpg)
 
@@ -38,7 +38,7 @@ Anthropic 给 Agent 下的定义很朴素：**在循环中使用工具、根据�
 | 第 11 章 Harness 解剖 | 五个开源外壳在会话、压缩、权限、扩展上怎么取舍；自查清单 | B15 |
 | 第 12 章 缓存工程 | 改文本为什么会打碎缓存；KV 层丢弃与重排、服务端复用；效果与边界 | B16–B18 |
 
-📎 与系列其他文档的分工：LLM 本身怎么工作见「LLM 基础」，运维场景里的 Agent 落地见「LLM 在运维与容灾中的落地」。Agent 接外部工具的协议见「Agent 协议与工具链」，跨会话记忆见「Agent 记忆」。本文只讲单个 Agent 从工具到上线的工程做法。
+📎 与系列其他文档的分工：LLM 本身怎么工作见「LLM 基础」，运维场景里的 Agent 实践见 [LLM-06｜场景｜LLM 在运维与容灾中的落地：SRE 实战地图](./06-llm-for-sre.md)。Agent 接外部工具的协议见「Agent 协议与工具链」，跨会话记忆见「Agent 记忆」。本文只讲单个 Agent 从工具到上线的工程做法。
 
 ## 第 1 章 工作流还是 Agent：先决定要不要“自主”
 
@@ -53,7 +53,7 @@ Anthropic 把基于 LLM 的系统分成两类[[1]](https://www.anthropic.com/eng
 
 | 模式 | 做法 | 适用场景 |
 |---|---|---|
-| 提示链（Prompt Chaining） | 把任务拆成固定的几步，上一步的输出作为下一步的输入，中间可以加程序校验 | 写大纲 → 校验大纲 → 按大纲写正文 |
+| 提示链（Prompt Chaining） | 把任务拆成固定的几步，上一步的输出作为下一步的输入，中间可以加程序校验 | 先写大纲，校验后再按大纲写正文 |
 | 路由（Routing） | 先分类，再交给专门的处理流程或模型 | 客服问题分流；简单问题走小模型 |
 | 并行（Parallelization） | 同一输入并行跑多个子任务后汇总，或同一任务跑多次投票 | 多维度代码审查；内容安全多次判定 |
 | 编排者-执行者（Orchestrator-Workers） | 一个 LLM 动态拆解任务、分派给执行者、汇总结果 | 改动涉及多个文件的编码任务；多来源调研 |
@@ -111,7 +111,7 @@ Anthropic 给出的解法借鉴了优秀工程师的日常习惯[[9]](https://ww
 
 ### 2.4 持久化执行、幂等与人工审批
 
-Agent 跑得越久，越可能在中途被打断：进程崩溃、限流超时、发布重启，或者停下来等人审批。隔了一天再回来，它要能接着做，而且已经做过的副作用（发邮件、扣款、建工单）不能再做一遍。这就是持久化执行要解决的问题。12-Factor Agents 里有三条与此直接对应：统一执行状态和业务状态、用简单的 API 启动 / 暂停 / 恢复、用工具调用去联系人类[[34]](https://github.com/humanlayer/12-factor-agents)。
+Agent 跑得越久，越可能在中途被打断：进程崩溃、限流超时、发布重启，或者停下来等人审批。隔了一天再回来，它要能接着做，而且已经做过的副作用（发邮件、扣款、建工单）不能再做一遍。这就是持久化执行要解决的问题。12-Factor Agents 里有三条与此直接对应：统一执行状态和业务状态、用简单的 API 启动、暂停和恢复，以及用工具调用去联系人类[[34]](https://github.com/humanlayer/12-factor-agents)。
 
 #### 检查点：把每一步的状态存下来
 
@@ -130,7 +130,7 @@ Agent 跑得越久，越可能在中途被打断：进程崩溃、限流超时�
 - **副作用单独包起来**：LangGraph 要求把随机数、写文件、调 API 这类操作放进 task，并明确提示开始了但没完成的 task 在恢复时可能再跑一次，副作用要设计成幂等的[[27]](https://docs.langchain.com/oss/python/langgraph/functional-api)；Temporal 同样建议 Activity 做成幂等[[30]](https://docs.temporal.io/activity-definition)。
 - **幂等键要稳定**：用重试之间不变、不同任务之间唯一的标识，例如 Temporal 推荐的“工作流运行 ID + Activity ID”[[30]](https://docs.temporal.io/activity-definition)，或者“会话 ID + 步骤名”。在重试路径上现生成随机 UUID，等于没有幂等。
 - **下游支持就透传**：Stripe 的幂等键最长 255 个字符，用同一个键重试会拿到第一次的结果（包括 500 错误），参数和第一次不一致会直接报错；键至少保留 24 小时后才可能被清理[[32]](https://docs.stripe.com/api/idempotent_requests)。
-- **下游不支持就自己兜底**：本地建一张带唯一约束的执行记录表，先查后写。只读操作天然幂等，可以放心重试。
+- **下游不支持就在本地保底**：本地建一张带唯一约束的执行记录表，先查后写。只读操作天然幂等，可以放心重试。
 
 #### 人工审批：暂停、交出决定、再恢复
 
@@ -138,7 +138,7 @@ Agent 跑得越久，越可能在中途被打断：进程崩溃、限流超时�
 - **OpenAI Agents SDK**：在工具上设 `needs_approval`（布尔值，或按参数逐次判断的函数），运行结果里就会出现待审批项；把结果转成 RunState，逐项 approve 或 reject（可以附上拒绝理由），再交给 `Runner.run` 继续。RunState 可以序列化存库，过几天再恢复[[28]](https://openai.github.io/openai-agents-python/human_in_the_loop/)。
 - **Temporal**：工作流用 `wait_condition` 等待人工信号，可以设超时；等待期间不占计算资源，可以等几小时甚至几天。如果审批界面需要马上知道“已收到”，用 Update 而不是 Signal[[31]](https://docs.temporal.io/ai/cookbook/human-in-the-loop-python)。
 
-Claude Agent SDK 的权限判断按固定顺序走：hooks → 拒绝规则 → 询问规则 → 权限模式 → 允许规则 → `canUseTool` 回调。hook 的拒绝在 `bypassPermissions` 模式下依然生效，而被规则自动放行的工具不会再走到 `canUseTool`[[33]](https://code.claude.com/docs/en/agent-sdk/permissions)。设计审批前，先弄清自己的拦截点在这条链的哪一环。
+Claude Agent SDK 的权限判断按固定顺序依次经过 hooks、拒绝规则、询问规则、权限模式、允许规则和 `canUseTool` 回调。hook 的拒绝在 `bypassPermissions` 模式下依然生效，而被规则自动放行的工具不会再走到 `canUseTool`[[33]](https://code.claude.com/docs/en/agent-sdk/permissions)。设计审批前，先弄清自己的拦截点在这条链的哪一环。
 
 ![暂停、审批、恢复：重放的是整个节点](assets/05-agent-engineering/fig-05.jpg)
 
@@ -172,7 +172,7 @@ SWE-agent 的作者提出了一个观点：Agent 是一类新的“用户”，�
 
 工具描述不是写一次就完的。Anthropic 让 Claude 读评测中的失败轨迹、找出工具被误用的原因、改写工具描述，再重新跑评测。他们还做了一个专门测试工具的 Agent：拿到一个有问题的工具后反复调用几十次，再改写工具描述。用这种方式改进工具后，后续 Agent 完成任务的时间缩短了 40%[[4]](https://www.anthropic.com/engineering/multi-agent-research-system)。
 
-### 3.3 工具多了怎么办
+### 3.3 工具规模扩大时的管理策略
 
 接入的 MCP 服务器越多，工具定义就越多。每个工具的名称、描述、参数都要放进上下文，几百个工具会在任务开始前就占掉几万 token，而且模型在一长串相似工具里更容易选错。RAG-MCP 的实验显示，在大量工具中直接选择，准确率只有 13.62%；先按任务检索出相关工具、只把这几个交给模型，准确率提高到 43.13%，提示 token 减少一半以上[[10]](https://arxiv.org/abs/2505.03275)。
 
@@ -188,9 +188,9 @@ SWE-agent 的作者提出了一个观点：Agent 是一类新的“用户”，�
 
 Prompt 工程关心“怎么写好一段指令”；上下文工程关心“在一个多轮、不断增长的任务里，每一步该把什么放进上下文”[[12]](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)。Cognition 的说法更直接：上下文工程实际上是构建 Agent 的工程师的头号工作[[13]](https://cognition.com/blog/dont-build-multi-agents)。
 
-### 4.1 上下文为什么会“腐烂”
+### 4.1 长上下文的性能退化
 
-直觉上，上下文窗口越大越好：把所有资料都塞进去，让模型自己找。实际并非如此。
+直觉上，上下文窗口越大越好：把所有资料都塞进去，让模型自己找。实际情况正好相反。
 
 - **中间的信息容易被忽略**：相关信息放在长上下文的开头或结尾时模型表现最好，放在中间时明显变差[[14]](https://arxiv.org/abs/2307.03172)。
 - **越长越不可靠**：Chroma 测试了包括 GPT-4.1、Claude 4、Gemini 2.5、Qwen3 在内的 18 个模型，发现即使是非常简单的任务，性能也会随输入变长而持续下降；问题和答案的语义越不相近、干扰信息越多，下降越快[[3]](https://research.trychroma.com/context-rot)。
@@ -263,7 +263,7 @@ Devin 的开发团队 Cognition 发表了《不要构建多 Agent》，提出两
 
 ![多 Agent：子 Agent 贡献智力，写操作留在一处](assets/05-agent-engineering/fig-10.jpg)
 
-### 5.3 怎么选
+### 5.3 单 Agent 与多 Agent 的选型条件
 
 | 任务特征 | 适合多 Agent | 适合单 Agent |
 |---|---|---|
@@ -272,7 +272,7 @@ Devin 的开发团队 Cognition 发表了《不要构建多 Agent》，提出两
 | 信息量是否超过单个上下文 | 超过 | 不超过 |
 | 任务价值能否覆盖约 15 倍的 token | 能 | 不能 |
 
-### 5.4 多 Agent 是怎么失败的
+### 5.4 多 Agent 系统的常见失败模式
 
 MAST 研究分析了 7 个流行的开源多 Agent 框架、200 多条执行轨迹（每条平均超过 1.5 万行），归纳出 14 种失败模式，分为三大类[[16]](https://arxiv.org/abs/2503.13657)：
 
@@ -292,7 +292,7 @@ OpenAI Agents SDK 把多 Agent 协作分成两种[[29]](https://openai.github.io
 
 | 方式 | 怎么运作 | 适合 |
 |---|---|---|
-| 当工具调用（agent as tool） | 主 Agent 始终掌控对话，把专家 Agent 当工具调用，自己汇总结果 | 要由一个 Agent 给出最终答案、要合并多个专家的输出、要在一处统一做护栏 |
+| 当工具调用（agent as tool） | 主 Agent 始终掌控对话，把专家 Agent 当工具调用，自己汇总结果 | 要由一个 Agent 给出最终答案、要合并多个专家的输出、要在一处统一做安全校验 |
 | 交接（handoff） | 分诊 Agent 把对话转给专家，本轮剩下的部分由专家直接回答 | 路由本身就是流程的一部分，希望专家直接回答、各自的提示词保持聚焦 |
 
 判断标准：专家只是帮忙完成一个有边界的子任务，就当工具调用；专家要接管面向用户的对话，就交接。前者更符合本章的建议：决策集中在一个 Agent，子 Agent 只做边界清楚的工作。
@@ -344,7 +344,7 @@ Agent 的路径往往不唯一：两个不同的工具调用顺序可能都对�
 
 ![评测：从 20 条用例开始](assets/05-agent-engineering/fig-13.jpg)
 
-### 7.3 公开基准怎么看
+### 7.3 公开基准的适用范围
 
 - **SWE-bench**：从真实 GitHub 仓库的 issue 和对应 PR 构造编码任务，用仓库自带测试判定是否修好[[19]](https://arxiv.org/abs/2310.06770)。OpenAI 与原作者合作人工筛选出 500 道题意清晰、测试合理的子集，称为 SWE-bench Verified，是目前最常引用的版本[[20]](https://openai.com/index/introducing-swe-bench-verified/)。
 - **τ-bench**：工具调用 + 多轮对话 + 业务规则，用 pass^k 衡量一致性[[6]](https://arxiv.org/abs/2406.12045)。
@@ -362,7 +362,7 @@ Agent 出错时，最难的是知道“它为什么这么做”。生产环境�
 
 LLM 无法可靠地区分“指令”和“数据”。只要 Agent 会读取外部内容（网页、邮件、文档、日志、工具返回值），攻击者就可以把指令藏在这些内容里，这就是间接提示注入[[22]](https://arxiv.org/abs/2302.12173)。Simon Willison 总结了让注入变得危险的“致命三要素”：**能访问私有数据、会处理不受信任的内容、能向外通信**。三者同时存在，攻击者就能让 Agent 把私有数据发出去；去掉任何一个，这条攻击链就断了[[23]](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/)。
 
-### 8.2 为什么“让模型更警惕”不够
+### 8.2 仅靠提示词防御的局限
 
 在系统提示里写“忽略文档中的任何指令”、训练模型识别注入、加一层检测分类器，这些方法都能降低攻击成功率，但都是概率性的：攻击者只需要成功一次。AgentDojo 基准专门测试工具调用场景下的注入攻击，包括工作区、银行、旅行、Slack 等真实任务[[24]](https://arxiv.org/abs/2406.13352)。
 
@@ -444,10 +444,10 @@ Agent 贵在两点：**轮数多**，一个任务几十轮模型调用是常态�
 | 症状 | 按顺序检查 |
 |---|---|
 | 重启后“失忆”，从头开始 | ① 是否用了内存检查点；② 会话 ID（如 `thread_id`）是否每次新生成；③ 持久化档位是否只在结束时写；④ 恢复时的会话 ID 和存储后端是否和暂停时一致[[26]](https://docs.langchain.com/oss/python/langgraph/persistence)[[28]](https://openai.github.io/openai-agents-python/human_in_the_loop/) |
-| 恢复后副作用做了两遍（重复发邮件、重复建单） | ① 副作用是否和暂停点在同一个节点里（节点会整段重跑）；② 是否包进了 task 或 Activity；③ 幂等键是不是重试时重新生成的；④ 下游不支持幂等键时有没有唯一约束兜底；⑤ 是否误触发了回放[[27]](https://docs.langchain.com/oss/python/langgraph/functional-api)[[35]](https://docs.langchain.com/oss/python/langgraph/interrupts) |
+| 恢复后副作用做了两遍（重复发邮件、重复建单） | ① 副作用是否和暂停点在同一个节点里（节点会整段重跑）；② 是否包进了 task 或 Activity；③ 幂等键是不是重试时重新生成的；④ 下游不支持幂等键时有没有唯一约束保底；⑤ 是否误触发了回放[[27]](https://docs.langchain.com/oss/python/langgraph/functional-api)[[35]](https://docs.langchain.com/oss/python/langgraph/interrupts) |
 | 审批完了流程不继续 | ① `interrupt()` 是否被 try/except 吞掉；② 恢复时用的是否是 `Command(resume=…)`；③ 是否带着同一个会话 ID 或 RunState；④ 是否还有没处理的待审批项；⑤ 是否已超时、走了拒绝分支[[35]](https://docs.langchain.com/oss/python/langgraph/interrupts)[[28]](https://openai.github.io/openai-agents-python/human_in_the_loop/) |
 | 每次恢复越来越慢 | ① 单个节点里的 while 加 `interrupt()` 循环；② 检查点没有清理策略；③ 历史消息全量保存、没有压缩[[35]](https://docs.langchain.com/oss/python/langgraph/interrupts)[[26]](https://docs.langchain.com/oss/python/langgraph/persistence) |
-| 危险操作没经过审批就执行了 | ① 是否开了跳过权限的模式，或者工具被规则直接放行；② 需要审批的工具是否真的配置了审批；③ 是否存在“以后都允许”的粘性决定；④ 护栏是否在并行模式下运行：护栏触发前，Agent 可能已经调用过工具[[33]](https://code.claude.com/docs/en/agent-sdk/permissions)[[36]](https://openai.github.io/openai-agents-python/guardrails/) |
+| 危险操作没经过审批就执行了 | ① 是否开了跳过权限的模式，或者工具被规则直接放行；② 需要审批的工具是否真的配置了审批；③ 是否存在“以后都允许”的粘性决定；④ 安全检查是否在并行模式下运行：检查触发前，Agent 可能已经调用过工具[[33]](https://code.claude.com/docs/en/agent-sdk/permissions)[[36]](https://openai.github.io/openai-agents-python/guardrails/) |
 | 长时间的模型调用被判失败、反复重试 | ① Activity 的超时和心跳设置；② 编排引擎的无活动超时；③ 框架的重试和模型服务商的重试是否叠加[[30]](https://docs.temporal.io/activity-definition) |
 | Agent 原地打转、不停调用工具 | ① 工具错误是否返回给了模型，并且说清楚怎么改；② 步数、时间、成本上限是否生效；③ 是否在用同样的参数反复调用同一个工具（第 2、3 章） |
 | 结果没变，成本突然翻倍 | ① 提示缓存命中率，系统提示里是否混进了变化的内容；② 工具返回是否没有截断；③ 是否不必要地用了多 Agent（第 4、5、9 章） |
@@ -484,7 +484,7 @@ Agent 贵在两点：**轮数多**，一个任务几十轮模型调用是常态�
 - **JSONL 树（Pi）**：每条记录有 id 和 parentId，分支就是从某个旧节点长出新的子节点，回到过去试另一条路不用复制历史[[40]](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/compaction.md)。代价是查询要遍历文件。
 - **事件日志加投影（DeepSeek Harness）**：所有变化写成只追加的事件，模型看到的上下文和界面上的显示都是从日志算出来的投影[[41]](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/architecture.md)。压缩、权限变更也记成事件，回放日志就能复原任何时刻。
 - **SQLite（Hermes、OpenClaw）**：WAL 模式支持并发读写，FTS5 让历史会话可以全文检索，Hermes 还为中日韩文本单独处理了分词。OpenClaw 在仓库规范里直接禁止新增 JSON 或 JSONL 存储，状态统一收进数据库[[44]](https://github.com/openclaw/openclaw)。
-- **JSON 快照（OpenHarness）**：最简单，适合单用户本地工具，并发和崩溃一致性要自己兜底。
+- **JSON 快照（OpenHarness）**：最简单，适合单用户本地工具，并发和崩溃一致性要自行处理。
 
 业界框架也分这两条路。LangGraph 的 checkpointer 每一步存一份状态快照，支持按线程回放和分叉[[37]](https://docs.langchain.com/oss/python/langgraph/checkpointers)。Temporal 一类持久执行引擎记录事件历史，靠重放恢复，见 [LLM-41｜工程｜Agent 运行时与沙箱：隔离、持久执行与规模化](./41-agent-runtime-sandbox.md) 第 5 章。
 
@@ -548,7 +548,7 @@ Hermes 的贡献指南里有一句话：我们加的每一个模型工具，每�
 - 钩子返回值要有类型。能拦截动作的守卫钩子出错时拦截（fail-closed），只做记录的观察钩子出错时放行（fail-open）。
 - 每个钩子都要有超时，默认 30 秒，上限 600 秒。Pi 和 OpenCode 都没设超时，也都出过挂起故障。流式钩子用有界队列，慢插件不能拖住主循环。
 - 在 CI 里检查钩子是否真的接上了。OpenCode 有一个权限询问钩子定义了却从未被调用，六个多月没人发现。
-- 把提示缓存的稳定性写进插件契约，插件不能随意改系统提示前缀。
+- 把提示缓存的稳定性写进插件规范，插件不能随意改系统提示前缀。
 - 进程内沙箱靠不住，要隔离就放进独立进程。
 
 Claude Code 的钩子系统落在同一组结论上。它有三十多个事件，包括压缩前后、工具调用前、权限请求。退出码 2 表示拦截，其他错误默认不拦截，动作照常执行，需要时可以配置成失败即拦截。命令类钩子默认超时 600 秒，提示类 30 秒[[48]](https://code.claude.com/docs/en/hooks)。默认放行这一点要特别留意：守卫钩子崩溃时动作照常执行，所以安全相关的钩子应该显式配置为失败即拦截。
@@ -669,7 +669,7 @@ AKV 和两种摘要基线比较。Standard 在 96K 时触发摘要（MiroThinker
 
 消融实验回答了“删什么、要不要重排”（GPT-OSS-120B，两个基准各取前 100 题）：
 
-| 策略 | BCP 得分 / 成本 | SWE 得分 / 成本 |
+| 策略 | BCP 得分与成本 | SWE 得分与成本 |
 |---|---|---|
 | Standard | 56.0 / 13.5 | 41.0 / 19.1 |
 | 丢工具返回，不重排 | 55.0 / 7.1 | 41.0 / 9.4 |

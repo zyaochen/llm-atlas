@@ -11,9 +11,9 @@
 ## 导读：先给结论
 
 - **Flash 是 2026 年最适合练手的“真大模型”**：权重约 160 GB（FP4 专家 + FP8 其余参数），4 张 B200 / B300 / H200 就能单机跑满 1M 上下文[[1]](https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash)[[3]](https://github.com/bsmr/vllm-project---recipes/blob/main/models/deepseek-ai/DeepSeek-V4-Flash.yaml)。它有 MoE、混合压缩注意力、MTP 投机解码、三档推理模式，生产里会碰到的问题基本都会碰到。
-- **先跑官方 recipe，再改参数**：vLLM、SGLang、Dynamo 都给了逐硬件验证过的命令[[3]](https://github.com/bsmr/vllm-project---recipes/blob/main/models/deepseek-ai/DeepSeek-V4-Flash.yaml)[[4]](https://lmsysorg.mintlify.app/cookbook/autoregressive/DeepSeek/DeepSeek-V4)[[5]](https://docs.nvidia.com/dynamo/dev/recipes/deepseek-v4-flash)。第一次部署最常见的失败不是性能，而是版本、解析器和超时配置不对。
+- **先跑官方 recipe，再改参数**：vLLM、SGLang、Dynamo 都给了逐硬件验证过的命令[[3]](https://github.com/bsmr/vllm-project---recipes/blob/main/models/deepseek-ai/DeepSeek-V4-Flash.yaml)[[4]](https://lmsysorg.mintlify.app/cookbook/autoregressive/DeepSeek/DeepSeek-V4)[[5]](https://docs.nvidia.com/dynamo/dev/recipes/deepseek-v4-flash)。第一次部署最常见的失败集中在版本、解析器和超时配置不对，很少出在性能本身。
 - **压测先找拐点，不要只看峰值吞吐**：按并发扫描，画出吞吐和 TTFT、ITL 的曲线，取满足 SLO 的最大并发作为单副本容量。这个数决定了副本数和成本。
-- **调参的收益排序大致是**：并行策略（TEP / TP / DEP）→ 前缀缓存命中率 → MTP 档位 → 批大小与 chunked prefill → 算子级开关。前两项通常比后三项加起来还大。
+- **调参的收益排序大致是**：从高到低依次为并行策略（TEP / TP / DEP）、前缀缓存命中率、MTP 档位、批大小与 chunked prefill、算子级开关。前两项通常比后三项加起来还大。
 - **上 K8s 后，启动耗时是第一指标**：权重下载、加载编译、预热三段可以各自压缩。启动越慢，弹性越要“提前扩”，副本就越要按峰值备。
 - **扩缩信号用排队和 KV 占用，不用 GPU 利用率**[[11]](https://docs.cloud.google.com/kubernetes-engine/docs/best-practices/machine-learning/inference/autoscaling)；能预测就提前扩，空闲副本优先休眠而不是销毁[[9]](https://github.com/vllm-project/vllm/blob/main/docs/features/sleep_mode.md)[[12]](https://github.com/ai-dynamo/dynamo/blob/main/docs/fern/pages/developer-guide/knowledge-base/modular-components/planner/planner-guide.md)。
 - **多机和 PD 分离最后再上**：它们能提高长输入场景的吞吐，但对 RDMA、路由和角色级伸缩都有要求。漏配一个容器参数，NCCL 会悄悄退回 TCP，性能掉一大截，而且不报错。
@@ -38,18 +38,18 @@
 
 同一个模型，不同流量画像下的最优配置可以差很多。Dynamo 给 DeepSeek-V4-Flash 调优时用的是 Agent 负载：平均输入 64K token、输出 400 token、90% 的 KV 可复用[[5]](https://docs.nvidia.com/dynamo/dev/recipes/deepseek-v4-flash)。这种画像下 Prefill 和缓存命中是主要矛盾；而短输入长输出的对话负载，瓶颈在 Decode。
 
-| 画像 | 典型输入 / 输出 | 主要矛盾 | 优先手段 |
+| 画像 | 典型输入与输出 | 主要矛盾 | 优先手段 |
 |---|---|---|---|
-| 对话 / 客服 | 1K–4K / 300–800 | Decode 吞吐与 ITL | DP + EP 提吞吐，MTP 降 ITL |
+| 对话与客服 | 1K–4K / 300–800 | Decode 吞吐与 ITL | DP + EP 提吞吐，MTP 降 ITL |
 | Agent / 编程 | 32K–128K / 200–600，前缀复用高 | Prefill 计算与 TTFT | 前缀缓存、分层 KV、PD 分离 |
 | 长文档分析 | 200K–1M / 1K 以内 | KV 显存与 Prefill | FP8 KV、chunked prefill、限制并发 |
-| 离线批处理 | 任意 / 任意 | 单卡吞吐 | 高吞吐档位、大批、关 MTP |
+| 离线批处理 | 任意长度 | 单卡吞吐 | 高吞吐档位、大批、关 MTP |
 
 拿到线上或预期的请求样本后，至少统计四样东西：输入长度分布（P50 / P90 / P99）、输出长度分布、前缀复用率（相同 system prompt 和工具定义的占比）、按小时的请求量曲线。第 5 章压测要用它们回放。
 
 ### 1.3 成本线：什么时候值得自部署
 
-自部署的单 token 成本 = 每小时持有成本 ÷ 每小时实际产出的 token。分母不是压测峰值，而是线上真实产出，它受峰均比、弹性效率和缓存命中率影响，常常只有压测值的几分之一。详细算法见 [LLM-13｜系统｜自建推理成本与 GPU 选型：算账手册](./13-inference-cost-gpu.md)。粗略判断：如果日均流量填不满一个最小副本（Flash 是 4 张卡）的三分之一，直接用官方或第三方 API 通常更便宜；需要数据不出域、定制采样或微调权重时，再另算。
+自部署的单 token 成本 = 每小时持有成本 ÷ 每小时实际产出的 token。分母取线上真实产出，不取压测峰值；它受峰均比、弹性效率和缓存命中率影响，常常只有压测值的几分之一。详细算法见 [LLM-13｜系统｜自建推理成本与 GPU 选型：算账手册](./13-inference-cost-gpu.md)。粗略判断：如果日均流量填不满一个最小副本（Flash 是 4 张卡）的三分之一，直接用官方或第三方 API 通常更便宜；需要数据不出域、定制采样或微调权重时，再另算。
 
 ## 第 2 章 定档位：硬件、精度与显存账
 
@@ -180,9 +180,9 @@ H200 上没有 FP4 索引缓存和 MegaMoE；MTP 投机 token 数从 2 降到 1�
 
 ### 4.4 SGLang 单机
 
-SGLang cookbook 的基础启动方式如下，单机 TP4 适用于 B200 / B300 / GB200 / GB300 / H200，H100 用 TP8，RTX PRO 6000 用 TP2[[4]](https://lmsysorg.mintlify.app/cookbook/autoregressive/DeepSeek/DeepSeek-V4)。cookbook 页面有命令生成器，按硬件、场景（低时延 / 均衡 / 高吞吐）和功能勾选后给出完整参数，建议以生成器输出为准。
+SGLang cookbook 的基础启动方式如下，单机 TP4 适用于 B200 / B300 / GB200 / GB300 / H200，H100 用 TP8，RTX PRO 6000 用 TP2[[4]](https://lmsysorg.mintlify.app/cookbook/autoregressive/DeepSeek/DeepSeek-V4)。cookbook 页面有命令生成器，按硬件、场景（低时延、均衡或高吞吐）和功能勾选后给出完整参数，建议以生成器输出为准。
 
-*SGLang · 单机 TP4
+*SGLang：单机 TP4
 *
 
 ```bash
@@ -261,7 +261,7 @@ vLLM 自带 vllm bench serve，支持随机数据、前缀复用数据集、按�
 |---|---|---|
 | 版本清单 | serving-manifest.yaml 的 hash | 复现与对比的前提 |
 | 负载 | random 8K/512，或 trace 名称 | 不同负载的结果不可比 |
-| 并发 / 速率 | 4 到 256 共 7 档 | 用来画拐点 |
+| 并发与速率 | 4 到 256 共 7 档 | 用来画拐点 |
 | TTFT / ITL P50 P90 P99 | 每档一行 | 定 SLO 内容量 |
 | 每卡输出吞吐 | tok/s/GPU | 算成本 |
 | 前缀命中率 | vllm:prefix_cache_hits ÷ queries | 解释 TTFT 的变化 |
@@ -403,7 +403,7 @@ vLLM 的 Sleep Mode 让空闲副本释放显存但保留进程：Level 1 把权�
 
 用休眠池要算两笔账：Level 1 每个副本需要约 160 GB 的主机内存存放权重；释放出来的 GPU 只有被别的任务（离线批处理、评测、训练）用上，才真正省钱。vLLM 的 Flash PD 集群 recipe 里，Prefill 和 Decode 两个角色都开了 --enable-sleep-mode。
 
-### 8.5 多副本怎么组织
+### 8.5 多副本组织方式
 
 Dynamo 对 Flash 的说明里有一句很实用的结论：聚合（AGG）部署要扩容，就加独立的单副本推理图；用 KV 感知路由把多个 AGG 副本拼在一起，并不能提高每卡吞吐[[5]](https://docs.nvidia.com/dynamo/dev/recipes/deepseek-v4-flash)。也就是说，路由的价值在于提高缓存命中、降低 TTFT，而不是提高单卡产出。请求级的副本间重平衡也有研究，Llumnix 在实例间热迁移请求，同等尾延迟下最多省 36% 成本[[15]](https://arxiv.org/abs/2406.03243)。
 
@@ -419,7 +419,7 @@ Prefill 是计算密集，Decode 是访存密集，放在同一批里会互相�
 
 vLLM recipe 给了单机 PD 的完整命令：GPU 0–3 做 Prefill，4–7 做 Decode，KV 用 NIXL 或 Mooncake 连接器传输，前面放 vllm-router[[3]](https://github.com/bsmr/vllm-project---recipes/blob/main/models/deepseek-ai/DeepSeek-V4-Flash.yaml)。下面是 NIXL 版本的关键参数（完整 docker 参数见原 recipe）：
 
-*vLLM · 单机 PD（NIXL）
+*vLLM：单机 PD（NIXL）
 *
 
 ```bash
@@ -495,7 +495,7 @@ DeepSeek-V4 系列发布后，引擎每隔几周就会有针对性的优化（�
 
 ## 第 11 章：社区踩坑汇总（2026-10）
 
-前面各章的踩坑表主要来自官方 recipe。这一章补充社区用户在 GitHub issue、讨论区和论坛里报告的问题，按“现象 → 原因 → 处理”整理。这些报告对应具体的版本和硬件，引擎更新后可能已经修复，遇到类似现象时先回到原帖核对版本。
+前面各章的踩坑表主要来自官方 recipe。这一章补充社区用户在 GitHub issue、讨论区和论坛里报告的问题，按现象、原因与处理方式整理。这些报告对应具体的版本和硬件，引擎更新后可能已经修复，遇到类似现象时先回到原帖核对版本。
 
 | 现象 | 原因（来源） | 处理 |
 |---|---|---|
@@ -528,7 +528,7 @@ DeepSeek-V4 系列发布后，引擎每隔几周就会有针对性的优化（�
 - **第二层，负载感知**：用 P2C（随机挑两个，选负载分低的）。负载分至少包含客户端本地统计的在飞请求数，可以再加上引擎暴露的排队长度、KV 占用和滑动窗口内的延迟、错误率。
 - 引擎指标经过监控链路会有延迟，负载感知最好直接轮询实例的 metrics 端点。拿不到会话标识时，可以改用按 prefix 最长匹配的中心化路由。
 
-### 12.3 启动、平台与网关兜底
+### 12.3 启动、平台与网关容错
 
 | 现象 | 原因（来源） | 处理 |
 |---|---|---|
