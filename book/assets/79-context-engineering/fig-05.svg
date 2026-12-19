@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 538.5" width="1200" height="538.5">
+<rect x="0" y="0" width="1200" height="538.5" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">把事件日志当唯一真相源，上下文只是可重建的投影视图</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">持久状态机将不可变事件流、确定性投影器、幂等工具执行与校验记忆写回彻底解耦</text>
+<text x="144" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">真相源存储</text>
+<text x="448" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">视图投影</text>
+<text x="752" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">模型与执行</text>
+<text x="1056" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">校验与写回</text>
+<polyline points="252,190.5 293,190.5 293,240 330,240" fill="none" stroke="#3370FF" stroke-width="3.5"/>
+<polygon points="330,234 340,240 330,246" fill="#3370FF"/>
+<polyline points="252,289.5 293,289.5 293,240 330,240" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="330,234 340,240 330,246" fill="#8F959E"/>
+<polyline points="556,240 634,240" fill="none" stroke="#3370FF" stroke-width="3.5"/>
+<polygon points="634,234 644,240 634,246" fill="#3370FF"/>
+<polyline points="860,339 938,339" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,333 948,339 938,345" fill="#8F959E"/>
+<polyline points="714.6,375.5 714.6,397.5 181.4,397.5 181.4,237" fill="none" stroke="#34C724" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="175.4,237 181.4,227 187.4,237" fill="#34C724"/>
+<polyline points="752,276.5 752,292.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="746,292.5 752,302.5 758,292.5" fill="#8F959E"/>
+<polyline points="1056,375.5 1056,391.5" fill="none" stroke="#34C724" stroke-width="2"/>
+<polygon points="1050,391.5 1056,401.5 1062,391.5" fill="#34C724"/>
+<rect x="40" y="158" width="208" height="65" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="144" y="185.9" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">追加事件日志</text>
+<text x="144" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">Event Log 与单调序号</text>
+<rect x="40" y="257" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="144" y="284.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">工件对象存储</text>
+<text x="144" y="304.7" font-size="12" fill="#646A73" text-anchor="middle">大输出与文件快照</text>
+<rect x="344" y="207.5" width="208" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="448" y="235.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">上下文投影器</text>
+<text x="448" y="255.2" font-size="12" fill="#646A73" text-anchor="middle">按日志重放与四区预算</text>
+<rect x="648" y="207.5" width="208" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="752" y="235.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">LLM 决策步</text>
+<text x="752" y="255.2" font-size="12" fill="#646A73" text-anchor="middle">产出工具调用计划</text>
+<rect x="648" y="306.5" width="208" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="752" y="334.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">幂等工具执行器</text>
+<text x="752" y="354.2" font-size="12" fill="#646A73" text-anchor="middle">带幂等键防重放副作用</text>
+<rect x="952" y="306.5" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="334.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">写回核验器</text>
+<text x="1056" y="354.2" font-size="12" fill="#646A73" text-anchor="middle">防幻觉污染长期记忆</text>
+<rect x="952" y="405.5" width="208" height="65" rx="8" fill="#F6F1FE" stroke="#AD82F7" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="433.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">长期记忆库</text>
+<text x="1056" y="453.2" font-size="12" fill="#646A73" text-anchor="middle">仅存已验证事实</text>
+<text x="448" y="388.5" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">写回事件</text>
+<text x="40" y="514.5" font-size="12" fill="#646A73" data-role="source">来源：本文第 5 章长运行 Agent 持久状态机架构整理</text>
+</svg>

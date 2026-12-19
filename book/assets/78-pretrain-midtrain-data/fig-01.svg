@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">清洗去重与配比退火在相同算力下显著拉低验证集损失</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">同等 8B 模型与 2T Token 训练预算下，三类语料方案的验证集交叉熵损失演化示意</text>
+<text x="40" y="140" font-size="12" fill="#646A73">验证集损失（Nats）</text>
+<line x1="76.2" y1="452" x2="900.1" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="66.2" y="456" font-size="12" fill="#646A73" text-anchor="end">1.6</text>
+<line x1="76.2" y1="392" x2="900.1" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="66.2" y="396" font-size="12" fill="#646A73" text-anchor="end">1.8</text>
+<line x1="76.2" y1="332" x2="900.1" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="66.2" y="336" font-size="12" fill="#646A73" text-anchor="end">2</text>
+<line x1="76.2" y1="272" x2="900.1" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="66.2" y="276" font-size="12" fill="#646A73" text-anchor="end">2.2</text>
+<line x1="76.2" y1="212" x2="900.1" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="66.2" y="216" font-size="12" fill="#646A73" text-anchor="end">2.4</text>
+<line x1="76.2" y1="152" x2="900.1" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="66.2" y="156" font-size="12" fill="#646A73" text-anchor="end">2.6</text>
+<text x="76.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">0.2T</text>
+<text x="213.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">0.5T</text>
+<text x="350.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">1.0T</text>
+<text x="488.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">1.4T</text>
+<text x="625.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">1.7T</text>
+<text x="762.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">1.85T</text>
+<text x="900.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">2.0T</text>
+<text x="488.2" y="498" font-size="12" fill="#646A73" text-anchor="middle">累计训练 Token 数</text>
+<polyline points="76.2,218 213.6,269 350.9,302 488.2,320 625.5,329 762.8,335 900.1,338" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="76.2" cy="218" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="213.6" cy="269" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="350.9" cy="302" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="488.2" cy="320" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="625.5" cy="329" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="762.8" cy="335" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="900.1" cy="338" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="76.2,239 213.6,299 350.9,341 488.2,362 625.5,374 762.8,380 900.1,386" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="76.2" cy="239" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="213.6" cy="299" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="350.9" cy="341" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="488.2" cy="362" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="625.5" cy="374" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="762.8" cy="380" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="900.1" cy="386" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<polyline points="76.2,245 213.6,308 350.9,353 488.2,377 625.5,389 762.8,410 900.1,425" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="76.2" cy="245" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="213.6" cy="308" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="213.6" y="330" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">2.08</text>
+<circle cx="350.9" cy="353" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="350.9" y="375" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">1.93</text>
+<circle cx="488.2" cy="377" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="488.2" y="399" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">1.85</text>
+<circle cx="625.5" cy="389" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="625.5" y="411" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">1.81</text>
+<circle cx="762.8" cy="410" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="762.8" y="398" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">1.74</text>
+<circle cx="900.1" cy="425" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="912.1" y="342.5" font-size="13" fill="#D83931" font-weight="bold">原始去重不足网页语料</text>
+<text x="912.1" y="390.5" font-size="13" fill="#D46B08" font-weight="bold">工业清洗加 MinHash 去重</text>
+<text x="912.1" y="426" font-size="13" fill="#245BDB" font-weight="bold">清洗去重加末期退火配比</text>
+<text x="912.1" y="442" font-size="12" fill="#245BDB">1.69</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文依据 FineWeb-Edu、DCLM 与退火缩放规律整理示意</text>
+</svg>

@@ -1,0 +1,51 @@
+{
+  "type": "timeline",
+  "title": "Warp 分工与三级流水线把 TMA 访存完全藏进张量核计算里",
+  "subtitle": "展示 Hopper/Blackwell 单 SM 上生产者与消费者 Warp 组的异步重叠周期（单位：相对周期）",
+  "source": "来源：本文按 Hopper/Blackwell Warp Specialization 流水线模型整理",
+  "axis": {"min": 0, "max": 100, "ticks": [0, 20, 40, 60, 80, 100], "unit": " cyc"},
+  "legend": [
+    {"label": "TMA 异步加载", "tone": "contrast"},
+    {"label": "张量核主计算", "tone": "main"},
+    {"label": "量化与写回", "tone": "good"},
+    {"label": "后续重叠波次", "tone": "base"}
+  ],
+  "markers": [
+    {"at": 20, "label": "阶段 0 就绪", "tone": "base"},
+    {"at": 80, "label": "主循环收尾", "tone": "base"}
+  ],
+  "lanes": [
+    {
+      "label": "Producer Warp 组（TMA）",
+      "spans": [
+        {"start": 0, "end": 20, "text": "TMA Tile 0", "tone": "contrast", "emph": true},
+        {"start": 20, "end": 40, "text": "TMA Tile 1", "tone": "base"},
+        {"start": 40, "end": 60, "text": "TMA Tile 2", "tone": "base"},
+        {"start": 60, "end": 80, "text": "TMA Tile 3", "tone": "base"}
+      ]
+    },
+    {
+      "label": "Consumer 组 A（MMA）",
+      "spans": [
+        {"start": 20, "end": 40, "text": "MMA Tile 0", "tone": "main", "emph": true},
+        {"start": 40, "end": 60, "text": "MMA Tile 1", "tone": "base"},
+        {"start": 60, "end": 80, "text": "MMA Tile 2", "tone": "base"},
+        {"start": 80, "end": 95, "text": "MMA Tile 3", "tone": "base"}
+      ]
+    },
+    {
+      "label": "Consumer 组 B（交错发射）",
+      "spans": [
+        {"start": 24, "end": 44, "text": "Tile 0 交错", "tone": "base", "dashed": true},
+        {"start": 44, "end": 64, "text": "Tile 1 交错", "tone": "base", "dashed": true},
+        {"start": 64, "end": 84, "text": "Tile 2 交错", "tone": "base", "dashed": true}
+      ]
+    },
+    {
+      "label": "Epilogue 与 TMA Store",
+      "spans": [
+        {"start": 82, "end": 100, "text": "FP8 块缩放与写回 HBM", "tone": "good", "emph": true}
+      ]
+    }
+  ]
+}

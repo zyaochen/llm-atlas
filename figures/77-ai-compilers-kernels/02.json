@@ -1,0 +1,65 @@
+{
+  "type": "layers",
+  "title": "五层算子抽象沿硬件控制权递增，也沿研发与迁移成本递增",
+  "subtitle": "从自动图编译到底层汇编，每一层决定你能触达哪些 Hopper 与 Blackwell 硬件特性",
+  "source": "来源：本文按 2026 年主流 AI 编译器与内核生态整理",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "L1 图级编译",
+      "note": "最高可移植性",
+      "tone": "good",
+      "items": [
+        {"label": "torch.compile", "sub": "FX 图捕获与守护"},
+        {"label": "TorchInductor", "sub": "自动融合逐元素与归约"}
+      ]
+    },
+    {
+      "name": "L2 Block 级 DSL",
+      "note": "工程甜点区",
+      "tone": "main",
+      "items": [
+        {"label": "Triton", "sub": "块级编程，自动排布内存"},
+        {"label": "自动调优", "sub": "覆盖 80% 自定义融合需求"}
+      ]
+    },
+    {
+      "name": "L3 Tile 与流水 DSL",
+      "note": "兼顾效率与控制",
+      "tone": "main",
+      "items": [
+        {"label": "TileLang", "sub": "显式 Tile、Shared Mem 与流水线"},
+        {"label": "多后端扩展", "sub": "面向 MLA 与线性注意力快速迭代"}
+      ]
+    },
+    {
+      "name": "L4 硬件原语 DSL",
+      "note": "直达张量核极限",
+      "tone": "contrast",
+      "items": [
+        {"label": "CuTe DSL / CUTLASS 4", "sub": "显式 TMA、WGMMA/UMMA 与 Layout"},
+        {"label": "Warp Specialization", "sub": "手控生产者消费者角色分工"}
+      ]
+    },
+    {
+      "name": "L5 汇编与专用库",
+      "note": "最后 10% 峰值",
+      "tone": "risk",
+      "items": [
+        {"label": "PTX / SASS 调优", "sub": "精细调度寄存器与指令发射"},
+        {"label": "FlashInfer / DeepGEMM", "sub": "固化旗舰架构内核供引擎直调"}
+      ]
+    }
+  ],
+  "side": {
+    "title": "关键硬件机制暴露度",
+    "tone": "base",
+    "items": [
+      "L1：黑盒自动生成",
+      "L2：隐式使用 TMA/SMEM",
+      "L3：显式控制片上缓冲",
+      "L4：精细编排 Warp 与 TMEM",
+      "L5：指令级流水与寄存器排布"
+    ]
+  }
+}

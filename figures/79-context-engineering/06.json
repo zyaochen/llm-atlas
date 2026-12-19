@@ -1,0 +1,15 @@
+{
+  "type": "cycle",
+  "title": "用轨迹观测与回归评测驱动上下文策略持续迭代",
+  "subtitle": "围绕缓存命中率、有效信息密度、延续成功率与单任务美元成本四项指标持续校准",
+  "source": "来源：本文整理",
+  "center": "四维指标平衡",
+  "numbered": true,
+  "steps": [
+    {"title": "采集全链路轨迹", "sub": "记录前缀命中与各区占比", "tone": "base"},
+    {"title": "定位衰减拐点", "sub": "区分噪声污染与压缩丢数", "tone": "contrast"},
+    {"title": "调整预算与原语", "sub": "优化卸载阈值与摘要槽位", "tone": "main", "emph": true},
+    {"title": "离线回放基准", "sub": "重放真实长程失败轨迹", "tone": "good"},
+    {"title": "灰度验证上线", "sub": "对照单任务成本与成功率", "tone": "good"}
+  ]
+}

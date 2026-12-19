@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 744" width="1200" height="744">
+<rect x="0" y="0" width="1200" height="744" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">五层算子抽象沿硬件控制权递增，也沿研发与迁移成本递增</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从自动图编译到底层汇编，每一层决定你能触达哪些 Hopper 与 Blackwell 硬件特性</text>
+<rect x="40" y="128" width="852.3" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#2EA121" font-weight="bold">L1 图级编译</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">最高可移植性</text>
+<rect x="280" y="144" width="292.1" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="426.1" y="167" font-size="14" fill="#1F2329" text-anchor="middle">torch.compile</text>
+<text x="426.1" y="187" font-size="12" fill="#646A73" text-anchor="middle">FX 图捕获与守护</text>
+<rect x="584.1" y="144" width="292.1" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="730.2" y="167" font-size="14" fill="#1F2329" text-anchor="middle">TorchInductor</text>
+<text x="730.2" y="187" font-size="12" fill="#646A73" text-anchor="middle">自动融合逐元素与归约</text>
+<polyline points="466.1,219 466.1,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="460.1,231 466.1,241 472.1,231" fill="#8F959E"/>
+<rect x="40" y="244" width="852.3" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#245BDB" font-weight="bold">L2 Block 级 DSL</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">工程甜点区</text>
+<rect x="280" y="260" width="292.1" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="426.1" y="283" font-size="14" fill="#1F2329" text-anchor="middle">Triton</text>
+<text x="426.1" y="303" font-size="12" fill="#646A73" text-anchor="middle">块级编程，自动排布内存</text>
+<rect x="584.1" y="260" width="292.1" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="730.2" y="283" font-size="14" fill="#1F2329" text-anchor="middle">自动调优</text>
+<text x="730.2" y="303" font-size="12" fill="#646A73" text-anchor="middle">覆盖 80% 自定义融合需求</text>
+<polyline points="466.1,335 466.1,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="460.1,347 466.1,357 472.1,347" fill="#8F959E"/>
+<rect x="40" y="360" width="852.3" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#245BDB" font-weight="bold">L3 Tile 与流水 DSL</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">兼顾效率与控制</text>
+<rect x="280" y="376" width="292.1" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="426.1" y="399" font-size="14" fill="#1F2329" text-anchor="middle">TileLang</text>
+<text x="426.1" y="419" font-size="12" fill="#646A73" text-anchor="middle">显式 Tile、Shared Mem 与流水线</text>
+<rect x="584.1" y="376" width="292.1" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="730.2" y="399" font-size="14" fill="#1F2329" text-anchor="middle">多后端扩展</text>
+<text x="730.2" y="419" font-size="12" fill="#646A73" text-anchor="middle">面向 MLA 与线性注意力快速迭代</text>
+<polyline points="466.1,451 466.1,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="460.1,463 466.1,473 472.1,463" fill="#8F959E"/>
+<rect x="40" y="476" width="852.3" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="516.8" font-size="18" fill="#D46B08" font-weight="bold">L4 硬件原语 DSL</text>
+<text x="60" y="538.2" font-size="12" fill="#646A73">直达张量核极限</text>
+<rect x="280" y="492" width="292.1" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="426.1" y="515" font-size="14" fill="#1F2329" text-anchor="middle">CuTe DSL / CUTLASS 4</text>
+<text x="426.1" y="535" font-size="12" fill="#646A73" text-anchor="middle">显式 TMA、WGMMA/UMMA 与 Layout</text>
+<rect x="584.1" y="492" width="292.1" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="730.2" y="515" font-size="14" fill="#1F2329" text-anchor="middle">Warp Specialization</text>
+<text x="730.2" y="535" font-size="12" fill="#646A73" text-anchor="middle">手控生产者消费者角色分工</text>
+<polyline points="466.1,567 466.1,579" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="460.1,579 466.1,589 472.1,579" fill="#8F959E"/>
+<rect x="40" y="592" width="852.3" height="88" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="632.8" font-size="18" fill="#D83931" font-weight="bold">L5 汇编与专用库</text>
+<text x="60" y="654.2" font-size="12" fill="#646A73">最后 10% 峰值</text>
+<rect x="280" y="608" width="292.1" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="426.1" y="631" font-size="14" fill="#1F2329" text-anchor="middle">PTX / SASS 调优</text>
+<text x="426.1" y="651" font-size="12" fill="#646A73" text-anchor="middle">精细调度寄存器与指令发射</text>
+<rect x="584.1" y="608" width="292.1" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="730.2" y="631" font-size="14" fill="#1F2329" text-anchor="middle">FlashInfer / DeepGEMM</text>
+<text x="730.2" y="651" font-size="12" fill="#646A73" text-anchor="middle">固化旗舰架构内核供引擎直调</text>
+<rect x="904.3" y="128" width="255.7" height="552" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="side"/>
+<text x="1032.2" y="162" font-size="18" fill="#646A73" font-weight="bold" text-anchor="middle">关键硬件机制暴露度</text>
+<rect x="920.3" y="184" width="223.7" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1032.2" y="211" font-size="14" fill="#1F2329" text-anchor="middle">L1：黑盒自动生成</text>
+<rect x="920.3" y="238" width="223.7" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1032.2" y="265" font-size="14" fill="#1F2329" text-anchor="middle">L2：隐式使用 TMA/SMEM</text>
+<rect x="920.3" y="292" width="223.7" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1032.2" y="319" font-size="14" fill="#1F2329" text-anchor="middle">L3：显式控制片上缓冲</text>
+<rect x="920.3" y="346" width="223.7" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1032.2" y="373" font-size="14" fill="#1F2329" text-anchor="middle">L4：精细编排 Warp 与 TMEM</text>
+<rect x="920.3" y="400" width="223.7" height="44" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1"/>
+<text x="1032.2" y="427" font-size="14" fill="#1F2329" text-anchor="middle">L5：指令级流水与寄存器排布</text>
+<text x="40" y="720" font-size="12" fill="#646A73" data-role="source">来源：本文按 2026 年主流 AI 编译器与内核生态整理</text>
+</svg>

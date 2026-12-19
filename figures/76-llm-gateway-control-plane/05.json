@@ -1,0 +1,19 @@
+{
+  "type": "table",
+  "title": "六套开源网关与推理路由器在架构定位与 KV 感知上明显分化",
+  "subtitle": "按控制面定位、转发开销、KV 前缀感知与 PD 分离协同四项核心能力横向对照",
+  "source": "来源：各项目 2026 年公开文档与架构源码整理",
+  "aspect": "wide",
+  "density": "compact",
+  "columns": ["项目", "定位与语言", "网关转发开销", "KV 前缀感知", "PD 分离协同", "典型适用场景"],
+  "highlight_row": 4,
+  "tone": "main",
+  "rows": [
+    ["Gateway API Inference Ext.", "K8s 标准扩展 / Go", "低（Envoy 扩展）", "Endpoint Picker 评分", "支持自定义调度插件", "K8s 统一入口与多引擎平台"],
+    ["Envoy AI Gateway", "企业入口网关 / Go+C++", "极低（<1 ms）", "依赖后端路由扩展", "聚焦入口治理非细粒度 PD", "多云 API 统一安全与配额"],
+    ["LiteLLM Proxy", "多提供商代理 / Python", "偏高（5–15 ms）", "基础路由不含引擎树", "不支持细粒度 PD 编排", "快速接入百家模型与账单管理"],
+    ["Bifrost", "高性能网关 / Go", "极低（<1 ms）", "插件化支持路由扩展", "轻量适配自建推理池", "高并发多模型统一低延迟代理"],
+    ["vLLM llm-d", "分布式推理控制面 / Go+Py", "低（EPP 协作）", {"text": "全局 KV 索引加负载加权", "tone": "good", "bold": true}, {"text": "原生 NIXL PD 联合调度", "tone": "good", "bold": true}, "大规模自建 vLLM 生产集群"],
+    ["SGLang Router", "引擎原生路由器 / Rust", "极低（亚毫秒）", {"text": "全局 RadixTree 前缀匹配", "tone": "good", "bold": true}, {"text": "原生 PD 池路由与热迁移", "tone": "good", "bold": true}, "高前缀复用 Agent 与 SGLang 集群"]
+  ]
+}

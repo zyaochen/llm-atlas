@@ -1,0 +1,17 @@
+{
+  "type": "flow",
+  "title": "百亿级网页原始语料经六道工业过滤，最终仅留 6% 进预训练",
+  "subtitle": "从 Common Crawl 原始抓取到训练分片的典型保留率漏斗，关键缩减发生在启发式过滤与去重",
+  "source": "来源：本文参照 FineWeb / DCLM / Nemotron-CC 公开处理比例整理",
+  "direction": "right",
+  "per_row": 3,
+  "numbered": true,
+  "steps": [
+    {"title": "格式抽取保真", "metric": "100%", "lines": ["HTML/PDF 还原", "保留公式与代码块"], "tone": "base"},
+    {"title": "语言与启发过滤", "metric": "42%", "lines": ["去模板、导航与乱码", "长度与符号比检查"], "tone": "contrast"},
+    {"title": "精确与模糊去重", "metric": "22%", "lines": ["URL 加行级哈希", "MinHash-LSH 跨快照"], "tone": "main", "emph": true},
+    {"title": "模型质量打分", "metric": "9%", "lines": ["教育与推理分类器", "淘汰低信息密度页"], "tone": "main", "emph": true},
+    {"title": "语义去重与脱敏", "metric": "6.5%", "lines": ["嵌入聚类删近义副本", "PII 与毒性过滤"], "tone": "good"},
+    {"title": "防污染隔离分片", "metric": "6.0%", "lines": ["13-gram 剔除评测集", "写入血缘哈希清单"], "tone": "good"}
+  ]
+}

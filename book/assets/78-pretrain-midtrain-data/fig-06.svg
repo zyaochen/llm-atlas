@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1300 524" width="1300" height="524">
+<rect x="0" y="0" width="1300" height="524" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">预训练与中训语料上线前必须通过五道数据质量与血缘验收</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">每道验收对应明确检测指标、警戒阈值与处置动作，防止脏分片拖垮数周训练</text>
+<rect x="40" y="128" width="1220" height="332" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1218" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1218" height="12" fill="#F5F6F7"/>
+<rect x="41" y="336" width="1218" height="62" fill="#F0F4FF"/>
+<line x1="40" y1="172" x2="1260" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="234" x2="1259" y2="234" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="274" x2="1259" y2="274" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="336" x2="1259" y2="336" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="398" x2="1259" y2="398" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="336" x2="1259" y2="336" stroke="#82A7FC" stroke-width="1"/>
+<line x1="41" y1="398" x2="1259" y2="398" stroke="#82A7FC" stroke-width="1"/>
+<rect x="40" y="128" width="1220" height="332" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">验收维度</text>
+<text x="212.7" y="155" font-size="14" fill="#1F2329" font-weight="bold">核心观测指标</text>
+<text x="472.2" y="155" font-size="14" fill="#1F2329" font-weight="bold">健康阈值</text>
+<text x="692" y="155" font-size="14" fill="#1F2329" font-weight="bold">异常信号</text>
+<text x="945.6" y="155" font-size="14" fill="#1F2329" font-weight="bold">阻断与修复动作</text>
+<text x="58" y="196.9" font-size="14" fill="#1F2329">格式与词元</text>
+<text x="58" y="218.9" font-size="14" fill="#1F2329">保真</text>
+<text x="212.7" y="207.9" font-size="14" fill="#1F2329">公式/代码转义损毁率</text>
+<text x="472.2" y="207.9" font-size="14" fill="#1F2329">＜ 0.3%</text>
+<text x="692" y="207.9" font-size="14" fill="#1F2329">数学符号变乱码、缩进丢失</text>
+<text x="945.6" y="207.9" font-size="14" fill="#1F2329">回退抽取器规则并重跑对应源</text>
+<text x="58" y="258.9" font-size="14" fill="#1F2329">去重残留度</text>
+<text x="212.7" y="258.9" font-size="14" fill="#1F2329">跨分片 13-gram 重复率</text>
+<text x="472.2" y="258.9" font-size="14" fill="#1F2329">＜ 1.5%</text>
+<text x="692" y="258.9" font-size="14" fill="#1F2329">热点模板反复出现致过拟合</text>
+<text x="945.6" y="258.9" font-size="14" fill="#1F2329">加严 MinHash 阈值与跨快照去重</text>
+<text x="58" y="309.9" font-size="14" fill="#1F2329">评测集防污染</text>
+<text x="212.7" y="309.9" font-size="14" fill="#1F2329">基准 N-gram 与语义重合率</text>
+<text x="472.2" y="309.9" font-size="14" fill="#2EA121" font-weight="bold">0% 精确重合</text>
+<text x="692" y="298.9" font-size="14" fill="#1F2329">验证集损失虚低而真实泛</text>
+<text x="692" y="320.9" font-size="14" fill="#1F2329">化差</text>
+<text x="945.6" y="309.9" font-size="14" fill="#1F2329">剔除污染文档并留存审计摘要</text>
+<text x="58" y="360.9" font-size="14" fill="#245BDB" font-weight="bold">配比与长度</text>
+<text x="58" y="382.9" font-size="14" fill="#245BDB" font-weight="bold">分布</text>
+<text x="212.7" y="371.9" font-size="14" fill="#245BDB" font-weight="bold">实际采样比例偏移与填充率</text>
+<text x="472.2" y="360.9" font-size="14" fill="#245BDB" font-weight="bold">偏移 ＜ 1%，填充</text>
+<text x="472.2" y="382.9" font-size="14" fill="#245BDB" font-weight="bold">＜ 2%</text>
+<text x="692" y="371.9" font-size="14" fill="#245BDB" font-weight="bold">长文被截断或短文占比失衡</text>
+<text x="945.6" y="360.9" font-size="14" fill="#245BDB" font-weight="bold">改用 Best-Fit Packing 并重写配</text>
+<text x="945.6" y="382.9" font-size="14" fill="#245BDB" font-weight="bold">比表</text>
+<text x="58" y="433.9" font-size="14" fill="#1F2329">血缘与复现性</text>
+<text x="212.7" y="422.9" font-size="14" fill="#1F2329">分片 SHA-256 与随机种</text>
+<text x="212.7" y="444.9" font-size="14" fill="#1F2329">子锁</text>
+<text x="472.2" y="433.9" font-size="14" fill="#1F2329">100% 可回溯</text>
+<text x="692" y="433.9" font-size="14" fill="#1F2329">梯度尖峰无法定位具体批次</text>
+<text x="945.6" y="422.9" font-size="14" fill="#1F2329">锁定不可变 Manifest 与样本偏移</text>
+<text x="945.6" y="444.9" font-size="14" fill="#1F2329">日志</text>
+<text x="40" y="500" font-size="12" fill="#646A73" data-role="source">来源：本文第 6 章数据血缘与复现审计清单整理</text>
+</svg>

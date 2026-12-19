@@ -1,0 +1,29 @@
+{
+  "type": "sequence",
+  "title": "两阶段预扣与断连回收堵住流式推理的配额泄漏",
+  "subtitle": "上半段为正常流式实扣结算，下半段展示客户端中途断连时的上游中止与余量退还",
+  "source": "来源：本文按生产 Token 限流器状态机整理",
+  "actors": [
+    {"name": "客户端", "sub": "SSE 调用方", "tone": "base"},
+    {"name": "推理网关", "sub": "控制面代理", "tone": "main"},
+    {"name": "配额账本", "sub": "Redis Lua", "tone": "contrast"},
+    {"name": "推理引擎", "sub": "vLLM/SGLang", "tone": "good"}
+  ],
+  "sections": [
+    {"at": 0, "label": "阶段一：准入估算与原子预扣"},
+    {"at": 4, "label": "阶段二：正常结束按实扣回补"},
+    {"at": 7, "label": "阶段三：客户端断连回收"}
+  ],
+  "messages": [
+    {"from": "客户端", "to": "推理网关", "text": "POST /chat/completions (stream=true)"},
+    {"from": "推理网关", "to": "配额账本", "text": "预扣 prompt_est + max_tokens_cap"},
+    {"from": "配额账本", "to": "推理网关", "text": "租约通过 (lease_id, TTL=180s)", "reply": true},
+    {"from": "推理网关", "to": "推理引擎", "text": "转发请求并透传 request_id"},
+    {"from": "推理引擎", "to": "推理网关", "text": "SSE chunk + usage 真实计数", "reply": true},
+    {"from": "推理网关", "to": "客户端", "text": "流式透传与 [DONE]", "reply": true},
+    {"from": "推理网关", "to": "配额账本", "text": "实扣结算并退还多扣预留额"},
+    {"from": "客户端", "to": "推理网关", "text": "TCP RST / Context Cancel"},
+    {"from": "推理网关", "to": "推理引擎", "text": "AbortRequest 立即释放 KV 槽位"},
+    {"from": "推理网关", "to": "配额账本", "text": "按已发 chunk 实扣并关闭租约"}
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "type": "graph",
+  "title": "把事件日志当唯一真相源，上下文只是可重建的投影视图",
+  "subtitle": "持久状态机将不可变事件流、确定性投影器、幂等工具执行与校验记忆写回彻底解耦",
+  "source": "来源：本文第 5 章长运行 Agent 持久状态机架构整理",
+  "stages": [
+    {
+      "name": "真相源存储",
+      "nodes": [
+        {"id": "log", "title": "追加事件日志", "sub": "Event Log 与单调序号", "tone": "main", "emph": true},
+        {"id": "art", "title": "工件对象存储", "sub": "大输出与文件快照", "tone": "base"}
+      ]
+    },
+    {
+      "name": "视图投影",
+      "nodes": [
+        {"id": "proj", "title": "上下文投影器", "sub": "按日志重放与四区预算", "tone": "contrast"}
+      ]
+    },
+    {
+      "name": "模型与执行",
+      "nodes": [
+        {"id": "llm", "title": "LLM 决策步", "sub": "产出工具调用计划", "tone": "main"},
+        {"id": "tool", "title": "幂等工具执行器", "sub": "带幂等键防重放副作用", "tone": "good"}
+      ]
+    },
+    {
+      "name": "校验与写回",
+      "nodes": [
+        {"id": "ver", "title": "写回核验器", "sub": "防幻觉污染长期记忆", "tone": "risk"},
+        {"id": "mem", "title": "长期记忆库", "sub": "仅存已验证事实", "tone": "extra"}
+      ]
+    }
+  ],
+  "edges": [
+    {"from": "log", "to": "proj", "weight": "heavy", "tone": "main"},
+    {"from": "art", "to": "proj", "dashed": true},
+    {"from": "proj", "to": "llm", "weight": "heavy", "tone": "main"},
+    {"from": "llm", "to": "tool"},
+    {"from": "tool", "to": "log", "label": "写回事件", "dashed": true, "tone": "good"},
+    {"from": "tool", "to": "ver"},
+    {"from": "ver", "to": "mem", "tone": "good"}
+  ]
+}

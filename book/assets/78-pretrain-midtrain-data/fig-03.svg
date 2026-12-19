@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 644" width="1200" height="644">
+<rect x="0" y="0" width="1200" height="644" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">从预训练到中训退火，语料重心由通用网页转向代码数学与合成数据</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对照三个训练阶段各领域 Token 占比变化（单位：百分比），体现数据配比的动态演进</text>
+<rect x="227.2" y="130" width="12" height="12" rx="3" fill="#BBBFC4"/>
+<text x="245.2" y="141" font-size="13" fill="#646A73">预训练主阶段</text>
+<rect x="357.9" y="130" width="12" height="12" rx="3" fill="#FF8800"/>
+<text x="375.9" y="141" font-size="13" fill="#646A73">中训爬坡阶段</text>
+<rect x="488.6" y="130" width="12" height="12" rx="3" fill="#3370FF"/>
+<text x="506.6" y="141" font-size="13" fill="#646A73">退火收尾阶段</text>
+<text x="213.2" y="198.9" font-size="14" fill="#1F2329" text-anchor="end">高质量通用网页与百科</text>
+<rect x="227.2" y="160" width="932.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="227.2" y="160" width="876.6" height="20" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="1111.8" y="174.5" font-size="13" fill="#646A73">62%</text>
+<rect x="227.2" y="184" width="932.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="227.2" y="184" width="494.9" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="730.1" y="198.5" font-size="13" fill="#646A73">35%</text>
+<rect x="227.2" y="208" width="932.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="227.2" y="208" width="254.5" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="489.7" y="222.5" font-size="13" fill="#646A73">18%</text>
+<text x="213.2" y="286.9" font-size="14" fill="#1F2329" text-anchor="end">代码仓库与技术文档</text>
+<rect x="227.2" y="248" width="932.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="227.2" y="248" width="254.5" height="20" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="489.7" y="262.5" font-size="13" fill="#646A73">18%</text>
+<rect x="227.2" y="272" width="932.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="227.2" y="272" width="395.9" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="631.1" y="286.5" font-size="13" fill="#646A73">28%</text>
+<rect x="227.2" y="296" width="932.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="227.2" y="296" width="424.2" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="659.4" y="310.5" font-size="13" fill="#646A73">30%</text>
+<text x="213.2" y="374.9" font-size="14" fill="#1F2329" text-anchor="end">数学推理与 STEM 语料</text>
+<rect x="227.2" y="336" width="932.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="227.2" y="336" width="113.1" height="20" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="348.4" y="350.5" font-size="13" fill="#646A73">8%</text>
+<rect x="227.2" y="360" width="932.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="227.2" y="360" width="254.5" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="489.7" y="374.5" font-size="13" fill="#646A73">18%</text>
+<rect x="227.2" y="384" width="932.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="227.2" y="384" width="339.3" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="574.6" y="398.5" font-size="13" fill="#646A73">24%</text>
+<text x="213.2" y="462.9" font-size="14" fill="#1F2329" text-anchor="end">高密度合成推理与教科书</text>
+<rect x="227.2" y="424" width="932.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="227.2" y="424" width="56.6" height="20" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="291.8" y="438.5" font-size="13" fill="#646A73">4%</text>
+<rect x="227.2" y="448" width="932.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="227.2" y="448" width="155.5" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="390.8" y="462.5" font-size="13" fill="#646A73">11%</text>
+<rect x="227.2" y="472" width="932.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="227.2" y="472" width="282.8" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="518" y="486.5" font-size="13" fill="#646A73">20%</text>
+<text x="213.2" y="550.9" font-size="14" fill="#1F2329" text-anchor="end">长文档与多语言专业语料</text>
+<rect x="227.2" y="512" width="932.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="227.2" y="512" width="113.1" height="20" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="348.4" y="526.5" font-size="13" fill="#646A73">8%</text>
+<rect x="227.2" y="536" width="932.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="227.2" y="536" width="113.1" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="348.4" y="550.5" font-size="13" fill="#646A73">8%</text>
+<rect x="227.2" y="560" width="932.8" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="227.2" y="560" width="113.1" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="348.4" y="574.5" font-size="13" fill="#646A73">8%</text>
+<text x="40" y="620" font-size="12" fill="#646A73" data-role="source">来源：本文综合 OLMo 2、Qwen3 与 Llama 3 公开配比趋势整理</text>
+</svg>
