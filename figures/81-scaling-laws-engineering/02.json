@@ -1,0 +1,61 @@
+{
+  "type": "line",
+  "title": "超过 Critical Batch Size 后加大批次几乎不再省步数",
+  "subtitle": "依据 S(B) ≈ Smin + Emin/B 与 E(B) ≈ Emin + B·Smin，Bcrit 是时间与样本效率的双重拐点",
+  "source": "来源：本文第 3 章梯度噪声尺度与批次权衡建模",
+  "x": {
+    "labels": [
+      "0.1×",
+      "0.25×",
+      "0.5×",
+      "1× Bcrit",
+      "2×",
+      "4×",
+      "8×"
+    ],
+    "title": "批次大小相对 Bcrit 倍数"
+  },
+  "y": {
+    "title": "相对理论下限倍数（越低越省）",
+    "min": 0,
+    "max": 12,
+    "unit": "x"
+  },
+  "series": [
+    {
+      "name": "所需优化步数 S / Smin",
+      "values": [
+        11.0,
+        5.0,
+        3.0,
+        2.0,
+        1.5,
+        1.25,
+        1.12
+      ],
+      "tone": "main",
+      "labels": true
+    },
+    {
+      "name": "消耗样本总量 E / Emin",
+      "values": [
+        1.1,
+        1.25,
+        1.5,
+        2.0,
+        3.0,
+        5.0,
+        9.0
+      ],
+      "tone": "risk",
+      "labels": true
+    }
+  ],
+  "notes": [
+    {
+      "series": 0,
+      "index": 3,
+      "text": "B = Bcrit：步数与样本均处 2× 平衡点"
+    }
+  ]
+}

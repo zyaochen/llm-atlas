@@ -1,0 +1,35 @@
+{
+  "type": "bars",
+  "title": "推理总量越大，全生命周期总成本越偏向小模型深度过训练",
+  "subtitle": "在相同目标质量与高并发旗舰服务（Q = 20T tokens）下，对比四种过训练倍数的相对总成本",
+  "source": "来源：本文第 5 章 Ctotal = Ctrain + Q·Cinfer(N) 经济账建模",
+  "unit": "x",
+  "rows": [
+    {
+      "label": "训练最优（20 tok/param，大 N）",
+      "value": 28.0,
+      "tone": "risk",
+      "note": "推理占九成"
+    },
+    {
+      "label": "轻度过训练（60 tok/param）",
+      "value": 16.4,
+      "tone": "contrast"
+    },
+    {
+      "label": "中度过训练（150 tok/param）",
+      "value": 11.5,
+      "tone": "main"
+    },
+    {
+      "label": "深度过训练（400 tok/param，小 N）",
+      "value": 8.2,
+      "tone": "good",
+      "note": "总账最省"
+    }
+  ],
+  "ref": {
+    "value": 10.0,
+    "label": "推理预算线"
+  }
+}

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 488" width="1200" height="488">
+<rect x="0" y="0" width="1200" height="488" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">六维审计清单在立项前拦住多模态架构的隐性退化</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">围绕信息保真、Token 预算、时空结构、融合位置、损失归约与输出解码六道关口量化核验</text>
+<rect x="40" y="128" width="1120" height="296" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="340" width="1118" height="42" fill="#F0FBEF"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="382" x2="1159" y2="382" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#8EE085" stroke-width="1"/>
+<line x1="41" y1="382" x2="1159" y2="382" stroke="#8EE085" stroke-width="1"/>
+<rect x="40" y="128" width="1120" height="296" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">审计维度</text>
+<text x="268.5" y="155" font-size="14" fill="#1F2329" font-weight="bold">核心量化指标</text>
+<text x="567.6" y="155" font-size="14" fill="#1F2329" font-weight="bold">高频失效表现</text>
+<text x="849.9" y="155" font-size="14" fill="#1F2329" font-weight="bold">工程对策</text>
+<text x="58" y="197.9" font-size="14" fill="#1F2329">视觉编码保真</text>
+<text x="268.5" y="197.9" font-size="14" fill="#1F2329">OCR、小字定位与重建误差</text>
+<text x="567.6" y="197.9" font-size="14" fill="#1F2329">识物准确但图表数字全错</text>
+<text x="849.9" y="197.9" font-size="14" fill="#1F2329">原生动态分辨率或局部切片</text>
+<text x="58" y="239.9" font-size="14" fill="#1F2329">视觉 Token 账本</text>
+<text x="268.5" y="239.9" font-size="14" fill="#1F2329">长度 P95 与单请求 KV 显存</text>
+<text x="567.6" y="239.9" font-size="14" fill="#1F2329">训练可跑通但线上尾延迟崩</text>
+<text x="849.9" y="239.9" font-size="14" fill="#1F2329">锁定总预算与 2×2 Merger</text>
+<text x="58" y="281.9" font-size="14" fill="#1F2329">时空结构编码</text>
+<text x="268.5" y="281.9" font-size="14" fill="#1F2329">方位关系与视频时间戳对齐</text>
+<text x="567.6" y="281.9" font-size="14" fill="#1F2329">能描述画面但错答先后左右</text>
+<text x="849.9" y="281.9" font-size="14" fill="#1F2329">交错 MRoPE 加显式时间戳</text>
+<text x="58" y="323.9" font-size="14" fill="#1F2329">模态融合深度</text>
+<text x="268.5" y="323.9" font-size="14" fill="#1F2329">浅层 vs 输入层单点消融差</text>
+<text x="567.6" y="323.9" font-size="14" fill="#1F2329">深层推理阶段视觉证据稀释</text>
+<text x="849.9" y="323.9" font-size="14" fill="#1F2329">DeepStack 浅层多点残差注入</text>
+<text x="58" y="365.9" font-size="14" fill="#2EA121" font-weight="bold">损失归约口径</text>
+<text x="268.5" y="365.9" font-size="14" fill="#2EA121" font-weight="bold">分模态梯度范数与纯文本回归</text>
+<text x="567.6" y="365.9" font-size="14" fill="#2EA121" font-weight="bold">长视觉样本垄断或过度稀释</text>
+<text x="849.9" y="365.9" font-size="14" fill="#2EA121" font-weight="bold">平方根按 Token 归约加课程调度</text>
+<text x="58" y="407.9" font-size="14" fill="#1F2329">解码与生成</text>
+<text x="268.5" y="407.9" font-size="14" fill="#1F2329">重建上限、吞吐与安全过滤</text>
+<text x="567.6" y="407.9" font-size="14" fill="#1F2329">误拿理解编码器做像素生成</text>
+<text x="849.9" y="407.9" font-size="14" fill="#1F2329">离散码本或外接扩散解码头</text>
+<text x="40" y="464" font-size="12" fill="#646A73" data-role="source">来源：本文第 6 章多模态架构工程选型清单整理</text>
+</svg>

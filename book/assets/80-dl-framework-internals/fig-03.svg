@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 446" width="1200" height="446">
+<rect x="0" y="0" width="1200" height="446" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">形状变换与常用算子在前反向间构成精确的伴随对偶</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">所有线性形状操作满足 y = Mx 时，反向必然对应转置算子 x̄ = Mᵀȳ</text>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="340" width="1118" height="41" rx="11" fill="#F0FBEF"/>
+<rect x="41" y="340" width="11" height="11" fill="#F0FBEF"/>
+<rect x="1148" y="340" width="11" height="11" fill="#F0FBEF"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#8EE085" stroke-width="1"/>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">算子类别</text>
+<text x="232.1" y="155" font-size="14" fill="#1F2329" font-weight="bold">前向操作</text>
+<text x="497.2" y="155" font-size="14" fill="#1F2329" font-weight="bold">反向伴随算子</text>
+<text x="852" y="155" font-size="14" fill="#1F2329" font-weight="bold">关键工程注意点</text>
+<text x="58" y="197.9" font-size="14" fill="#1F2329">矩阵乘法</text>
+<text x="232.1" y="197.9" font-size="14" fill="#1F2329">C = A @ B</text>
+<text x="497.2" y="197.9" font-size="14" fill="#1F2329">Ā = C̄ @ Bᵀ，B̄ = Aᵀ @ C̄</text>
+<text x="852" y="197.9" font-size="14" fill="#1F2329">一次前向对应两次反向 GEMM</text>
+<text x="58" y="239.9" font-size="14" fill="#1F2329">广播扩张</text>
+<text x="232.1" y="239.9" font-size="14" fill="#1F2329">BroadcastTo(shape)</text>
+<text x="497.2" y="239.9" font-size="14" fill="#1F2329">沿扩张轴 Summation 后恢复形状</text>
+<text x="852" y="239.9" font-size="14" fill="#1F2329">需校验维度秩对齐与 size-1 轴</text>
+<text x="58" y="281.9" font-size="14" fill="#1F2329">维度置换</text>
+<text x="232.1" y="281.9" font-size="14" fill="#1F2329">Permute(axes)</text>
+<text x="497.2" y="281.9" font-size="14" fill="#1F2329">逆置换 Permute(inv_axes)</text>
+<text x="852" y="281.9" font-size="14" fill="#1F2329">仅改视图步长，无需拷贝数据</text>
+<text x="58" y="323.9" font-size="14" fill="#1F2329">拼接拆分</text>
+<text x="232.1" y="323.9" font-size="14" fill="#1F2329">Stack(axis)</text>
+<text x="497.2" y="323.9" font-size="14" fill="#1F2329">Split(axis) 按轴拆回梯度元组</text>
+<text x="852" y="323.9" font-size="14" fill="#1F2329">多输出梯度列表需累加归并</text>
+<text x="58" y="365.9" font-size="14" fill="#2EA121" font-weight="bold">对数软最大</text>
+<text x="232.1" y="365.9" font-size="14" fill="#2EA121" font-weight="bold">LogSoftmax(z)</text>
+<text x="497.2" y="365.9" font-size="14" fill="#2EA121" font-weight="bold">ȳ - (Σȳ)·softmax(z)</text>
+<text x="852" y="365.9" font-size="14" fill="#2EA121" font-weight="bold">不可误用逐元素 ȳ 替代行和</text>
+<text x="40" y="422" font-size="12" fill="#646A73" data-role="source">来源：本文第 2 章可微算子伴随推导整理</text>
+</svg>

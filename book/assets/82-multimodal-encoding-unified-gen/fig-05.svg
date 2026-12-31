@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">统一离散自回归靠 QK-Norm 与 z-loss 压住双模态竞争引起的范数发散</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">低熵文本与高熵视觉码本共用输出层 Softmax 时，必须从注意力内积与输出对数配分函数两端同时限幅</text>
+<text x="180" y="162.2" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">双模态失衡源</text>
+<text x="600" y="162.2" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">不稳定放大点</text>
+<text x="1020" y="162.2" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">双端稳态机制</text>
+<polyline points="294,209.7 476,209.7" fill="none" stroke="#3370FF" stroke-width="2"/>
+<polygon points="476,203.7 486,209.7 476,215.7" fill="#3370FF"/>
+<polyline points="294,294.7 356.5,294.7 356.5,209.7 476,209.7" fill="none" stroke="#FF8800" stroke-width="2"/>
+<polygon points="476,203.7 486,209.7 476,215.7" fill="#FF8800"/>
+<polyline points="294,209.7 417.5,209.7 417.5,294.7 476,294.7" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="476,288.7 486,294.7 476,300.7" fill="#8F959E"/>
+<polyline points="294,294.7 476,294.7" fill="none" stroke="#F54A45" stroke-width="2"/>
+<polygon points="476,288.7 486,294.7 476,300.7" fill="#F54A45"/>
+<polyline points="714,209.7 896,209.7" fill="none" stroke="#34C724" stroke-width="2"/>
+<polygon points="896,203.7 906,209.7 896,215.7" fill="#34C724"/>
+<polyline points="714,294.7 896,294.7" fill="none" stroke="#34C724" stroke-width="2"/>
+<polygon points="896,288.7 906,294.7 896,300.7" fill="#34C724"/>
+<rect x="70" y="177.2" width="220" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="180" y="205.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">文本 Token 流</text>
+<text x="180" y="224.9" font-size="12" fill="#646A73" text-anchor="middle">语法约束强、条件分布尖锐</text>
+<rect x="70" y="262.2" width="220" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="180" y="290.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">离散视觉码本流</text>
+<text x="180" y="309.9" font-size="12" fill="#646A73" text-anchor="middle">局部纹理高熵、序列极长</text>
+<rect x="490" y="177.2" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="600" y="205.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">注意力 QK 内积膨胀</text>
+<text x="600" y="224.9" font-size="12" fill="#646A73" text-anchor="middle">跨模态范数尺度漂移</text>
+<rect x="490" y="262.2" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="600" y="290.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">共享输出 Softmax 竞争</text>
+<text x="600" y="309.9" font-size="12" fill="#646A73" text-anchor="middle">log Z 持续漂升诱发 NaN</text>
+<rect x="910" y="177.2" width="220" height="65" rx="8" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="node"/>
+<text x="1020" y="205.1" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">QK-Norm 层内归一</text>
+<text x="1020" y="224.9" font-size="12" fill="#646A73" text-anchor="middle">锁死注意力分数尺度</text>
+<rect x="910" y="262.2" width="220" height="65" rx="8" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="node"/>
+<text x="1020" y="290.1" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">z-loss 惩罚项</text>
+<text x="1020" y="309.9" font-size="12" fill="#646A73" text-anchor="middle">1e-5·(log Z)² 锚定配分函数</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：本文第 5 章统一自回归多模态稳定性机理整理</text>
+</svg>

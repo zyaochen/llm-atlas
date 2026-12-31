@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">对数坐标上的线性斜率是幂律外推唯一可信的起点</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">同一组训练预算下，小模型略占优但斜率偏缓的方案会在大规模区间被陡斜率方案反超</text>
+<text x="40" y="140" font-size="12" fill="#646A73">可约验证损失 L - L∞（对数尺度）</text>
+<line x1="76.2" y1="452" x2="854.5" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="66.2" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="76.2" y1="377" x2="854.5" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="66.2" y="381" font-size="12" fill="#646A73" text-anchor="end">0.5</text>
+<line x1="76.2" y1="302" x2="854.5" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="66.2" y="306" font-size="12" fill="#646A73" text-anchor="end">1</text>
+<line x1="76.2" y1="227" x2="854.5" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="66.2" y="231" font-size="12" fill="#646A73" text-anchor="end">1.5</text>
+<line x1="76.2" y1="152" x2="854.5" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="66.2" y="156" font-size="12" fill="#646A73" text-anchor="end">2</text>
+<text x="76.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">1e18</text>
+<text x="206" y="474" font-size="12" fill="#646A73" text-anchor="middle">1e19</text>
+<text x="335.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">1e20</text>
+<text x="465.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">1e21</text>
+<text x="595.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">1e22</text>
+<text x="724.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">1e23</text>
+<text x="854.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">1e24</text>
+<text x="465.4" y="498" font-size="12" fill="#646A73" text-anchor="middle">训练算力预算 C（FLOPs，对数刻度）</text>
+<polyline points="76.2,287 206,323 335.7,350 465.4,371 595.1,387.5 724.8,399.5 854.5,408.5" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="76.2" cy="287" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="206" cy="323" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="335.7" cy="350" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="465.4" cy="371" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="595.1" cy="387.5" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="724.8" cy="399.5" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="854.5" cy="408.5" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<polyline points="76.2,249.5 206,311 335.7,353 465.4,383 595.1,402.5 724.8,417.5 854.5,426.5" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="76.2" cy="249.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="84.2" y="239.5" font-size="12" fill="#245BDB" font-weight="bold">1.35</text>
+<circle cx="206" cy="311" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="214" y="301" font-size="12" fill="#245BDB" font-weight="bold">0.94</text>
+<circle cx="335.7" cy="353" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="335.7" y="375" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">0.66</text>
+<circle cx="465.4" cy="383" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="465.4" y="405" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">0.46</text>
+<circle cx="595.1" cy="402.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="595.1" y="424.5" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">0.33</text>
+<circle cx="724.8" cy="417.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="724.8" y="439.5" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">0.23</text>
+<circle cx="854.5" cy="426.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="76.2,279.5 206,320 335.7,347 465.4,363.5 595.1,371 724.8,374 854.5,375.5" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="76.2" cy="279.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="206" cy="320" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="335.7" cy="347" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="465.4" cy="363.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="595.1" cy="371" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="724.8" cy="374" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="854.5" cy="375.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="866.5" y="380" font-size="13" fill="#D83931" font-weight="bold">重复过载语料（后期曲率偏离）</text>
+<text x="866.5" y="414" font-size="13" fill="#D46B08" font-weight="bold">方案 A（小规模低截距，斜率缓）</text>
+<text x="866.5" y="444.5" font-size="13" fill="#245BDB" font-weight="bold">方案 B（陡斜率缩放更优）</text>
+<text x="866.5" y="460.5" font-size="12" fill="#245BDB">0.17</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文第 1–2 章按幂律缩放方程 L(C) = L∞ + A·C⁻ᵅ 建模示意</text>
+</svg>

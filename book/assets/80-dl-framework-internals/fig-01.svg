@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 744" width="1200" height="744">
+<rect x="0" y="0" width="1200" height="744" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">五层框架栈把用户模型与硬件内核彻底解耦</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">一次训练迭代从高层模块穿透计算图与视图层，最终汇入精简的原生后端原语</text>
+<rect x="40" y="128" width="1120" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#2EA121" font-weight="bold">L5 模型与训练</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">用户接口层</text>
+<rect x="248.2" y="144" width="441.9" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="469.2" y="167" font-size="14" fill="#1F2329" text-anchor="middle">Module 与参数发现</text>
+<text x="469.2" y="187" font-size="12" fill="#646A73" text-anchor="middle">层组合、状态管理与初始化</text>
+<rect x="702.1" y="144" width="441.9" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="923.1" y="167" font-size="14" fill="#1F2329" text-anchor="middle">Optimizer 与 DataLoader</text>
+<text x="923.1" y="187" font-size="12" fill="#646A73" text-anchor="middle">参数原地更新与数据流批处理</text>
+<polyline points="600,219 600,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,231 600,241 606,231" fill="#8F959E"/>
+<rect x="40" y="244" width="1120" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#245BDB" font-weight="bold">L4 自动微分</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">DAG 与反向拓扑</text>
+<rect x="248.2" y="260" width="441.9" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="469.2" y="283" font-size="14" fill="#1F2329" text-anchor="middle">Value 与 Tensor 节点</text>
+<text x="469.2" y="303" font-size="12" fill="#646A73" text-anchor="middle">记录 op、inputs 与缓存张量</text>
+<rect x="702.1" y="260" width="441.9" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="923.1" y="283" font-size="14" fill="#1F2329" text-anchor="middle">逆序拓扑 VJP 累积</text>
+<text x="923.1" y="303" font-size="12" fill="#646A73" text-anchor="middle">扇出梯度归约与高阶求导</text>
+<polyline points="600,335 600,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,347 600,357 606,347" fill="#8F959E"/>
+<rect x="40" y="360" width="1120" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#245BDB" font-weight="bold">L3 可微算子</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">前反向双面定义</text>
+<rect x="248.2" y="376" width="441.9" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="469.2" y="399" font-size="14" fill="#1F2329" text-anchor="middle">数学与数值稳定算子</text>
+<text x="469.2" y="419" font-size="12" fill="#646A73" text-anchor="middle">MatMul、LogSumExp 与 Softmax</text>
+<rect x="702.1" y="376" width="441.9" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="923.1" y="399" font-size="14" fill="#1F2329" text-anchor="middle">形状变换伴随对</text>
+<text x="923.1" y="419" font-size="12" fill="#646A73" text-anchor="middle">Broadcast 与 Sum、Split 与 Stack</text>
+<polyline points="600,451 600,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,463 600,473 606,463" fill="#8F959E"/>
+<rect x="40" y="476" width="1120" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="516.8" font-size="18" fill="#D46B08" font-weight="bold">L2 Stride 视图</text>
+<text x="60" y="538.2" font-size="12" fill="#646A73">统一 26 符号 ABI</text>
+<rect x="248.2" y="492" width="441.9" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="469.2" y="515" font-size="14" fill="#1F2329" text-anchor="middle">零拷贝视图元信息</text>
+<text x="469.2" y="535" font-size="12" fill="#646A73" text-anchor="middle">shape、strides、offset 与 handle</text>
+<rect x="702.1" y="492" width="441.9" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="923.1" y="515" font-size="14" fill="#1F2329" text-anchor="middle">compact 不变量与打包</text>
+<text x="923.1" y="535" font-size="12" fill="#646A73" text-anchor="middle">4D 分块重排与尾维规约转换</text>
+<polyline points="600,567 600,579" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,579 600,589 606,579" fill="#8F959E"/>
+<rect x="40" y="592" width="1120" height="88" rx="12" fill="#F6F1FE" stroke="#AD82F7" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="632.8" font-size="18" fill="#6425D0" font-weight="bold">L1 原生后端</text>
+<text x="60" y="654.2" font-size="12" fill="#646A73">pybind11 桥接</text>
+<rect x="248.2" y="608" width="441.9" height="56" rx="8" fill="#FFFFFF" stroke="#AD82F7" stroke-width="1" data-role="layer-chip"/>
+<text x="469.2" y="631" font-size="14" fill="#1F2329" text-anchor="middle">CPU 对齐内存与 SIMD</text>
+<text x="469.2" y="651" font-size="12" fill="#646A73" text-anchor="middle">256B 对齐与 8x8 分块向量乘加</text>
+<rect x="702.1" y="608" width="441.9" height="56" rx="8" fill="#FFFFFF" stroke="#AD82F7" stroke-width="1" data-role="layer-chip"/>
+<text x="923.1" y="631" font-size="14" fill="#1F2329" text-anchor="middle">CUDA 显存与共享内存核</text>
+<text x="923.1" y="651" font-size="12" fill="#646A73" text-anchor="middle">无状态跨步反算与并行树归约</text>
+<text x="40" y="720" font-size="12" fill="#646A73" data-role="source">来源：本文按现代深度学习框架五层内核架构整理</text>
+</svg>
