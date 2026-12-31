@@ -195,7 +195,17 @@
   border: 1px solid var(--site-border);
   cursor: zoom-in;
 }
-[data-md-color-scheme="slate"] .md-content .md-typeset p > img:only-child { filter: brightness(0.92); }
+[data-md-color-scheme="slate"] .md-content .md-typeset p > img:only-child {
+  filter: brightness(0.92);
+}
+[data-md-color-scheme="slate"] .md-content .md-typeset img[src$=".jpg"],
+[data-md-color-scheme="slate"] .md-content .md-typeset img[src$=".jpeg"] {
+  filter: brightness(0.86) contrast(1.03);
+  background: #e5e7eb;
+  padding: 6px;
+  border-color: #334155;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
 
 .site-zoom {
   position: fixed;

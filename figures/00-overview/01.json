@@ -1,0 +1,14 @@
+{
+  "type": "bars",
+  "title": "74 篇按地基、系统、工程、场景与索引分五类，系统与工程占近七成",
+  "subtitle": "共 74 篇公开长文（含 2 篇跨层索引卷），约 187.4 万字、751 张配图",
+  "source": "来源：llm-atlas 公开目录统计（2026-12-31，第 01–82 篇，8 个内部案例编号空缺）",
+  "unit": "篇",
+  "rows": [
+    {"label": "系统层（训练、推理引擎、GPU 与集群部署）", "value": 27, "tone": "main"},
+    {"label": "工程层（Agent、RAG、评测、安全与上下文工程）", "value": 22, "tone": "good"},
+    {"label": "地基层（数学、架构、后训练、Scaling 与多模态）", "value": 15, "tone": "contrast"},
+    {"label": "场景层（SRE、AIOps、编程、检索与科学计算）", "value": 8, "tone": "base"},
+    {"label": "索引卷（必读论文速查与效率全景图）", "value": 2, "tone": "base"}
+  ]
+}

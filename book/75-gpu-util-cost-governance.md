@@ -517,6 +517,10 @@ Prompt Cache 的命中率治理是个常见的运维动作，但不是说调高�
 
 [26] RunPod. GPU Pricing Table（H100/A100/A40 市场价，2026-12 抓取）. [https://www.runpod.io/pricing](https://www.runpod.io/pricing)
 
+---
+
+上一篇：[LLM-73｜系统｜MiniMax-M4 架构与系统全解剖：从 MSA2 与功耗墙到多教师蒸馏](./73-minimax-m4-arch-systems.md) · [目录](./README.md) · 下一篇：[LLM-76｜系统｜LLM 网关与推理控制面：多模型路由、Prompt 缓存亲和与配额限流](./76-llm-gateway-control-plane.md)
+
 [28] Anthropic Engineering. Prompt Caching（5m/1h TTL，cached input 90% off，2025 GA）. [https://www.anthropic.com/engineering/prompt-caching](https://www.anthropic.com/engineering/prompt-caching)
 
 [29] OpenAI Platform Docs. Prompt Caching（automatic, ≥1024 tokens, 50% off, 2024-10 GA）. [https://platform.openai.com/docs/guides/prompt-caching](https://platform.openai.com/docs/guides/prompt-caching)

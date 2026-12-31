@@ -1,0 +1,29 @@
+{
+  "type": "flow",
+  "title": "先走五阶段打底，再按岗位切入对应主线与实操姐妹仓",
+  "subtitle": "74 篇不必从头通读：按基础、推理部署、训练框架、Agent 工程四条主线挑读最快见效",
+  "source": "来源：llm-atlas 推荐阅读路径整理（覆盖 LLM-01 至 LLM-82）",
+  "steps": [
+    {
+      "title": "1. 基础与数学打底",
+      "lines": ["LLM-01 基础 · LLM-02 数学", "LLM-14/82 多模态与长上下文", "LLM-81 Scaling Laws 工程"],
+      "tone": "base"
+    },
+    {
+      "title": "2. 训练与框架内核",
+      "lines": ["LLM-22 后训练 · LLM-78 语料", "LLM-80 深度学习框架内核", "LLM-77 AI 编译器与算子"],
+      "tone": "main"
+    },
+    {
+      "title": "3. 推理与算力治理",
+      "lines": ["LLM-08 推理 · LLM-13 成本", "LLM-69/70/71 K8s、KV 与 PD", "LLM-75/76 利用率与推理网关"],
+      "tone": "good",
+      "emph": true
+    },
+    {
+      "title": "4. Agent 与业务上线",
+      "lines": ["LLM-05/79 Agent 与上下文", "LLM-10/11/12 RAG、评测与安全", "LLM-06/17 SRE 与 AIOps"],
+      "tone": "contrast"
+    }
+  ]
+}
