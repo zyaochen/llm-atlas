@@ -43,7 +43,9 @@ INLINE_MATH = re.compile(r"\$`[^`\n]+`\$")
 CODE_SPAN = re.compile(r"(`+)(?:.+?)\1")
 FIG = re.compile(r"!\[([^\]]*)\]\((assets/[^)\s]+)\)")
 FIG_SPEC_PATH = re.compile(r"^assets/([^/]+)/fig-(\d+)\.svg$")
-MD_LINK = re.compile(r"(?<!!)\[(?:[^\[\]]|\[[^\]]*\])*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
+MD_LINK = re.compile(
+    r"(?<!!)\[(?:[^\[\]]|\[[^\]]*\])*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)"
+)
 SVG_OPEN_TAG = re.compile(r"<svg\b[^>]*>", re.DOTALL)
 CJK_RE = re.compile(r"[一-鿿]")
 FOOTER_INDEX = re.compile(r"\[目录\]\((\./)?README\.md\)")
@@ -118,7 +120,9 @@ def check_svg_file(svg_path: Path) -> list[str]:
     return errors
 
 
-def figure_checks(prose: str, asset_folder: str | None = None) -> tuple[list[str], list[str]]:
+def figure_checks(
+    prose: str, asset_folder: str | None = None
+) -> tuple[list[str], list[str]]:
     """Check Markdown figure refs, SVG quality, spec title parity, and local orphans."""
     errors: list[str] = []
     used: list[str] = []
@@ -177,7 +181,9 @@ def link_checks(prose: str) -> list[str]:
         for raw in MD_LINK.findall(clean):
             target = raw[1:-1] if raw.startswith("<") and raw.endswith(">") else raw
             target = target.split("#", 1)[0]
-            if not target or target.startswith(("http://", "https://", "mailto:", "tel:")):
+            if not target or target.startswith(
+                ("http://", "https://", "mailto:", "tel:")
+            ):
                 continue
             if target.startswith("../"):
                 resolved = (BOOK / target).resolve()
