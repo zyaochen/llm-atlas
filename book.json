@@ -1,0 +1,15 @@
+{
+  "title": "LLM 系列",
+  "repo": "llm-atlas",
+  "github_user": "zyaochen",
+  "author": "陈子瑶",
+  "description": "大模型学习系列：地基、系统、工程、场景四层 74 篇，从 token 到 Agent、从推理引擎到上线运维。",
+  "prefix": "LLM",
+  "index_stage": "总览",
+  "index_assets": "00-overview",
+  "stages": ["地基", "系统", "工程", "场景", "索引"],
+  "min_cjk": 2500,
+  "banned_phrases": [],
+  "require_colab": false,
+  "allow_legacy_jpg": true
+}

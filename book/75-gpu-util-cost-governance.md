@@ -522,3 +522,7 @@ Prompt Cache 的命中率治理是个常见的运维动作，但不是说调高�
 [29] OpenAI Platform Docs. Prompt Caching（automatic, ≥1024 tokens, 50% off, 2024-10 GA）. [https://platform.openai.com/docs/guides/prompt-caching](https://platform.openai.com/docs/guides/prompt-caching)
 
 [30] Amazon Web Services. Amazon Bedrock Prompt Caching（GA 2025-06，cached input 90% off / latency 85% down）. [https://aws.amazon.com/bedrock/prompt-caching/](https://aws.amazon.com/bedrock/prompt-caching/)
+
+---
+
+上一篇：[LLM-73｜系统｜MiniMax-M4 架构与系统全解剖：从 MSA2 与功耗墙到多教师蒸馏](./73-minimax-m4-arch-systems.md) · [目录](./README.md) · 下一篇：[LLM-76｜系统｜LLM 网关与推理控制面：多模型路由、Prompt 缓存亲和与配额限流](./76-llm-gateway-control-plane.md)

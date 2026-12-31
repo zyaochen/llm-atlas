@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 490" width="1200" height="490">
+<rect x="0" y="0" width="1200" height="490" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">LLM 8 仓分工明确：llm-atlas 守住原理总图，7 套实操书各深挖一条线</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">单一权威源规约：通用原理与全局纵览放 llm-atlas，引擎与硬件仓只写专属源码、参数与实测</text>
+<rect x="40" y="128" width="357.3" height="298" rx="12" fill="#F0F4FF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="52" y="127" width="333.3" height="3" rx="1.5" fill="#3370FF" data-role="colorline"/>
+<text x="60" y="168.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">理论与总览权威源</text>
+<text x="60" y="191.6" font-size="13" fill="#646A73">llm-atlas · 74 篇</text>
+<line x1="60" y1="244" x2="377.3" y2="244" stroke="#EFF0F1" stroke-width="1"/>
+<circle cx="64" cy="271" r="3" fill="#646A73"/>
+<text x="84" y="275.9" font-size="14" fill="#1F2329" data-role="card-body">覆盖地基、系统、工程、场景全栈全景</text>
+<circle cx="64" cy="299" r="3" fill="#646A73"/>
+<text x="84" y="303.9" font-size="14" fill="#1F2329" data-role="card-body">跨引擎与跨代模型的统一架构口径</text>
+<circle cx="64" cy="327" r="3" fill="#646A73"/>
+<text x="84" y="331.9" font-size="14" fill="#1F2329" data-role="card-body">含论文清单（LLM-15）与效率地图</text>
+<text x="84" y="353.9" font-size="14" fill="#1F2329" data-role="card-body">（LLM-59）</text>
+<circle cx="64" cy="377" r="3" fill="#646A73"/>
+<text x="84" y="381.9" font-size="14" fill="#1F2329" data-role="card-body">不绑定单一框架版本，长生命周期维护</text>
+<rect x="421.3" y="128" width="357.3" height="298" rx="12" fill="#F0FBEF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<text x="441.3" y="168.5" font-size="20" fill="#2EA121" font-weight="bold" data-role="card-title">底层四笔账与硬件内核</text>
+<text x="441.3" y="191.6" font-size="13" fill="#646A73">zero-to-llm + zero-to-gpu</text>
+<line x1="441.3" y1="244" x2="758.7" y2="244" stroke="#EFF0F1" stroke-width="1"/>
+<circle cx="445.3" cy="271" r="3" fill="#646A73"/>
+<text x="465.3" y="275.9" font-size="14" fill="#1F2329" data-role="card-body">zero-to-llm：30 篇四笔账与最小可执行</text>
+<text x="465.3" y="297.9" font-size="14" fill="#1F2329" data-role="card-body">脚本</text>
+<circle cx="445.3" cy="321" r="3" fill="#646A73"/>
+<text x="465.3" y="325.9" font-size="14" fill="#1F2329" data-role="card-body">zero-to-gpu：GPU 时间账、GEMM、集</text>
+<text x="465.3" y="347.9" font-size="14" fill="#1F2329" data-role="card-body">群与 TPU</text>
+<circle cx="445.3" cy="371" r="3" fill="#646A73"/>
+<text x="465.3" y="375.9" font-size="14" fill="#1F2329" data-role="card-body">每章配纯标准库 CPU 模拟器与 Colab</text>
+<circle cx="445.3" cy="399" r="3" fill="#646A73"/>
+<text x="465.3" y="403.9" font-size="14" fill="#1F2329" data-role="card-body">量化算力、显存、带宽与功耗硬边界</text>
+<rect x="802.7" y="128" width="357.3" height="298" rx="12" fill="#FFF5EB" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<text x="822.7" y="168.5" font-size="20" fill="#D46B08" font-weight="bold" data-role="card-title">推理引擎、RL 与 Agent</text>
+<text x="822.7" y="199.5" font-size="20" fill="#D46B08" font-weight="bold" data-role="card-title">实操</text>
+<text x="822.7" y="222.6" font-size="13" fill="#646A73">sglang / vllm / llama / rl / agent</text>
+<line x1="822.7" y1="244" x2="1140" y2="244" stroke="#EFF0F1" stroke-width="1"/>
+<circle cx="826.7" cy="271" r="3" fill="#646A73"/>
+<text x="846.7" y="275.9" font-size="14" fill="#1F2329" data-role="card-body">三套推理引擎只深挖专属源码与实测差异</text>
+<circle cx="826.7" cy="299" r="3" fill="#646A73"/>
+<text x="846.7" y="303.9" font-size="14" fill="#1F2329" data-role="card-body">zero-to-rl：GRPO/PPO、沙箱并发与稳</text>
+<text x="846.7" y="325.9" font-size="14" fill="#1F2329" data-role="card-body">定性</text>
+<circle cx="826.7" cy="349" r="3" fill="#646A73"/>
+<text x="846.7" y="353.9" font-size="14" fill="#1F2329" data-role="card-body">zero-to-agent：工具状态机、熔断与</text>
+<text x="846.7" y="375.9" font-size="14" fill="#1F2329" data-role="card-body">Eval</text>
+<circle cx="826.7" cy="399" r="3" fill="#646A73"/>
+<text x="846.7" y="403.9" font-size="14" fill="#1F2329" data-role="card-body">通用背景直接反链回 llm-atlas 避免重复</text>
+<text x="40" y="466" font-size="12" fill="#646A73" data-role="source">来源：zyaochen LLM 系列 8 仓整体结构整理</text>
+</svg>

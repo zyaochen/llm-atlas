@@ -1,0 +1,42 @@
+{
+  "type": "compare",
+  "title": "LLM 8 仓分工明确：llm-atlas 守住原理总图，7 套实操书各深挖一条线",
+  "subtitle": "单一权威源规约：通用原理与全局纵览放 llm-atlas，引擎与硬件仓只写专属源码、参数与实测",
+  "source": "来源：zyaochen LLM 系列 8 仓整体结构整理",
+  "cards": [
+    {
+      "title": "理论与总览权威源",
+      "subtitle": "llm-atlas · 74 篇",
+      "tone": "main",
+      "emph": true,
+      "points": [
+        "覆盖地基、系统、工程、场景全栈全景",
+        "跨引擎与跨代模型的统一架构口径",
+        "含论文清单（LLM-15）与效率地图（LLM-59）",
+        "不绑定单一框架版本，长生命周期维护"
+      ]
+    },
+    {
+      "title": "底层四笔账与硬件内核",
+      "subtitle": "zero-to-llm + zero-to-gpu",
+      "tone": "good",
+      "points": [
+        "zero-to-llm：30 篇四笔账与最小可执行脚本",
+        "zero-to-gpu：GPU 时间账、GEMM、集群与 TPU",
+        "每章配纯标准库 CPU 模拟器与 Colab",
+        "量化算力、显存、带宽与功耗硬边界"
+      ]
+    },
+    {
+      "title": "推理引擎、RL 与 Agent 实操",
+      "subtitle": "sglang / vllm / llama / rl / agent",
+      "tone": "contrast",
+      "points": [
+        "三套推理引擎只深挖专属源码与实测差异",
+        "zero-to-rl：GRPO/PPO、沙箱并发与稳定性",
+        "zero-to-agent：工具状态机、熔断与 Eval",
+        "通用背景直接反链回 llm-atlas 避免重复"
+      ]
+    }
+  ]
+}
