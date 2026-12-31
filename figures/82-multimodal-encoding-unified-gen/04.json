@@ -1,0 +1,92 @@
+{
+  "type": "graph",
+  "title": "动态分辨率、交错 MRoPE 与 DeepStack 共同保住空间与浅层细节",
+  "subtitle": "视觉编码不再只向语言模型输入层做一次单点投喂，而是同时保留三维时空坐标与多层纹理",
+  "source": "来源：本文第 4 章现代 VLM 视觉接口演进整理",
+  "stages": [
+    {
+      "name": "动态视觉输入",
+      "nodes": [
+        {
+          "id": "img",
+          "title": "原生分辨率图像或视频",
+          "sub": "免强行缩放丢小字",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "视觉编码与压缩",
+      "nodes": [
+        {
+          "id": "vit_low",
+          "title": "ViT 中间层特征",
+          "sub": "保留边缘、文字与细节",
+          "tone": "contrast"
+        },
+        {
+          "id": "vit_top",
+          "title": "ViT 顶层特征 + 2×2 Merger",
+          "sub": "token 压缩 4 倍",
+          "tone": "main",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "时空结构编码",
+      "nodes": [
+        {
+          "id": "mrope",
+          "title": "交错 MRoPE (t, h, w)",
+          "sub": "三轴频带均衡与显式时间戳",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "name": "语言主干多点注入",
+      "nodes": [
+        {
+          "id": "llm",
+          "title": "LLM 前三层残差注入",
+          "sub": "DeepStack 不增主序列长度",
+          "tone": "extra",
+          "emph": true
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "img",
+      "to": "vit_low",
+      "tone": "contrast"
+    },
+    {
+      "from": "img",
+      "to": "vit_top",
+      "weight": "heavy",
+      "tone": "main"
+    },
+    {
+      "from": "vit_top",
+      "to": "mrope",
+      "weight": "heavy",
+      "tone": "main"
+    },
+    {
+      "from": "mrope",
+      "to": "llm",
+      "weight": "heavy",
+      "tone": "good"
+    },
+    {
+      "from": "vit_low",
+      "to": "llm",
+      "label": "浅层残差",
+      "dashed": true,
+      "tone": "contrast"
+    }
+  ]
+}

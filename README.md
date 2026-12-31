@@ -1,13 +1,16 @@
 # llm-atlas
 
-「LLM 系列」飞书长文的 Markdown 版。全系列 71 篇，分四层加一卷索引：地基 13（原理与数学）、系统 26（训练、推理与部署）、工程 22（Agent、RAG、评测、安全）、场景 8（具体业务实践），索引卷 2（论文清单、效率全景图）。
+「LLM 系列」飞书长文的 Markdown 版。全系列 74 篇，分四层加一卷索引：地基 15（原理与数学）、系统 27（训练、推理与部署）、工程 22（Agent、RAG、评测、安全）、场景 8（具体业务实践），索引卷 2（论文清单、效率全景图）。
 
-正文在 [`book/`](book/README.md)，从总览 LLM-00 读起：第二节是全部文档的清单，标题可直接点开；各篇末尾有上一篇、目录、下一篇的链接。近期新增四篇前沿工程长文：
+正文在 [`book/`](book/README.md)，从总览 LLM-00 读起：第二节是全部文档的清单，标题可直接点开；各篇末尾有上一篇、目录、下一篇的链接。近期新增七篇前沿工程长文：
 
 - [LLM-76｜系统｜LLM 网关与推理控制面：多模型路由、Prompt 缓存亲和与配额限流](book/76-llm-gateway-control-plane.md)
 - [LLM-77｜系统｜AI 编译器与算子生态：Triton、TileLang、CuTe DSL 与 FlashInfer 取舍](book/77-ai-compilers-kernels.md)
 - [LLM-78｜地基｜预训练与中训语料数据工程：清洗、去重、配比与长上下文退火](book/78-pretrain-midtrain-data.md)
 - [LLM-79｜工程｜Context Engineering：长运行 Agent 的上下文预算、压缩与持久状态机](book/79-context-engineering.md)
+- [LLM-80｜系统｜深度学习框架内核：动态计算图、Stride 内存模型与原生后端桥接](book/80-dl-framework-internals.md)
+- [LLM-81｜地基｜Scaling Laws 工程决策：从幂律、Critical Batch Size 到算力与推理联合最优](book/81-scaling-laws-engineering.md)
+- [LLM-82｜地基｜多模态编码与统一生成：从对比对齐、动态分辨率到离散自回归](book/82-multimodal-encoding-unified-gen.md)
 
 在线阅读：<https://zyaochen.github.io/llm-atlas/>，带侧边目录、全文搜索和公式渲染。它由 `mkdocs.yml` 从 `book/` 生成，推送到 main 后自动发布；本地预览：`pip install -r docs-site/requirements.txt && mkdocs serve`。
 

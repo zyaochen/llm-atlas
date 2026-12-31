@@ -228,4 +228,4 @@ compaction_snapshot:
 
 ---
 
-上一篇：[LLM-78｜地基｜预训练与中训语料数据工程：清洗、去重、配比与长上下文退火](./78-pretrain-midtrain-data.md) · [目录](./README.md)
+上一篇：[LLM-78｜地基｜预训练与中训语料数据工程：清洗、去重、配比与长上下文退火](./78-pretrain-midtrain-data.md) · [目录](./README.md) · 下一篇：[LLM-80｜系统｜深度学习框架内核：动态计算图、Stride 内存模型与原生后端桥接](./80-dl-framework-internals.md)

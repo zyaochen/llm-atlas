@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">IsoFLOPS 抛物线在固定算力下锁定容量与数据的唯一极小值</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">模型过小受容量上限拖累，模型过大因训练 token 不足而欠拟合，每条等算力曲线谷底连成最优缩放线</text>
+<text x="40" y="140" font-size="12" fill="#646A73">验证集交叉熵损失（Nats）</text>
+<line x1="83.4" y1="452" x2="985" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="73.4" y="456" font-size="12" fill="#646A73" text-anchor="end">1.5</text>
+<line x1="83.4" y1="402" x2="985" y2="402" stroke="#EFF0F1" stroke-width="1"/>
+<text x="73.4" y="406" font-size="12" fill="#646A73" text-anchor="end">1.75</text>
+<line x1="83.4" y1="352" x2="985" y2="352" stroke="#EFF0F1" stroke-width="1"/>
+<text x="73.4" y="356" font-size="12" fill="#646A73" text-anchor="end">2</text>
+<line x1="83.4" y1="302" x2="985" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="73.4" y="306" font-size="12" fill="#646A73" text-anchor="end">2.25</text>
+<line x1="83.4" y1="252" x2="985" y2="252" stroke="#EFF0F1" stroke-width="1"/>
+<text x="73.4" y="256" font-size="12" fill="#646A73" text-anchor="end">2.5</text>
+<line x1="83.4" y1="202" x2="985" y2="202" stroke="#EFF0F1" stroke-width="1"/>
+<text x="73.4" y="206" font-size="12" fill="#646A73" text-anchor="end">2.75</text>
+<line x1="83.4" y1="152" x2="985" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="73.4" y="156" font-size="12" fill="#646A73" text-anchor="end">3</text>
+<text x="83.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">0.25N*</text>
+<text x="233.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">0.5N*</text>
+<text x="384" y="474" font-size="12" fill="#646A73" text-anchor="middle">0.75N*</text>
+<text x="534.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">1.0N*</text>
+<text x="684.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">1.5N*</text>
+<text x="834.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">2.0N*</text>
+<text x="985" y="474" font-size="12" fill="#646A73" text-anchor="middle">4.0N*</text>
+<text x="534.2" y="498" font-size="12" fill="#646A73" text-anchor="middle">参数量相对最优规模 N* 倍数</text>
+<polyline points="83.4,228 233.7,260 384,276 534.2,282 684.5,270 834.7,252 985,208" fill="none" stroke="#BBBFC4" stroke-width="2.5"/>
+<circle cx="83.4" cy="228" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="233.7" cy="260" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="384" cy="276" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="534.2" cy="282" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="684.5" cy="270" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="834.7" cy="252" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="985" cy="208" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<polyline points="83.4,288 233.7,322 384,340 534.2,348 684.5,336 834.7,316 985,268" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="83.4" cy="288" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="233.7" cy="322" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="384" cy="340" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="534.2" cy="348" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="684.5" cy="336" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="834.7" cy="316" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="985" cy="268" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<polyline points="83.4,344 233.7,376 384,394 534.2,404 684.5,390 834.7,368 985,320" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="83.4" cy="344" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="91.4" y="334" font-size="12" fill="#245BDB" font-weight="bold">2.04</text>
+<circle cx="233.7" cy="376" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="233.7" y="364" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">1.88</text>
+<circle cx="384" cy="394" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="384" y="382" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">1.79</text>
+<circle cx="534.2" cy="404" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="534.2" y="392" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">1.74</text>
+<circle cx="684.5" cy="390" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="684.5" y="378" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">1.81</text>
+<circle cx="834.7" cy="368" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="834.7" y="390" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">1.92</text>
+<circle cx="985" cy="320" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="997" y="212.5" font-size="13" fill="#646A73" font-weight="bold">低算力预算 C1</text>
+<text x="997" y="272.5" font-size="13" fill="#D46B08" font-weight="bold">中算力预算 C2</text>
+<text x="997" y="321" font-size="13" fill="#245BDB" font-weight="bold">高算力预算 C3</text>
+<text x="997" y="337" font-size="12" fill="#245BDB">2.16</text>
+<text x="534.2" y="426" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">各预算谷底拟合 Nopt ∝ Cᵅ 与 Dopt ∝ Cᵝ</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文第 4 章 Chinchilla IsoFLOPS 拟合方法示意</text>
+</svg>

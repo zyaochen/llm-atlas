@@ -1,0 +1,39 @@
+{
+  "type": "table",
+  "title": "极简框架、PyTorch 与 Tinygrad 选了三条不同的复杂度换性能路线",
+  "subtitle": "从跨步处理、显存分配到编译器融合，决定框架工程边界的核心架构权衡",
+  "source": "来源：本文第 6 章深度学习框架横向对比整理",
+  "columns": [
+    "架构维度",
+    "极简教学内核",
+    "PyTorch 2.x",
+    "Tinygrad 编译器路线"
+  ],
+  "highlight_row": 1,
+  "rows": [
+    [
+      "自动微分",
+      "Python 逆拓扑，保留中间梯度",
+      "C++ 多线程，仅叶子累加按需释放",
+      "Lazy UOp 图直接变换反向子图"
+    ],
+    [
+      "跨步视图",
+      "仅 3 内核懂步长，其余先 compact",
+      "TensorIterator 动态合并连续轴",
+      "ShapeTracker 折叠进索引表达式"
+    ],
+    [
+      "显存管理",
+      "每张量直接 malloc 与 free",
+      "流感知 CUDACachingAllocator 块池",
+      "编译期生命周期分析与静态复用"
+    ],
+    [
+      "算子融合",
+      "逐算子发射，频繁往返 HBM",
+      "Dynamo 加 Inductor 生成 Triton",
+      "约 25 个原语编译降级为融合核"
+    ]
+  ]
+}

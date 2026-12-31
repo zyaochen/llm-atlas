@@ -1,0 +1,81 @@
+{
+  "type": "compare",
+  "title": "朴素分块、修复合并访存与寄存器分块决定 CUDA GEMM 吞吐",
+  "subtitle": "对比三档共享内存 GEMM 实现的硬件瓶颈、访存形态与吞吐跃迁路径",
+  "source": "来源：本文第 4 章 CUDA 共享内存 GEMM 审计整理",
+  "cards": [
+    {
+      "title": "教学最小分块",
+      "subtitle": "TILE = 4（16 线程/块）",
+      "id": "①",
+      "icon": "✗",
+      "verdict": "半 Warp 空转",
+      "rows": [
+        [
+          "访存模式",
+          {
+            "v": "threadIdx.x 映行不合并",
+            "tone": "risk"
+          }
+        ],
+        [
+          "越界保护",
+          {
+            "v": "缺行列零填充",
+            "tone": "risk"
+          }
+        ],
+        [
+          "算术强度",
+          "约 1 FLOP/Byte"
+        ]
+      ]
+    },
+    {
+      "title": "合并无冲突分块",
+      "subtitle": "TILE = 16 或 32",
+      "id": "②",
+      "verdict": "基线可用",
+      "rows": [
+        [
+          "访存模式",
+          "threadIdx.x 映列 128B 合并"
+        ],
+        [
+          "Bank 冲突",
+          "[TILE][TILE+1] 零冲突"
+        ],
+        [
+          "同步保护",
+          "双 __syncthreads 隔离"
+        ]
+      ]
+    },
+    {
+      "title": "寄存器微块 + 双缓冲",
+      "subtitle": "每线程 V×V 外积累加",
+      "id": "③",
+      "icon": "✓",
+      "primary": true,
+      "tone": "good",
+      "verdict": "生产路线",
+      "rows": [
+        [
+          "SMEM 压力",
+          {
+            "v": "再降 V 倍",
+            "tone": "good"
+          }
+        ],
+        [
+          "延迟隐藏",
+          "异步预取重叠主循环"
+        ],
+        [
+          "规约配合",
+          "并行树加 Warp Shuffle"
+        ]
+      ]
+    }
+  ]
+}

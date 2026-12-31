@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 480" width="1200" height="480">
+<rect x="0" y="0" width="1200" height="480" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Chinchilla 三种拟合方法对数据噪声和函数假设的敏感度不同</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">实践里优先用包络线与 IsoFLOPS 交叉验证，防止单一参数化拟合放大外推误差</text>
+<rect x="40" y="128" width="357.3" height="288" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="71" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">①</text>
+<text x="90" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">方法一：多曲线下包络</text>
+<rect x="90" y="181" width="60.2" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="120.1" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">最稳健</text>
+<text x="90" y="223.6" font-size="13" fill="#646A73">Minimum over Runs</text>
+<line x1="60" y1="276" x2="377.3" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="310" font-size="14" fill="#646A73">做法</text>
+<text x="377.3" y="310" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">各算力分桶取最低损失点</text>
+<line x1="60" y1="324" x2="377.3" y2="324" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="348" font-size="14" fill="#646A73">假设依赖</text>
+<rect x="239.7" y="333" width="137.6" height="24" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="value-chip"/>
+<text x="369.3" y="348" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="end">最弱，抗异常点</text>
+<line x1="60" y1="362" x2="377.3" y2="362" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="386" font-size="14" fill="#646A73">前提</text>
+<text x="377.3" y="386" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">学习率衰减口径一致</text>
+<rect x="421.3" y="128" width="357.3" height="288" rx="12" fill="#F0FBEF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="433.3" y="127" width="333.3" height="3" rx="1.5" fill="#34C724" data-role="colorline"/>
+<circle cx="452.3" cy="157" r="11" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="card-id"/>
+<text x="452.3" y="162" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">②</text>
+<text x="471.3" y="168.5" font-size="20" fill="#2EA121" font-weight="bold" data-role="card-title">✓ 方法二：IsoFLOPS</text>
+<text x="471.3" y="199.5" font-size="20" fill="#2EA121" font-weight="bold" data-role="card-title">扫描</text>
+<rect x="471.3" y="212" width="72.9" height="24" rx="12" fill="#E4FAE1" stroke="#8EE085" stroke-width="1" data-role="pill"/>
+<text x="507.8" y="228.2" font-size="12" fill="#2EA121" text-anchor="middle" data-role="pill">工程首选</text>
+<text x="471.3" y="254.6" font-size="13" fill="#646A73">固定 C 扫描 (N, D)</text>
+<line x1="441.3" y1="276" x2="758.7" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="310" font-size="14" fill="#646A73">做法</text>
+<text x="758.7" y="310" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">固定算力沿 D=C/6N 寻谷底</text>
+<line x1="441.3" y1="324" x2="758.7" y2="324" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="348" font-size="14" fill="#646A73">可审计性</text>
+<rect x="621.1" y="333" width="137.6" height="24" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="value-chip"/>
+<text x="750.7" y="348" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="end">凸谷底直观测算</text>
+<line x1="441.3" y1="362" x2="758.7" y2="362" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="386" font-size="14" fill="#646A73">用途</text>
+<text x="758.7" y="386" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">直接映射预算到参数规模</text>
+<rect x="802.7" y="128" width="357.3" height="288" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="833.7" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="833.7" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">③</text>
+<text x="852.7" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">方法三：参数化联合拟合</text>
+<rect x="852.7" y="181" width="85.6" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="895.5" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">需交叉复核</text>
+<text x="852.7" y="223.6" font-size="13" fill="#646A73">Joint Fit L(N, D)</text>
+<line x1="822.7" y1="276" x2="1140" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="310" font-size="14" fill="#646A73">做法</text>
+<text x="1140" y="310" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">网格最小二乘拟合五参数</text>
+<line x1="822.7" y1="324" x2="1140" y2="324" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="348" font-size="14" fill="#646A73">敏感度</text>
+<rect x="951.8" y="333" width="188.2" height="24" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="value-chip"/>
+<text x="1132" y="348" font-size="14" fill="#D83931" font-weight="bold" text-anchor="end">对 L∞ 与边界噪声敏感</text>
+<line x1="822.7" y1="362" x2="1140" y2="362" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="386" font-size="14" fill="#646A73">要求</text>
+<text x="1140" y="386" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">须与前两法核对残差</text>
+<text x="40" y="456" font-size="12" fill="#646A73" data-role="source">来源：本文第 4 章缩放律拟合方法对比整理</text>
+</svg>

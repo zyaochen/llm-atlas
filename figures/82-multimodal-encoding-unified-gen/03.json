@@ -1,0 +1,35 @@
+{
+  "type": "bars",
+  "title": "视觉分辨率与切片策略决定单条请求的视觉 Token 账本",
+  "subtitle": "对比常见视觉接口方案产出的视觉 token 数，高分辨率切片会瞬间推高注意力平方成本",
+  "source": "来源：本文第 3 章按 P=14、2×2 Merger 与 AnyRes 账本公式核算",
+  "unit": " tok",
+  "rows": [
+    {
+      "label": "224² 经 2×2 Merger（含边界符）",
+      "value": 66,
+      "tone": "good"
+    },
+    {
+      "label": "224² 原生 ViT（P=14）",
+      "value": 256,
+      "tone": "main"
+    },
+    {
+      "label": "336² 原生 ViT（P=14）",
+      "value": 576,
+      "tone": "main"
+    },
+    {
+      "label": "AnyRes 3×4 切片（单视图 576）",
+      "value": 7488,
+      "tone": "contrast"
+    },
+    {
+      "label": "长视频训练上限（2 fps 预算）",
+      "value": 16384,
+      "tone": "risk",
+      "note": "预算硬顶"
+    }
+  ]
+}

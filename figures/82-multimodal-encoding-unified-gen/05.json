@@ -1,0 +1,93 @@
+{
+  "type": "graph",
+  "title": "统一离散自回归靠 QK-Norm 与 z-loss 压住双模态竞争引起的范数发散",
+  "subtitle": "低熵文本与高熵视觉码本共用输出层 Softmax 时，必须从注意力内积与输出对数配分函数两端同时限幅",
+  "source": "来源：本文第 5 章统一自回归多模态稳定性机理整理",
+  "stages": [
+    {
+      "name": "双模态失衡源",
+      "nodes": [
+        {
+          "id": "txt",
+          "title": "文本 Token 流",
+          "sub": "语法约束强、条件分布尖锐",
+          "tone": "main"
+        },
+        {
+          "id": "vis",
+          "title": "离散视觉码本流",
+          "sub": "局部纹理高熵、序列极长",
+          "tone": "contrast"
+        }
+      ]
+    },
+    {
+      "name": "不稳定放大点",
+      "nodes": [
+        {
+          "id": "attn",
+          "title": "注意力 QK 内积膨胀",
+          "sub": "跨模态范数尺度漂移",
+          "tone": "risk"
+        },
+        {
+          "id": "head",
+          "title": "共享输出 Softmax 竞争",
+          "sub": "log Z 持续漂升诱发 NaN",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "name": "双端稳态机制",
+      "nodes": [
+        {
+          "id": "qkn",
+          "title": "QK-Norm 层内归一",
+          "sub": "锁死注意力分数尺度",
+          "tone": "good",
+          "emph": true
+        },
+        {
+          "id": "zloss",
+          "title": "z-loss 惩罚项",
+          "sub": "1e-5·(log Z)² 锚定配分函数",
+          "tone": "good",
+          "emph": true
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "txt",
+      "to": "attn",
+      "tone": "main"
+    },
+    {
+      "from": "vis",
+      "to": "attn",
+      "tone": "contrast"
+    },
+    {
+      "from": "attn",
+      "to": "qkn",
+      "tone": "good"
+    },
+    {
+      "from": "txt",
+      "to": "head",
+      "dashed": true
+    },
+    {
+      "from": "vis",
+      "to": "head",
+      "tone": "risk"
+    },
+    {
+      "from": "head",
+      "to": "zloss",
+      "tone": "good"
+    }
+  ]
+}

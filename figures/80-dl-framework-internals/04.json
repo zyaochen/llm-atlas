@@ -1,0 +1,42 @@
+{
+  "type": "flow",
+  "title": "compact 不变量把二十余个跨步内核压缩到只剩三个",
+  "subtitle": "视图层零拷贝改写元信息，计算前按需整理成连续缓冲，换取原生后端极简实现",
+  "source": "来源：本文第 3 章 NDArray 后端调度架构整理",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "视图变换",
+      "lines": [
+        "permute、slice、broadcast",
+        "零拷贝改 strides"
+      ],
+      "tone": "good"
+    },
+    {
+      "title": "连续性检查",
+      "lines": [
+        "比对当前 strides",
+        "与 compact_strides"
+      ],
+      "tone": "main"
+    },
+    {
+      "title": "按需 compact",
+      "lines": [
+        "跨步内核重排为",
+        "1D 紧密连续缓冲"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "title": "扁平原生内核",
+      "lines": [
+        "20 余算子直扫一维",
+        "实现全合并访存"
+      ],
+      "tone": "extra",
+      "emph": true
+    }
+  ]
+}

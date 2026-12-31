@@ -1,0 +1,86 @@
+{
+  "type": "graph",
+  "title": "反向传播按后序逆拓扑累积扇出节点的全部梯度",
+  "subtitle": "以 L = x·w + x² 为例展示共享变量 x 的双路扇出如何在逆序遍历中一次汇总",
+  "source": "来源：本文第 1 章自动微分拓扑排序推演",
+  "stages": [
+    {
+      "name": "叶子输入",
+      "nodes": [
+        {
+          "id": "x",
+          "title": "v1 = x (2.0)",
+          "sub": "累积 grad = 3.0 + 4.0",
+          "tone": "good",
+          "emph": true
+        },
+        {
+          "id": "w",
+          "title": "v2 = w (3.0)",
+          "sub": "接收 grad = 2.0",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "前向中间节点",
+      "nodes": [
+        {
+          "id": "mul",
+          "title": "v3 = x · w (6.0)",
+          "sub": "VJP 分发 (w, x)",
+          "tone": "main"
+        },
+        {
+          "id": "sq",
+          "title": "v4 = x² (4.0)",
+          "sub": "VJP 分发 2x",
+          "tone": "contrast"
+        }
+      ]
+    },
+    {
+      "name": "标量损失",
+      "nodes": [
+        {
+          "id": "loss",
+          "title": "v5 = v3 + v4 (10.0)",
+          "sub": "播种 out_grad = 1.0",
+          "tone": "extra",
+          "emph": true
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "x",
+      "to": "mul",
+      "label": "前向",
+      "tone": "main"
+    },
+    {
+      "from": "w",
+      "to": "mul",
+      "tone": "base"
+    },
+    {
+      "from": "x",
+      "to": "sq",
+      "label": "扇出",
+      "tone": "contrast"
+    },
+    {
+      "from": "mul",
+      "to": "loss",
+      "weight": "heavy",
+      "tone": "main"
+    },
+    {
+      "from": "sq",
+      "to": "loss",
+      "weight": "heavy",
+      "tone": "contrast"
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "type": "layers",
+  "title": "五层框架栈把用户模型与硬件内核彻底解耦",
+  "subtitle": "一次训练迭代从高层模块穿透计算图与视图层，最终汇入精简的原生后端原语",
+  "source": "来源：本文按现代深度学习框架五层内核架构整理",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "L5 模型与训练",
+      "note": "用户接口层",
+      "tone": "good",
+      "items": [
+        {
+          "label": "Module 与参数发现",
+          "sub": "层组合、状态管理与初始化"
+        },
+        {
+          "label": "Optimizer 与 DataLoader",
+          "sub": "参数原地更新与数据流批处理"
+        }
+      ]
+    },
+    {
+      "name": "L4 自动微分",
+      "note": "DAG 与反向拓扑",
+      "tone": "main",
+      "items": [
+        {
+          "label": "Value 与 Tensor 节点",
+          "sub": "记录 op、inputs 与缓存张量"
+        },
+        {
+          "label": "逆序拓扑 VJP 累积",
+          "sub": "扇出梯度归约与高阶求导"
+        }
+      ]
+    },
+    {
+      "name": "L3 可微算子",
+      "note": "前反向双面定义",
+      "tone": "main",
+      "items": [
+        {
+          "label": "数学与数值稳定算子",
+          "sub": "MatMul、LogSumExp 与 Softmax"
+        },
+        {
+          "label": "形状变换伴随对",
+          "sub": "Broadcast 与 Sum、Split 与 Stack"
+        }
+      ]
+    },
+    {
+      "name": "L2 Stride 视图",
+      "note": "统一 26 符号 ABI",
+      "tone": "contrast",
+      "items": [
+        {
+          "label": "零拷贝视图元信息",
+          "sub": "shape、strides、offset 与 handle"
+        },
+        {
+          "label": "compact 不变量与打包",
+          "sub": "4D 分块重排与尾维规约转换"
+        }
+      ]
+    },
+    {
+      "name": "L1 原生后端",
+      "note": "pybind11 桥接",
+      "tone": "extra",
+      "items": [
+        {
+          "label": "CPU 对齐内存与 SIMD",
+          "sub": "256B 对齐与 8x8 分块向量乘加"
+        },
+        {
+          "label": "CUDA 显存与共享内存核",
+          "sub": "无状态跨步反算与并行树归约"
+        }
+      ]
+    }
+  ]
+}
